@@ -27,6 +27,16 @@ const (
 	ModeDirect = "direct"
 )
 
+// Proxy cores a profile can select (Profile.Core). The empty value is
+// the embedded sing-box core, as before OmniLink added mihomo.
+const (
+	CoreSingBox = "sing-box"
+	CoreMihomo  = "mihomo"
+)
+
+// CoreNames lists the selectable cores, in display order.
+var CoreNames = []string{CoreSingBox, CoreMihomo}
+
 // Built-in policies.
 const (
 	PolicyDirect = "DIRECT"
@@ -64,6 +74,10 @@ const DefaultTestURL = "https://www.gstatic.com/generate_204"
 
 // Profile is the whole user configuration.
 type Profile struct {
+	// Core is the proxy core that runs this profile: "sing-box" (the
+	// embedded core, the default when empty) or "mihomo" (an external
+	// mihomo binary the daemon drives as a subprocess).
+	Core string `yaml:"core,omitempty" json:"core,omitempty"`
 	// Mode is rule, global or direct.
 	Mode string `yaml:"mode" json:"mode"`
 	// Global is the policy used in global mode (default: first group, else first proxy).
@@ -521,6 +535,11 @@ func (p *Profile) ResolveWith(subs SubscriptionNodes, countryOf CountryOf) (*Res
 	case ModeRule, ModeGlobal, ModeDirect:
 	default:
 		errs = append(errs, fmt.Errorf("mode %q: want rule, global or direct", p.Mode))
+	}
+	switch p.Core {
+	case "", CoreSingBox, CoreMihomo:
+	default:
+		errs = append(errs, fmt.Errorf("core %q: want sing-box or mihomo", p.Core))
 	}
 	errs = append(errs, p.checkGateway()...)
 	overrideErrs := p.checkOverrides()
@@ -994,4 +1013,13 @@ func (r *Resolved) Group(name string) (ResolvedGroup, bool) {
 		}
 	}
 	return ResolvedGroup{}, false
+}
+
+// CoreName is the proxy core this profile selects: CoreSingBox unless
+// the profile names another.
+func (p *Profile) CoreName() string {
+	if p.Core == "" {
+		return CoreSingBox
+	}
+	return p.Core
 }
