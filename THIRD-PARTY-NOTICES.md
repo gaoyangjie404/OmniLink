@@ -1,6 +1,6 @@
 # Third-party notices
 
-Linker itself is licensed under GPL-3.0-or-later (see [LICENSE](LICENSE)).
+OmniLink itself is licensed under GPL-3.0-or-later (see [LICENSE](LICENSE)).
 Its Go module dependencies keep their own licences in their module
 directories. This file records components that are distributed **inside the
 built binaries** and need a notice.
@@ -9,7 +9,7 @@ built binaries** and need a notice.
 
 Windows enhanced mode creates its virtual network interface with Wintun.
 The signed `wintun.dll` **0.14.1** binaries (amd64, arm64) are embedded by
-sing-tun (`github.com/sagernet/sing-tun`) and loaded from memory; Linker does
+sing-tun (`github.com/sagernet/sing-tun`) and loaded from memory; OmniLink does
 not modify them or ship a separate DLL. The DLLs are the signed builds from
 <https://www.wintun.net/builds/wintun-0.14.1.zip>, the only supported
 distribution per the Wintun project. They are used only through the Wintun

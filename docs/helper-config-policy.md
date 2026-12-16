@@ -11,7 +11,7 @@ nested objects in scalar/listable data are rejected, rather than silently
 removed. Recursive logical rules have a bounded nesting depth. The core still
 checks exact scalar types, required fields and network semantics afterward.
 
-The subset covers Linker's desktop/TUN/gateway compiler output: its local
+The subset covers OmniLink's desktop/TUN/gateway compiler output: its local
 listeners, supported proxy protocols and groups, WireGuard endpoints, DNS and
 route rules. The isolated Linux TUN acceptance server's basic Shadowsocks
 inbound is also explicitly supported. Arbitrary upstream options are not an extension mechanism. ACME,

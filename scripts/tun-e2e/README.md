@@ -1,13 +1,13 @@
 # Enhanced mode end to end (Linux)
 
-`run.sh` tests enhanced mode for real: a TUN interface, the Linker Helper,
+`run.sh` tests enhanced mode for real: a TUN interface, the OmniLink Helper,
 the daemon and Fake IP DNS. It runs inside a private network namespace
-(`unshare -n`) that has only `lo` and Linker's TUN interface, so it never
+(`unshare -n`) that has only `lo` and OmniLink's TUN interface, so it never
 changes the host's routes or DNS, and it needs no internet access.
 
 ```bash
-make tun-e2e                                   # builds bin/linker, then runs it (sudo if not root)
-sudo unshare -n sh scripts/tun-e2e/run.sh      # same, with an existing bin/linker
+make tun-e2e                                   # builds bin/omnilink, then runs it (sudo if not root)
+sudo unshare -n sh scripts/tun-e2e/run.sh      # same, with an existing bin/omnilink
 make tun-e2e TUN_E2E_DIR=/tmp/tun-e2e          # keep logs in a known folder
 ```
 
@@ -16,7 +16,7 @@ It needs Linux, root (for the namespace and `/dev/net/tun`), `curl`,
 
 Environment:
 
-- `LINKER_BIN`: the binary to test (default `bin/linker`).
+- `LINKER_BIN`: the binary to test (default `bin/omnilink`).
 - `TUN_E2E_DIR`: work and log folder (default: a new `mktemp -d`). It is kept
   after the run; `helper.log`, `daemon.log` and `ss.log` are there.
 
@@ -33,11 +33,11 @@ Only loopback and reserved addresses are used: `127.0.0.1` and
 - A web server on `127.0.0.1:18080`.
 - A DNS server on `127.0.0.1:5353` (`dnssrv.py`): `*.real.test` answers
   `127.0.0.1`, other names `10.9.9.9`. It is the profile's direct DNS.
-- The "remote server": a second `linker helper run` on its own socket, with a
+- The "remote server": a second `omnilink helper run` on its own socket, with a
   Shadowsocks inbound on `127.0.0.1:28388` (`ss-server.json`, started by
   `start_core.py`) whose outbound is pinned to `127.0.0.1`.
-- The Linker Helper under test, on a label of its own
-  (`dev.linker.helper.e2e<pid>`), and the daemon with a profile whose rules
+- The OmniLink Helper under test, on a label of its own
+  (`dev.omnilink.helper.e2e<pid>`), and the daemon with a profile whose rules
   send `203.0.113.0/24` and `*.fake.test` through the `SS` node.
 
 ## Checks (35)
@@ -65,8 +65,8 @@ Only loopback and reserved addresses are used: `127.0.0.1` and
 21. After off, the core stays in the helper (no port handover).
 22. `tun on` again from the helper's normal-mode core.
 23. `tun off` again.
-24. `core stop` and `core start`: the core is back inside Linker and the proxy port works.
-25. The event log says the core moved back into Linker.
+24. `core stop` and `core start`: the core is back inside OmniLink and the proxy port works.
+25. The event log says the core moved back into OmniLink.
 26. Linux DNS without changing `/etc/resolv.conf`: a local forwarder on
     `127.0.0.1:53` (`dnsfwd.py`, as dnsmasq or unbound would be) gets fake
     addresses, because its own upstream query goes through the interface.

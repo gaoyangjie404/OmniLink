@@ -1,17 +1,17 @@
 # Profile reference
 
-The profile is one YAML file (`profile.yaml` in the Linker home). Agents edit it with `linker profile get` / `linker profile set --revision <rev>`, or with the narrower commands (`node import`, `rule add`, `group select`, `sub add`, ...).
+The profile is one YAML file (`profile.yaml` in the OmniLink home). Agents edit it with `omnilink profile get` / `omnilink profile set --revision <rev>`, or with the narrower commands (`node import`, `rule add`, `group select`, `sub add`, ...).
 
-`linker profile get` (and the app's Profile page) hide node passwords, UUIDs, keys and subscription addresses as `***` unless you ask for them (`--secrets`, or "Show secrets" in the app). Saving the hidden form keeps the saved secrets; a new or renamed node or subscription needs its own.
+`omnilink profile get` (and the app's Profile page) hide node passwords, UUIDs, keys and subscription addresses as `***` unless you ask for them (`--secrets`, or "Show secrets" in the app). Saving the hidden form keeps the saved secrets; a new or renamed node or subscription needs its own.
 
-Temporary rules (`linker site route --domain chatgpt.com --via US --for 2h`, `rule add --ttl`, `app route --for`, or "Temporary" in a route menu on the Sites and Apps pages) are not written to the profile: they sit before your rules until they end, and `linker temp list` and the Rules page show them. On the Sites and Apps pages a row with a temporary route shows how long is left, with +1 hour and End now.
+Temporary rules (`omnilink site route --domain chatgpt.com --via US --for 2h`, `rule add --ttl`, `app route --for`, or "Temporary" in a route menu on the Sites and Apps pages) are not written to the profile: they sit before your rules until they end, and `omnilink temp list` and the Rules page show them. On the Sites and Apps pages a row with a temporary route shows how long is left, with +1 hour and End now.
 
 ```yaml
 mode: rule                 # rule | global | direct
 global: Proxy              # policy for global mode (default: first group)
 listen: 127.0.0.1:7890     # local HTTP + SOCKS5 proxy
 allow_lan: false           # share the HTTP/SOCKS5 port with LAN clients; see docs/lan-devices.md
-tun: false               # enhanced mode: a virtual network interface takes every app's traffic (needs the Linker Helper, see docs/enhanced-mode.md)
+tun: false               # enhanced mode: a virtual network interface takes every app's traffic (needs the OmniLink Helper, see docs/enhanced-mode.md)
 # fake_ip: false         # enhanced mode answers DNS with fake IPs (on by default) so lines resolve names themselves
 browser_listen: 127.0.0.1:7891   # authenticated proxy for IN-USER rules
 socks_listen: 127.0.0.1:7892     # optional: an extra SOCKS5-only port (absent: none)
@@ -53,7 +53,7 @@ subscriptions:
 rule_sets:
   - name: OpenAI
     url: https://example.com/OpenAI.list
-    format: list           # Linker downloads and converts it (to a binary .srs): Surge list, Clash rule-provider or sing-box rule set
+    format: list           # OmniLink downloads and converts it (to a binary .srs): Surge list, Clash rule-provider or sing-box rule set
     interval: 24h          # how often (default 24h)
   - name: ads
     url: https://example.com/ads.srs
@@ -76,7 +76,7 @@ rules:
 
 ## Node types
 
-Nodes come from share links (`node import`, `uri:` entries), base64 subscription lists, Clash / mihomo YAML (subscriptions and `profile import-clash`) or explicit fields in `proxies:`. Linker never logs node secrets, and the API masks them (passwords, UUIDs, private keys, pre-shared keys) unless asked.
+Nodes come from share links (`node import`, `uri:` entries), base64 subscription lists, Clash / mihomo YAML (subscriptions and `profile import-clash`) or explicit fields in `proxies:`. OmniLink never logs node secrets, and the API masks them (passwords, UUIDs, private keys, pre-shared keys) unless asked.
 
 | Type | Share link | Clash `type` | Notes |
 |---|---|---|---|
@@ -117,7 +117,7 @@ proxies:
   - {name: HY2, type: hysteria2, server: h.example.com, port: 443, password: "...", ports: ["20000-30000"], hop_interval: 30s}
 ```
 
-**ShadowTLS** (v2, v3) wraps a shadowsocks node; Linker adds a ShadowTLS outbound named `<node>/shadow-tls` that the node dials through. From Clash: `plugin: shadow-tls` with `plugin-opts: {host, password, version}`; from Shadowrocket links: the `shadow-tls=` parameter.
+**ShadowTLS** (v2, v3) wraps a shadowsocks node; OmniLink adds a ShadowTLS outbound named `<node>/shadow-tls` that the node dials through. From Clash: `plugin: shadow-tls` with `plugin-opts: {host, password, version}`; from Shadowrocket links: the `shadow-tls=` parameter.
 
 ```yaml
   - name: SS over ShadowTLS
@@ -146,7 +146,7 @@ proxies:
 
 ## Sharing and exporting nodes
 
-A node's share link (`linker node share --name <node>`, the share button on the Policies page, MCP `share_node`) is written the way the importer reads it, so importing the link gives the same node. Whole exports (`linker node export`, the Export button, MCP `export_nodes`) come as Clash YAML, sing-box outbounds (plus `endpoints` for WireGuard) or a base64 list of share links.
+A node's share link (`omnilink node share --name <node>`, the share button on the Policies page, MCP `share_node`) is written the way the importer reads it, so importing the link gives the same node. Whole exports (`omnilink node export`, the Export button, MCP `export_nodes`) come as Clash YAML, sing-box outbounds (plus `endpoints` for WireGuard) or a base64 list of share links.
 
 - **Secrets** (passwords, UUIDs, private and pre-shared keys) are placeholders such as `YOUR_PASSWORD` unless asked for (`--secrets`; in the app, "Include secrets" and a second confirmation). The result keeps its shape and still imports, ready to fill in. Files written with secrets get mode 0600. QR codes appear only with secrets, since a link with placeholders cannot be used.
 - **Subscription nodes** are marked (a comment in Clash, a note in the app and the CLI): better to give the other person the subscription itself. Subscription URLs are never exported.
@@ -171,7 +171,7 @@ dns:
 ```
 
 - A name mapped to addresses answers A and AAAA queries from the list (an empty answer when the list has no address of that family) and any other query type with an empty answer; it never reaches an upstream server. Exact names win over wildcards, and longer wildcards over shorter ones.
-- Connections to the name go to the mapped addresses, including through a line: Linker looks the name up in the hosts list before the rules run. The rules still see the name (`DOMAIN` rules match it) and also the mapped addresses (`IP-CIDR` rules match them).
+- Connections to the name go to the mapped addresses, including through a line: OmniLink looks the name up in the hosts list before the rules run. The rules still see the name (`DOMAIN` rules match it) and also the mapped addresses (`IP-CIDR` rules match them).
 - A name mapped to another domain is an alias: connections to it go to that domain, whichever rule sends them; the rules decide by the name the app asked for. How: every routing rule gets a copy, placed just before it, that matches only alias names and sends the connection on to the target; aliases to the same target share one copy. Each distinct alias target therefore adds one copy of every rule (a profile with 300 rules and 3 alias targets compiles to about 1,200), and more than 10 targets gives a warning. Prefer mapping to addresses, or to few targets, when the profile has many rules. A DNS server cannot answer with another name's addresses, so in enhanced mode with Fake IP the alias gets a fake IP; otherwise the alias name must still resolve for apps that look it up themselves (the system proxy path does not need that). An alias to a name with addresses in `dns.hosts` takes those addresses.
 - Names are case-insensitive. Clash `hosts` are imported.
 
@@ -192,13 +192,13 @@ dns:
 
 `match` also accepts Clash's spellings (`+.example.com`, `geosite:cn`, `rule-set:corp`); they are stored in the form above. A `WILDCARD:` pattern is mihomo's wildcard: each `*` is exactly one label. A pattern with `*` anywhere but at the very start (`www.*.example.com`) is stored as `WILDCARD:` by itself; a leading `*.example.com` written here keeps its older meaning, the domain and all its subdomains (write `WILDCARD:*.example.com` for one label). `server` takes the same addresses as `dns.direct`, or `direct` / `remote`. Address servers are asked directly, not through a line; use `remote` for names whose queries should go through one.
 
-Clash `dns.nameserver-policy` is imported with the first server of each entry. Keys may list several matches separated by commas (`+.a.com,+.b.com`, `geosite:cn,private`, where a bare word takes the `geosite:` or `rule-set:` before it). mihomo's `*` keys keep their one-label meaning (`*.example.com` becomes `WILDCARD:*.example.com`). The import report lists what is skipped: `rule-set:` providers that were not imported, other key forms, and servers Linker cannot ask (`dhcp://`, `rcode://`).
+Clash `dns.nameserver-policy` is imported with the first server of each entry. Keys may list several matches separated by commas (`+.a.com,+.b.com`, `geosite:cn,private`, where a bare word takes the `geosite:` or `rule-set:` before it). mihomo's `*` keys keep their one-label meaning (`*.example.com` becomes `WILDCARD:*.example.com`). The import report lists what is skipped: `rule-set:` providers that were not imported, other key forms, and servers OmniLink cannot ask (`dhcp://`, `rcode://`).
 
-Connections also follow it. When a rule sends a policy name `DIRECT` (a rule naming `DIRECT` itself, the final `MATCH,DIRECT`, or direct mode), Linker looks the name up with the policy's server and connects to that answer, so internal names that only an office DNS server knows work through the proxy port too. If that server cannot be reached, those connections fail. Names that go through a line are not looked up here: the line gets the name and resolves it at its end. A rule naming a group whose current choice is `DIRECT` uses the `dns.direct` resolver instead; point such names at `DIRECT` with their own rule.
+Connections also follow it. When a rule sends a policy name `DIRECT` (a rule naming `DIRECT` itself, the final `MATCH,DIRECT`, or direct mode), OmniLink looks the name up with the policy's server and connects to that answer, so internal names that only an office DNS server knows work through the proxy port too. If that server cannot be reached, those connections fail. Names that go through a line are not looked up here: the line gets the name and resolves it at its end. A rule naming a group whose current choice is `DIRECT` uses the `dns.direct` resolver instead; point such names at `DIRECT` with their own rule.
 
 ### Order, and Fake IP
 
-Linker's DNS checks, in this order:
+OmniLink's DNS checks, in this order:
 
 1. `dns.hosts` (fixed answers);
 2. `dns.policy` (the chosen server's real answer);
@@ -207,9 +207,9 @@ Linker's DNS checks, in this order:
 5. with Fake IP and IP rules: the direct resolver, keeping its answer only when an IP rule covers it;
 6. with Fake IP: a fake address; otherwise the remote resolver (or direct, without one).
 
-So hosts and per-domain names always get real answers, never fake ones (an alias gets a fake IP on purpose, see above). `linker dns query --name <domain>` (also in Settings and over MCP) shows which step answers a name, the server, the answer and whether it is a fake IP. `GEOSITE` and `RULE-SET` entries cannot be checked offline; the explanation lists them.
+So hosts and per-domain names always get real answers, never fake ones (an alias gets a fake IP on purpose, see above). `omnilink dns query --name <domain>` (also in Settings and over MCP) shows which step answers a name, the server, the answer and whether it is a fake IP. `GEOSITE` and `RULE-SET` entries cannot be checked offline; the explanation lists them.
 
-Edit these in the app (Settings → Advanced · DNS) or with `linker dns host-set`, `dns host-remove`, `dns policy-add` and `dns policy-remove`.
+Edit these in the app (Settings → Advanced · DNS) or with `omnilink dns host-set`, `dns host-remove`, `dns policy-add` and `dns policy-remove`.
 
 ## Rules
 
@@ -251,13 +251,13 @@ Combine rules with `AND`, `OR` and `NOT`, as in Surge and Clash. Each condition 
 - NOT,((OR,((GEOSITE,cn),(GEOIP,cn)))),Proxy                   # everything not Chinese
 ```
 
-An `IP-CIDR` or `GEOIP` condition resolves the domain first unless it has `no-resolve`, as on its own. `linker route explain` evaluates combined rules too; a `GEOSITE` or `RULE-SET` condition it cannot check offline makes the rule uncertain only when it could change the result.
+An `IP-CIDR` or `GEOIP` condition resolves the domain first unless it has `no-resolve`, as on its own. `omnilink route explain` evaluates combined rules too; a `GEOSITE` or `RULE-SET` condition it cannot check offline makes the rule uncertain only when it could change the result.
 
 Policies are a group name, a node name, `DIRECT` or `REJECT`.
 
-`GEOIP` and `GEOSITE` use [SagerNet's geoip](https://github.com/SagerNet/sing-geoip) and [geosite](https://github.com/SagerNet/sing-geosite) rule sets (`geoip-cn`, `geosite-google`). Linker keeps copies of the ones the rules use under `rulesets/`, updates them every 72 hours, and the core loads those copies, reloading a file in place when it changes: an update cuts no connection. The core never downloads them itself, so a first start does not wait on the network (or hang where GitHub is blocked): until Linker has a copy, the set is an empty stand-in and rules that use it match nothing. Linker fetches it right after the start, directly and then through its own proxy once a line works, tries again every minute while it fails, and reloads the core once when the first copy arrives. `linker status` and the Rules page say what is still missing, and why. A geo set in a new format is used from the next reload, or at once with `linker ruleset update --name geoip-cn`. A failed update keeps the copy from before. `linker ruleset list` shows every downloaded rule set (rule lists, IP-ASN data and geo data) with its source, last update, size and last error; `linker ruleset update [--name …] [--dry-run]` updates them now. The `__linker_geo_` name prefix is reserved for these copies.
+`GEOIP` and `GEOSITE` use [SagerNet's geoip](https://github.com/SagerNet/sing-geoip) and [geosite](https://github.com/SagerNet/sing-geosite) rule sets (`geoip-cn`, `geosite-google`). OmniLink keeps copies of the ones the rules use under `rulesets/`, updates them every 72 hours, and the core loads those copies, reloading a file in place when it changes: an update cuts no connection. The core never downloads them itself, so a first start does not wait on the network (or hang where GitHub is blocked): until OmniLink has a copy, the set is an empty stand-in and rules that use it match nothing. OmniLink fetches it right after the start, directly and then through its own proxy once a line works, tries again every minute while it fails, and reloads the core once when the first copy arrives. `omnilink status` and the Rules page say what is still missing, and why. A geo set in a new format is used from the next reload, or at once with `omnilink ruleset update --name geoip-cn`. A failed update keeps the copy from before. `omnilink ruleset list` shows every downloaded rule set (rule lists, IP-ASN data and geo data) with its source, last update, size and last error; `omnilink ruleset update [--name …] [--dry-run]` updates them now. The `__omnilink_geo_` name prefix is reserved for these copies.
 
-`IP-ASN` uses [MetaCubeX ASN source rule sets](https://github.com/MetaCubeX/meta-rules-dat/tree/sing/asn), which contain IPv4/IPv6 prefixes. The normal rule-list downloader keeps a local copy under `rulesets/`, refreshes it daily and preserves the last good copy if a download fails. Run `linker rulelist update` to fetch immediately. No separate `rule_sets` entry is needed. The `__linker_ip_asn_` name prefix is reserved for these generated subscriptions. Without a first copy, compilation warns and skips the entire containing rule (including AND/OR/NOT), so the core can start and missing data inside NOT cannot become a catch-all. Offline `route explain` reads the same local data; without it the rule is uncertain. `no-resolve` behaves like `IP-CIDR`.
+`IP-ASN` uses [MetaCubeX ASN source rule sets](https://github.com/MetaCubeX/meta-rules-dat/tree/sing/asn), which contain IPv4/IPv6 prefixes. The normal rule-list downloader keeps a local copy under `rulesets/`, refreshes it daily and preserves the last good copy if a download fails. Run `omnilink rulelist update` to fetch immediately. No separate `rule_sets` entry is needed. The `__omnilink_ip_asn_` name prefix is reserved for these generated subscriptions. Without a first copy, compilation warns and skips the entire containing rule (including AND/OR/NOT), so the core can start and missing data inside NOT cannot become a catch-all. Offline `route explain` reads the same local data; without it the rule is uncertain. `no-resolve` behaves like `IP-CIDR`.
 
 `SUBNET` describes the network this computer is on, using the same physical-interface snapshot as network policies; it does not match the destination or the address of a LAN client. A CIDR matches a local address of the outgoing interface. `ROUTER:` matches its default gateway IP exactly; it is not a router MAC address. `SSID:` is case-sensitive and supports `*` and `?`; macOS may hide it without Location permission, so prefer `ROUTER:` or a CIDR when the name cannot be read. `TYPE:WIRED` matches Ethernet (`TYPE:ETHERNET` is an alias). BSSID and cellular conditions are not supported.
 
@@ -274,17 +274,17 @@ rules:
   - MATCH,Proxy
 ```
 
-For hypothetical connections, `linker route explain --host example.com --src-port 50000 --protocol HTTPS --verbose` supplies the source port and sniffed protocol. HTTPS is a TLS matcher, not a port-443 check or decrypted HTTP inspection; Linker does not perform MITM. Without a sniffed protocol, application-protocol rules remain uncertain when the transport could match. `--network tcp/udp` supplies the transport (defaults to TCP, or UDP with `--protocol QUIC`).
+For hypothetical connections, `omnilink route explain --host example.com --src-port 50000 --protocol HTTPS --verbose` supplies the source port and sniffed protocol. HTTPS is a TLS matcher, not a port-443 check or decrypted HTTP inspection; OmniLink does not perform MITM. Without a sniffed protocol, application-protocol rules remain uncertain when the transport could match. `--network tcp/udp` supplies the transport (defaults to TCP, or UDP with `--protocol QUIC`).
 
-The app's Sites page and `linker site route` write ordinary rules: a category is a few `GEOSITE` lines (Telegram adds its `IP-CIDR` ranges), a site is a `DOMAIN-SUFFIX` rule, a subscribed list is a `RULE-SET` rule. Editing those lines by hand works; the page then shows the category as custom.
+The app's Sites page and `omnilink site route` write ordinary rules: a category is a few `GEOSITE` lines (Telegram adds its `IP-CIDR` ranges), a site is a `DOMAIN-SUFFIX` rule, a subscribed list is a `RULE-SET` rule. Editing those lines by hand works; the page then shows the category as custom.
 
 ### Editing rules
 
-The app's Rules page lists rules in match order, each with where it came from (Devices, Apps, Sites, a category, a rule list). Add or edit a rule with a form (type, value, policy, `no-resolve`, and nested `AND`/`OR`/`NOT` conditions) or as text; Linker checks it as you type and saves only a valid rule. Drag to reorder. The test bar shows which rule a website, IP, app or port would hit, and the route it takes, and highlights that rule.
+The app's Rules page lists rules in match order, each with where it came from (Devices, Apps, Sites, a category, a rule list). Add or edit a rule with a form (type, value, policy, `no-resolve`, and nested `AND`/`OR`/`NOT` conditions) or as text; OmniLink checks it as you type and saves only a valid rule. Drag to reorder. The test bar shows which rule a website, IP, app or port would hit, and the route it takes, and highlights that rule.
 
 Device rules (an exact-host `SRC-IP-CIDR`, set on the Devices page) always come first: other rules are added, moved and edited below them, by the app, the CLI and the API alike. The final `MATCH` rule stays last; only its policy changes.
 
-From the CLI: `linker rule types` (types, policies, rule sets), `linker rule check --rule ...` (validate without saving), `linker rule set --index N --rule ...` (edit in place), `linker rule add`, `rule move`, `rule remove`.
+From the CLI: `omnilink rule types` (types, policies, rule sets), `omnilink rule check --rule ...` (validate without saving), `omnilink rule set --index N --rule ...` (edit in place), `omnilink rule add`, `rule move`, `rule remove`.
 
 Clash `load-balance` groups import as `load-balance` with their strategy (Clash's default, `consistent-hashing`, when none is set; `sticky-sessions` becomes `consistent-hashing` with a warning). A proxy's `dialer-proxy` imports into `via`.
 
@@ -321,12 +321,12 @@ rules:
 - `type`: `mixed` (HTTP and SOCKS5 on one port), `socks` or `http`.
 - `listen`: `address:port`, used as written. `127.0.0.1` keeps the port to this computer; `0.0.0.0`
   (or `::`) opens it to other devices: `allow_lan` does not apply to listeners. A listener open to
-  other devices without `users` is allowed, with a warning (the build's, `linker listener add`'s and
+  other devices without `users` is allowed, with a warning (the build's, `omnilink listener add`'s and
   the app's): anyone who can reach the port can use your lines. Its port cannot be one of `listen`,
   `socks_listen`, `http_listen`, `browser_listen`, the router mode's DNS
   port, or another listener's.
-- `users`: usernames and passwords the port asks for. Passwords are secrets: the API, `linker
-  listener list` and `linker profile get` show `***` unless asked for secrets, and a profile saved
+- `users`: usernames and passwords the port asks for. Passwords are secrets: the API, `omnilink
+  listener list` and `omnilink profile get` show `***` unless asked for secrets, and a profile saved
   with `***` keeps the saved password.
 - `rules` or `policy`, not both. `rules` names a table of `sub_rules`; `policy` a node, group,
   `DIRECT` or `REJECT`.
@@ -343,32 +343,32 @@ apply in rule mode only: in global and direct mode every connection follows the 
 Meta. On phones (iOS, Android) listeners are not opened, with a warning; `IN-NAME` and `IN-PORT`
 never match there.
 
-`linker route explain --host H --listener work` (or `--in-port 7920`) says which table and rule
+`omnilink route explain --host H --listener work` (or `--in-port 7920`) says which table and rule
 decided (`sub_rule`, `sub_index`), or that the table matched nothing and the request **fell back to
 the main rules** (`fell_back`, and a `note` saying so). Without `--listener` or `--in-port`, explain
 assumes the main port. The Requests page names a sub-rule table's rules as `sub_rules:<table>`.
 
-`linker listener list`, `linker listener add --name work --listen 127.0.0.1:7920 --rules work
---dry-run` (replaces a listener with the same name), `linker listener remove --name work` (refused
+`omnilink listener list`, `omnilink listener add --name work --listen 127.0.0.1:7920 --rules work
+--dry-run` (replaces a listener with the same name), `omnilink listener remove --name work` (refused
 while `IN-NAME` rules name it); MCP `list_listeners`, `set_listener`, `remove_listener`. Edit
-`sub_rules` with `linker subrule list`, `linker subrule set --name work --rule ... --rule MATCH,Proxy
---dry-run` (or `--file`, one rule per line) and `linker subrule remove --name work` (refused while a
+`sub_rules` with `omnilink subrule list`, `omnilink subrule set --name work --rule ... --rule MATCH,Proxy
+--dry-run` (or `--file`, one rule per line) and `omnilink subrule remove --name work` (refused while a
 listener or a `SUB-RULE` uses it); MCP `list_sub_rules`, `set_sub_rules`, `remove_sub_rules`. In the
 app: Settings › Advanced › Listeners, and the sub-rule tables on the Rules page.
 
 Clash Meta (mihomo) `listeners` of type `mixed`, `socks` and `http` import with their port, `listen`
 (default `0.0.0.0`, as in Clash Meta), `users`, `rule` (a sub-rule) and `proxy`; `sub-rules` import
 as `sub_rules`. Other listener types (`tun`, `redir`, `tproxy`, `tunnel`, `shadowsocks`, `vmess`,
-`tuic`, ...) and listeners on Linker's own ports are dropped and listed in the result's `dropped`;
+`tuic`, ...) and listeners on OmniLink's own ports are dropped and listed in the result's `dropped`;
 enhanced mode takes the place of `tun`, `redir` and `tproxy`. A whole-config import keeps this
 computer's listeners unless asked for the config's (see [Settings kept on import](#settings-kept-on-import)).
 
 ## Groups
 
-- `select`: you or an agent pick the member (`linker group select`); the choice survives reloads and restarts.
+- `select`: you or an agent pick the member (`omnilink group select`); the choice survives reloads and restarts.
 - `url-test`: picks the fastest member automatically (`interval`, `tolerance` in ms, `url`).
-- `fallback`: uses the first member, in order, that works. A member is down when its health check fails (every `interval`, default 3m, against `url` or `test_url`, each check limited to `timeout` milliseconds, default 5000) or after 3 connections through it fail in a row; traffic then moves to the next member at once, and back to an earlier one as soon as its check passes again. Open connections stay where they are. When every member is down, the group keeps trying the one that went down first rather than refusing traffic. Checks pause while the group is unused (30 minutes, or the interval if longer) and run again on the next connection. The Policy groups page marks a group that is not on its first member ("On backup") and says why; `linker event list` records each switch. Clash and Surge `fallback` groups import as this type, with their `timeout` (Surge's in seconds). It is a Linker extension to sing-box (`linker-fallback`): with an older Linker Helper it runs as `url-test` until the Helper is updated.
-- `smart`: uses the member that has worked best lately, per destination (see **Auto** below). Every real connection through the group counts (did it open, how long it took), and so does a health check of every member (every `interval`, default 3m, against `url` or `test_url`, each limited to `timeout` milliseconds, default 5000). The last 50 results per member are kept, in memory; a result counts half as much after 10 minutes. A member's success rate is S = (weighted successes + 1) / (weighted results + 1), its latency L the weighted average time of its successes, and its score 100 × S² × 500 / (500 + L), from 0 to 100: reliability counts more than speed. The group moves at once when its member is down (3 connections in a row failed, or its latest check failed); otherwise it moves only to a member scoring at least 15% and 5 points more, and not within 5 minutes of its last move, so two similar members do not take turns. When every member is down it stays where it is. Open connections stay where they are. `linker group list`, `GET /v1/groups` and the Policy groups page show each member's score and the latest switch with its reason. For each member they show why it is down first; otherwise its success rate as it is (the share of recent results that worked, not the smoothed S) and the average time of the results that worked. With too few recent results (less than about 3) they say "just started" instead of a percentage, and a member that nothing has got through lately has no average time; `linker event list` records each switch (`group.failover` when the member was down, else `group.smart`). Clash (mihomo's Smart variant) and Surge `smart` groups import as this type with their `url`, `interval` and `timeout`; their other options (`policy-priority`, `uselightgbm` and the like) are reported and left out. It is a Linker extension to sing-box (`linker-smart`): with an older Linker Helper it runs as `url-test` until the Helper is updated.
+- `fallback`: uses the first member, in order, that works. A member is down when its health check fails (every `interval`, default 3m, against `url` or `test_url`, each check limited to `timeout` milliseconds, default 5000) or after 3 connections through it fail in a row; traffic then moves to the next member at once, and back to an earlier one as soon as its check passes again. Open connections stay where they are. When every member is down, the group keeps trying the one that went down first rather than refusing traffic. Checks pause while the group is unused (30 minutes, or the interval if longer) and run again on the next connection. The Policy groups page marks a group that is not on its first member ("On backup") and says why; `omnilink event list` records each switch. Clash and Surge `fallback` groups import as this type, with their `timeout` (Surge's in seconds). It is a OmniLink extension to sing-box (`omnilink-fallback`): with an older OmniLink Helper it runs as `url-test` until the Helper is updated.
+- `smart`: uses the member that has worked best lately, per destination (see **Auto** below). Every real connection through the group counts (did it open, how long it took), and so does a health check of every member (every `interval`, default 3m, against `url` or `test_url`, each limited to `timeout` milliseconds, default 5000). The last 50 results per member are kept, in memory; a result counts half as much after 10 minutes. A member's success rate is S = (weighted successes + 1) / (weighted results + 1), its latency L the weighted average time of its successes, and its score 100 × S² × 500 / (500 + L), from 0 to 100: reliability counts more than speed. The group moves at once when its member is down (3 connections in a row failed, or its latest check failed); otherwise it moves only to a member scoring at least 15% and 5 points more, and not within 5 minutes of its last move, so two similar members do not take turns. When every member is down it stays where it is. Open connections stay where they are. `omnilink group list`, `GET /v1/groups` and the Policy groups page show each member's score and the latest switch with its reason. For each member they show why it is down first; otherwise its success rate as it is (the share of recent results that worked, not the smoothed S) and the average time of the results that worked. With too few recent results (less than about 3) they say "just started" instead of a percentage, and a member that nothing has got through lately has no average time; `omnilink event list` records each switch (`group.failover` when the member was down, else `group.smart`). Clash (mihomo's Smart variant) and Surge `smart` groups import as this type with their `url`, `interval` and `timeout`; their other options (`policy-priority`, `uselightgbm` and the like) are reported and left out. It is a OmniLink extension to sing-box (`omnilink-smart`): with an older OmniLink Helper it runs as `url-test` until the Helper is updated.
 - `load-balance`: spreads connections over the members that pass their latency test (all of them until the first test, or when none passes). `strategy: round-robin` (the default) sends each new connection to the next member; `strategy: consistent-hashing` keeps each site on one member, by registrable domain (`www.example.co.uk` and `api.example.co.uk` share one) or IP, and moves a site only when its member goes down. `url` and `interval` tune the test as for `url-test`. Existing connections stay on their member.
 
 ```yaml
@@ -377,7 +377,7 @@ groups:
   - {name: Same site, type: load-balance, strategy: consistent-hashing, use: [airport], filter: "HK", interval: 5m}
 ```
 
-sing-box has no load balancer of its own, so Linker adds one to its embedded core: `linker profile compile` shows these groups as type `linker-load-balance`, which stock sing-box cannot load. If enhanced mode runs the core in a Linker Helper of another version, the group runs as `url-test` until the Helper is updated (a warning says so). Linker's own tests and statistics see the load balancer. One limit: the connection list (the Requests page, `linker` connection views and the core's API) shows the load-balance group as the end of each connection's route, not the member that connection actually used.
+sing-box has no load balancer of its own, so OmniLink adds one to its embedded core: `omnilink profile compile` shows these groups as type `omnilink-load-balance`, which stock sing-box cannot load. If enhanced mode runs the core in a OmniLink Helper of another version, the group runs as `url-test` until the Helper is updated (a warning says so). OmniLink's own tests and statistics see the load balancer. One limit: the connection list (the Requests page, `omnilink` connection views and the core's API) shows the load-balance group as the end of each connection's route, not the member that connection actually used.
 
 Groups cannot contain themselves, directly or through other groups or proxy chains.
 
@@ -389,7 +389,7 @@ Groups cannot contain themselves, directly or through other groups or proxy chai
 lines_from: subscription:airport
 ```
 
-Switch it on the Lines page (Subscription), in the menu bar or tray menu, or with `linker sub use --name airport` (`manual` for the lines added by hand, `all` for every line). When the main group's line is not one of the source's, it moves to the source's fastest line (the first when none was tested). Removing that subscription goes back to every line; importing a Clash or Surge configuration keeps the current choice. It is part of the profile, so backups carry it.
+Switch it on the Lines page (Subscription), in the menu bar or tray menu, or with `omnilink sub use --name airport` (`manual` for the lines added by hand, `all` for every line). When the main group's line is not one of the source's, it moves to the source's fastest line (the first when none was tested). Removing that subscription goes back to every line; importing a Clash or Surge configuration keeps the current choice. It is part of the profile, so backups carry it.
 
 ## Overrides
 
@@ -421,32 +421,32 @@ overrides:
 - **Nodes**: in scope are the subscription's nodes after its `filter`, `exclude`, `rename` and `flag` (with `scope: all`, every subscription's and your own). `remove`, then `patch`, then `add`. A patch may set only non-secret tuning fields: `tls.sni`, `tls.insecure`, `tls.alpn`, `tls.fingerprint`, `transport.host`, `transport.path`, `transport.headers`, `up_mbps`, `down_mbps`, `ports`, `hop_interval` (Hysteria), `congestion`, `udp_relay_mode`, `zero_rtt`, `heartbeat` (TUIC) and AnyTLS's idle-session settings; a field a node's protocol does not use is skipped for that node. Passwords, keys, the server and the protocol cannot be changed. `tls.insecure: true` turns off certificate checks and is always reported. So is a patch `via` on a SOCKS node, or an HTTP node without TLS, that has a username or password (`override.via_plaintext`): its credentials then go through that node unencrypted. Added nodes never take a subscription node's name: when a subscription starts shipping a node by that name, the added one is left out with a warning, and the profile keeps working. Those added for a subscription count as its lines (groups that `use` it, `lines_from`). Patches never see the nodes an override adds; chain those with the override's own `nodes.via` (added node name → node or group).
 - **Groups**: `delete`, then `members`, then `prepend` (before your groups) and `append` (after them). Overrides cannot take over the main group (the first `select` group): a prepended group may not be a `select` group, and the main group cannot be deleted (or so replaced); its members can be changed. An added group may not reuse a name.
 - **Rules**: `prepend` goes after device, temporary and module rules and before your own; `delete` removes your rules (whole lines, compared after normalising case and spaces); `append` goes before the final `MATCH`, which overrides cannot change.
-- In order: the first override in the list applies first. An override for a subscription that does not exist waits until it does. Operations that match nothing are kept (a later update or import may bring what they name) and reported. `linker profile check` lists these warnings, and `linker route explain` reports a rule an override added as layer `override:<name>`.
+- In order: the first override in the list applies first. An override for a subscription that does not exist waits until it does. Operations that match nothing are kept (a later update or import may bring what they name) and reported. `omnilink profile check` lists these warnings, and `omnilink route explain` reports a rule an override added as layer `override:<name>`.
 - Limits: 50 overrides, 1000 operations in one override, 512 bytes per regular expression.
 
 In the app: **Subscriptions** shows an "Overrides" link on each subscription and an "Overrides for all subscriptions" link above them; once a scope has overrides, the link says how many (and how many are off) and marks warnings. It opens that scope's list: switch each on or off, move it up or down, edit or remove it (removing shows what changes first), or import a Clash Verge Rev file. The editor has Rules (before your rules, after them, rules of yours to remove, with the Rules page's rule input), Nodes (patterns to remove with how many nodes they match now, field changes and chains, share links to add with their own chain), Groups (members, added groups, groups to remove) and Advanced, the whole override as YAML. Save always comes after a preview of the diff, with certificate checks turned off shown as a security change; the toast after saving has an Undo that restores the recovery point the save kept, named by its time.
 
 Overrides also show where their changes land. **Lines** and **Policy groups** tag a node an override added ("Added by override X") or changed ("Changed by override X"; hover for the fields it changed, never their values); the tag opens that override. **Rules** lists the rules overrides add in the place they apply, read only and tagged "From override X", with an Edit link to the override, and shows your rules an override deletes struck through ("Removed by override X"). **Requests** tags a connection whose rule came from an override ("Override X"), as it does for modules and temporary rules; the API gives the same as `added_by` / `changed_by` (`GET /v1/nodes`), `overrides` / `removed_by` (`GET /v1/rules`) and `layer` (`GET /v1/requests`).
 
-From the CLI: `linker override list`, `linker override set --file o.yaml --dry-run` (or `--name Mine --rule-prepend "PROCESS-NAME,Zoom,DIRECT"`), `override enable` / `disable` / `move` / `remove`; MCP: `list_overrides`, `preview_override`, `set_override`, `enable_override`, `move_override`, `remove_override`. Every change shows what it does first (`--dry-run`): nodes added, removed and changed field by field, groups, rules, and nodes whose certificate checks it turns off. Each saves a recovery point.
+From the CLI: `omnilink override list`, `omnilink override set --file o.yaml --dry-run` (or `--name Mine --rule-prepend "PROCESS-NAME,Zoom,DIRECT"`), `override enable` / `disable` / `move` / `remove`; MCP: `list_overrides`, `preview_override`, `set_override`, `enable_override`, `move_override`, `remove_override`. Every change shows what it does first (`--dry-run`): nodes added, removed and changed field by field, groups, rules, and nodes whose certificate checks it turns off. Each saves a recovery point.
 
-Like nodes, a node added by an override has its secrets hidden in the profile shown without secrets, and so are `transport.headers` values in patches (they may carry a token). A hidden value (`***`) saved back keeps the saved secret only while the node still goes to the same server: changing its protocol, server, port, SNI or transport host, sending it via another node or group, or turning off its certificate checks needs the secret again. The `transport.headers` values of a patch go only to the servers of the nodes it matched when they were last given (`servers`, which Linker writes): a node that matches later on another server, from an import or a subscription update, does not get them and is reported (`override.header_skipped`). Give the values again to include it.
+Like nodes, a node added by an override has its secrets hidden in the profile shown without secrets, and so are `transport.headers` values in patches (they may carry a token). A hidden value (`***`) saved back keeps the saved secret only while the node still goes to the same server: changing its protocol, server, port, SNI or transport host, sending it via another node or group, or turning off its certificate checks needs the secret again. The `transport.headers` values of a patch go only to the servers of the nodes it matched when they were last given (`servers`, which OmniLink writes): a node that matches later on another server, from an import or a subscription update, does not get them and is reported (`override.header_skipped`). Give the values again to include it.
 
-Profiles from now on keep top-level keys a Linker version does not know, so an older Linker that saves the profile no longer drops `overrides`; an older one still ignores them when routing.
+Profiles from now on keep top-level keys a OmniLink version does not know, so an older OmniLink that saves the profile no longer drops `overrides`; an older one still ignores them when routing.
 
 ### Importing Clash Verge Rev overrides
 
-`linker override import-cvr --file Rules.yaml --dry-run` (MCP `import_cvr_override`, API `POST /v1/overrides/import-cvr`) turns one Clash Verge Rev override file into one override, named after the file (cut to 64 bytes) unless `--name` is given; an override with that name is replaced in place:
+`omnilink override import-cvr --file Rules.yaml --dry-run` (MCP `import_cvr_override`, API `POST /v1/overrides/import-cvr`) turns one Clash Verge Rev override file into one override, named after the file (cut to 64 bytes) unless `--name` is given; an override with that name is replaced in place:
 
-- **Sequence files** (`prepend`, `append`, `delete`) for rules, proxies or proxy groups; `--kind rules|proxies|groups` when the file alone does not tell (a file that only deletes names). Rules are parsed as Linker rules (Clash syntax); `MATCH`, unsupported rules and rules naming a policy or rule list this profile does not have are skipped. Proxies go through the Clash proxy importer and join the main group, as CVR adds them to the first `select` group; `dialer-proxy` becomes a chain (`nodes.via`); one naming `DIRECT`, `REJECT` or something this profile does not have is dropped and reported. A proxy or group with the name of one the profile already has is skipped (an earlier import of the same file does not count). A deleted proxy becomes `nodes.remove` of exactly that name. Groups keep their Clash type; a prepended `select` group is added after your groups instead, so the main group stays, and the main group is never deleted. `skip-cert-verify` becomes `tls.insecure` and is shown as a security change.
-- **Merge files**: the older `prepend-rules`, `append-rules`, `prepend-proxies`, `append-proxies`, `prepend-proxy-groups` and `append-proxy-groups` keys, as above, and the `rule-providers` the added rules use (added as rule lists). Everything else is skipped with the reason: `dns`, `hosts`, ports, `mode`, `tun` and the like are this computer's settings, and whole `rules`, `proxies` or `proxy-groups` lists make a full configuration (use `linker profile import-clash`).
-- **Scripts** are not imported: Linker does not run scripts.
+- **Sequence files** (`prepend`, `append`, `delete`) for rules, proxies or proxy groups; `--kind rules|proxies|groups` when the file alone does not tell (a file that only deletes names). Rules are parsed as OmniLink rules (Clash syntax); `MATCH`, unsupported rules and rules naming a policy or rule list this profile does not have are skipped. Proxies go through the Clash proxy importer and join the main group, as CVR adds them to the first `select` group; `dialer-proxy` becomes a chain (`nodes.via`); one naming `DIRECT`, `REJECT` or something this profile does not have is dropped and reported. A proxy or group with the name of one the profile already has is skipped (an earlier import of the same file does not count). A deleted proxy becomes `nodes.remove` of exactly that name. Groups keep their Clash type; a prepended `select` group is added after your groups instead, so the main group stays, and the main group is never deleted. `skip-cert-verify` becomes `tls.insecure` and is shown as a security change.
+- **Merge files**: the older `prepend-rules`, `append-rules`, `prepend-proxies`, `append-proxies`, `prepend-proxy-groups` and `append-proxy-groups` keys, as above, and the `rule-providers` the added rules use (added as rule lists). Everything else is skipped with the reason: `dns`, `hosts`, ports, `mode`, `tun` and the like are this computer's settings, and whole `rules`, `proxies` or `proxy-groups` lists make a full configuration (use `omnilink profile import-clash`).
+- **Scripts** are not imported: OmniLink does not run scripts.
 
 The preview lists the diff, the rule lists it adds and every skipped part with the reason; it never shows passwords. Files are at most 1 MB.
 
 ## Proxy chains
 
-`via` makes a node connect through another node or group (Surge `underlying-proxy`, Clash `dialer-proxy`): Linker connects to the `via` policy, and through it to the node's server. It is set by node name, so it works for subscription nodes too and survives subscription updates; an entry for a node that is gone (for example, dropped from a subscription) is kept and does nothing until the node comes back.
+`via` makes a node connect through another node or group (Surge `underlying-proxy`, Clash `dialer-proxy`): OmniLink connects to the `via` policy, and through it to the node's server. It is set by node name, so it works for subscription nodes too and survives subscription updates; an entry for a node that is gone (for example, dropped from a subscription) is kept and does nothing until the node comes back.
 
 ```yaml
 via:
@@ -454,33 +454,33 @@ via:
   "airport/JP 01": Spread  # or through a group
 ```
 
-The value must be a node or group, not `DIRECT` or `REJECT` (remove the entry to connect directly). Loops are refused, including ones through groups: `A` via `G` where `G` contains `A`. Set it on the Policies page (the "Via" menu next to each node, which offers only choices without loops) or with `linker node via --name "US Home" --via "HK 01"` (empty `--via` removes it).
+The value must be a node or group, not `DIRECT` or `REJECT` (remove the entry to connect directly). Loops are refused, including ones through groups: `A` via `G` where `G` contains `A`. Set it on the Policies page (the "Via" menu next to each node, which offers only choices without loops) or with `omnilink node via --name "US Home" --via "HK 01"` (empty `--via` removes it).
 
 `use` pulls in every node of the listed subscriptions; `filter` keeps only names matching a regular expression.
 
-A subscription's `filter` and `exclude` match the provider's names; then `rename` and `flag` give the names Linker uses everywhere (groups, rules, the app). The flag is the country the node was measured to exit in (`linker node locate`), else guessed from its name. `linker sub preview` (or the Subscriptions page) shows the result before you save; `linker sub set` saves it and moves references to renamed nodes (group members, rule policies, chains in `via` on either side, nicknames, network policies, the lines you picked) to the new names. An edit that drops a node a rule still names is refused, with the reason.
+A subscription's `filter` and `exclude` match the provider's names; then `rename` and `flag` give the names OmniLink uses everywhere (groups, rules, the app). The flag is the country the node was measured to exit in (`omnilink node locate`), else guessed from its name. `omnilink sub preview` (or the Subscriptions page) shows the result before you save; `omnilink sub set` saves it and moves references to renamed nodes (group members, rule policies, chains in `via` on either side, nicknames, network policies, the lines you picked) to the new names. An edit that drops a node a rule still names is refused, with the reason.
 
-When the provider sends a `subscription-userinfo` header, Linker shows the plan's data used and left and its expiry, and notes in the event log when it is about to expire, has expired, or has used 90% or all of its data. A failed update keeps the cached nodes; automatic retries back off from 5 minutes, doubling, up to the interval. Subscription URLs carry the provider's token: Linker keeps them out of errors, logs and the app, and the API masks them unless asked (`?secrets=true`). A subscription node whose name collides with another node is renamed `<subscription>/<name>`.
+When the provider sends a `subscription-userinfo` header, OmniLink shows the plan's data used and left and its expiry, and notes in the event log when it is about to expire, has expired, or has used 90% or all of its data. A failed update keeps the cached nodes; automatic retries back off from 5 minutes, doubling, up to the interval. Subscription URLs carry the provider's token: OmniLink keeps them out of errors, logs and the app, and the API masks them unless asked (`?secrets=true`). A subscription node whose name collides with another node is renamed `<subscription>/<name>`.
 
-`include_all: true` adds every node, from the profile and all subscriptions, so the group keeps up with subscription updates. `country: US` adds every node whose traffic exits in that country, as Linker measures it through the node (`linker node locate`), whatever the node is called; with no such node the group rejects traffic rather than sending it out directly. The Apps page and `linker app route` create these groups for you:
+`include_all: true` adds every node, from the profile and all subscriptions, so the group keeps up with subscription updates. `country: US` adds every node whose traffic exits in that country, as OmniLink measures it through the node (`omnilink node locate`), whatever the node is called; with no such node the group rejects traffic rather than sending it out directly. The Apps page and `omnilink app route` create these groups for you:
 
-**Auto.** The groups Linker makes for "auto" and for a country (`Auto`, `Auto US`) are `smart` groups over those nodes, so an app or site set to auto stays fast without anyone choosing a line:
+**Auto.** The groups OmniLink makes for "auto" and for a country (`Auto`, `Auto US`) are `smart` groups over those nodes, so an app or site set to auto stays fast without anyone choosing a line:
 
-- **Per destination.** A smart group scores its members for each destination separately: the site's registrable domain (`www.example.co.uk` and `api.example.co.uk` count as one), or, for a connection with no domain, the IPv4 /24 or IPv6 /48 it goes to. The domain is one the connection already has (the request's, or a sniffed one where sniffing is on); Linker sniffs nothing extra for this. A destination with a few recent results through a member uses its own score; otherwise the member's score over the group counts. A line that is slow or blocked for one site does not count against it for the others. Up to 2,048 destinations are remembered, in memory, and never logged.
+- **Per destination.** A smart group scores its members for each destination separately: the site's registrable domain (`www.example.co.uk` and `api.example.co.uk` count as one), or, for a connection with no domain, the IPv4 /24 or IPv6 /48 it goes to. The domain is one the connection already has (the request's, or a sniffed one where sniffing is on); OmniLink sniffs nothing extra for this. A destination with a few recent results through a member uses its own score; otherwise the member's score over the group counts. A line that is slow or blocked for one site does not count against it for the others. Up to 2,048 destinations are remembered, in memory, and never logged.
 - **Sticky.** A new destination starts on the group's member and keeps its member for 5 minutes, then moves only to one that scores clearly better for it (as the group does). Open connections never move. A member whose connection to a destination failed is left at once for that destination, and tried again there after 5 minutes. Failures to three different destinations in a row take a member down for the whole group; however many connections to one site fail, they never do. A UDP flow to a site whose member carries no UDP uses another member for that flow only.
 - **Never an untested line.** A smart group starts with no member. It takes the first member that tests good, as soon as that result comes in (it does not wait for the rest of the round), and leaves a member that is down or untested as soon as another tests good. A connection never goes to an untested member while another tested good.
 - **Racing.** A new TCP connection dials the best member for its destination; if that has not connected within 1.5 times its usual connect time (at least 50 ms, at most 300 ms; 300 ms when unknown), the next is dialed too, and so on up to four members; when one fails, the next is dialed at once. The first to connect is used; the others are closed when they connect, and count as slower, not as failed. The app sees an error only when all four failed. UDP is not raced.
 - **Cold start.** With no member tested yet (just after start), a connection races up to four members the same way: those the last health checks found fastest first, then in order. The first to connect becomes the group's member ("first to connect at start"), and the health checks take over from there.
 - **Connections that open but get nothing back.** Many proxy protocols report a connection as open as soon as the proxy server accepts it, before the server has reached the site. So Auto also watches each TCP connection. A connection fails for its site in two cases: the app sent data and the connection closed with nothing back, or a TLS connection (port 443, 8443 or 853, or sniffed as TLS) got no first byte within 3 to 8 seconds of the app's first write. Such a failure counts like a dial error. The line is down for that site, the next connection to it races the other lines, and the site is probed at once. A connection the app closes before sending anything never counts. Plain-text connections never count as failed for being slow: a long poll may wait a long time. One site failing does not take a line down for the others; failures at three different sites do, until a connection through it gets an answer again or a health check succeeds.
-- **Per-site probes.** For each site in use (in the last 10 minutes, on a TLS port or port 80, by name or by IP address), Linker now and then measures how long reaching it takes through its member and through one other member at a time: a TLS handshake with the site (the certificate checked when the site has a name) or the first byte of an HTTP HEAD answer (port 80), never app data, the connection closed at once. Other ports are not probed: many proxies send nothing to the site until the app writes, so only real connections tell. A site moves to a member that is clearly faster for it (15% and 5 points, not within 5 minutes of its last move). At most two probes per site every 5 minutes and four at a time, and none while the group is idle. These handshakes reach the site through other lines, so the site sees them from those lines' addresses. The Policy groups page and `linker group list` say how many sites moved in the last hour; never which.
-- **Which line is fastest for one site?** `linker group probe --group Auto --dest example.com:443` times a TLS handshake to that site through every line of the group. It prints each line's result next to the line Auto uses for the site now, and why. Nothing is recorded. Add `--dry-run` to see the lines and Auto's pick without connecting. A name under a wildcard DNS service such as `1-2-3-4.sslip.io` counts as its own site, not as part of `sslip.io`.
+- **Per-site probes.** For each site in use (in the last 10 minutes, on a TLS port or port 80, by name or by IP address), OmniLink now and then measures how long reaching it takes through its member and through one other member at a time: a TLS handshake with the site (the certificate checked when the site has a name) or the first byte of an HTTP HEAD answer (port 80), never app data, the connection closed at once. Other ports are not probed: many proxies send nothing to the site until the app writes, so only real connections tell. A site moves to a member that is clearly faster for it (15% and 5 points, not within 5 minutes of its last move). At most two probes per site every 5 minutes and four at a time, and none while the group is idle. These handshakes reach the site through other lines, so the site sees them from those lines' addresses. The Policy groups page and `omnilink group list` say how many sites moved in the last hour; never which.
+- **Which line is fastest for one site?** `omnilink group probe --group Auto --dest example.com:443` times a TLS handshake to that site through every line of the group. It prints each line's result next to the line Auto uses for the site now, and why. Nothing is recorded. Add `--dry-run` to see the lines and Auto's pick without connecting. A name under a wildcard DNS service such as `1-2-3-4.sslip.io` counts as its own site, not as part of `sslip.io`.
 - **Debug log.** With the log level set to `debug` (in Settings, or `log_level` in `/v1/settings`), the Logs page shows one line for each of these events: a new site and the line it starts on, a race and its winner, each failure counted (dial error, no reply, or first-byte timeout), each probe result, and each site move. These lines name sites (domains or IP prefixes). Like every log line, they stay on this machine; a diagnostics export made while they are in the log includes them. They never contain passwords or tokens. At most 20 lines per group every 10 seconds; after that, one line says how many were skipped.
 - **Learning.** About 1 in 20 new connections to a destination tries the runner-up, so the scores stay current. A connection records its download speed from its fastest burst of reads arriving back to back (no pause of 50 ms, lasting at least half a second, 256 KB or more), so a connection the app reads slowly or that sits idle records nothing. A member that downloads faster scores up to a third more, a slower one up to a third less; an old speed fades out.
 - **Health checks** in a group of more than 12 members test, each round, every member not tested yet (all of them at first and after a reload), the current member, the 6 best others and 6 more in turn; at most 16 at once.
 
-The Home page and the Apps page show such a group as "Automatic", with the line it uses at the moment. The automatic groups earlier Linkers made are converted when Linker starts: a `url-test` group, or a `select` group with `pick: speed`, named `Auto`, `Auto US` (or `Auto 2`, `Auto US 2`), over every node or that country's nodes, with nothing set by hand (members, `use`, `filter`, `url`, `interval`, `tolerance`, `timeout`). Every other group, an imported one or your own, keeps its type.
+The Home page and the Apps page show such a group as "Automatic", with the line it uses at the moment. The automatic groups earlier OmniLinks made are converted when OmniLink starts: a `url-test` group, or a `select` group with `pick: speed`, named `Auto`, `Auto US` (or `Auto 2`, `Auto US 2`), over every node or that country's nodes, with nothing set by hand (members, `use`, `filter`, `url`, `interval`, `tolerance`, `timeout`). Every other group, an imported one or your own, keeps its type.
 
-`pick: speed` has Linker keep a `select` group on the member that downloads fastest: it tests latency of every member, downloads about 1 MB through the quickest few, and selects the winner, after the core starts or reloads and then hourly (`linker node speed` runs it now). Lowest latency alone often picks a line that answers quickly but loads pages slowly.
+`pick: speed` has OmniLink keep a `select` group on the member that downloads fastest: it tests latency of every member, downloads about 1 MB through the quickest few, and selects the winner, after the core starts or reloads and then hourly (`omnilink node speed` runs it now). Lowest latency alone often picks a line that answers quickly but loads pages slowly.
 
 ```yaml
 groups:
@@ -500,7 +500,7 @@ Each app with its own route gets a select group `App: <name>`; its member is the
 
 ## Nicknames
 
-`nicknames` maps node names to the names people see in the app. Rules and groups keep using node names, so renaming never changes routing. Set them on the Lines page or with `linker node nickname --name <node> --nickname <text>`.
+`nicknames` maps node names to the names people see in the app. Rules and groups keep using node names, so renaming never changes routing. Set them on the Lines page or with `omnilink node nickname --name <node> --nickname <text>`.
 
 ```yaml
 nicknames:
@@ -542,7 +542,7 @@ Conditions:
 
 | Key | Matches | Notes |
 |---|---|---|
-| `router` | the gateway's MAC address | Works without any permission. `linker netpolicy set --name Home --here --mode direct` fills it in for the network you are on. |
+| `router` | the gateway's MAC address | Works without any permission. `omnilink netpolicy set --name Home --here --mode direct` fills it in for the network you are on. |
 | `gateway` | the gateway's IP address | Many home routers share 192.168.1.1, so prefer `router`. |
 | `cidr` | this computer's address on the network | Good for offices with their own address range. |
 | `ssid` | the Wi-Fi name, `*` and `?` wildcards | macOS 14 and later hide the Wi-Fi name from programs without Location permission; Windows 11 24H2 does too. A hidden name never matches. |
@@ -550,11 +550,11 @@ Conditions:
 
 A policy sets `mode`, `select` or both. What it sets is applied on top of your own settings and never saved: leaving the network brings back your own mode and the lines you picked. A choice you make by hand on that network wins until the network changes. Changing lines takes effect at once without restarting connections that do not use the group; changing the mode reloads the core once. With enhanced mode or a VPN on, the network is the one under the tunnel.
 
-Linker looks at the network every few seconds, and again right after the computer wakes from sleep; `linker network show` shows what it sees and which policy applies, and the event log (`linker event list`) records each switch.
+OmniLink looks at the network every few seconds, and again right after the computer wakes from sleep; `omnilink network show` shows what it sees and which policy applies, and the event log (`omnilink event list`) records each switch.
 
 ## Android: per-app VPN
 
-Linker for Android can limit which apps use the VPN at all. Desktop Linker and the iOS app ignore this section.
+OmniLink for Android can limit which apps use the VPN at all. Desktop OmniLink and the iOS app ignore this section.
 
 ```yaml
 android:
@@ -564,32 +564,32 @@ android:
     - com.android.chrome
 ```
 
-`apps` are package names (`adb shell pm list packages`, or the app's Play Store address `?id=`). An app outside the VPN never reaches Linker, so no rule, mode or line applies to it: it uses the phone's network directly. To send an app through a particular line instead, keep it in the VPN and add a `PROCESS-NAME` rule with its package name. `include` needs at least one app. Apps that are not installed are skipped. Linker itself always stays in its VPN, which it needs to work.
+`apps` are package names (`adb shell pm list packages`, or the app's Play Store address `?id=`). An app outside the VPN never reaches OmniLink, so no rule, mode or line applies to it: it uses the phone's network directly. To send an app through a particular line instead, keep it in the VPN and add a `PROCESS-NAME` rule with its package name. `include` needs at least one app. Apps that are not installed are skipped. OmniLink itself always stays in its VPN, which it needs to work.
 
 ## LAN devices
 
 The Devices page shares the existing `listen` port with `allow_lan`, and writes
 ordinary exact-host `SRC-IP-CIDR` rules at the top of the list, before existing
-site, app, category and subnet rules. Devices use the proxy port; nothing is captured transparently (for that, run Linker on the router: see below). See [LAN proxy devices](lan-devices.md)
+site, app, category and subnet rules. Devices use the proxy port; nothing is captured transparently (for that, run OmniLink on the router: see below). See [LAN proxy devices](lan-devices.md)
 for device setup, QR details and retained traffic semantics.
 
 ## Router mode (gateway)
 
-On a Linux router (OpenWrt and others), `gateway` makes Linker a transparent proxy for the LAN: devices need no proxy setting, their traffic goes through the router and the rules decide where it goes. It needs Linux and `linker daemon run` as root; elsewhere the daemon refuses it (on a computer, use enhanced mode, `tun`, instead). It cannot be on together with `tun`.
+On a Linux router (OpenWrt and others), `gateway` makes OmniLink a transparent proxy for the LAN: devices need no proxy setting, their traffic goes through the router and the rules decide where it goes. It needs Linux and `omnilink daemon run` as root; elsewhere the daemon refuses it (on a computer, use enhanced mode, `tun`, instead). It cannot be on together with `tun`.
 
 ```yaml
 gateway:
   enabled: true
   interfaces: [br-lan]               # LAN interfaces to capture (default br-lan, OpenWrt's LAN bridge)
   exclude_mac: ["aa:bb:cc:dd:ee:ff"] # devices that always connect directly
-  dns_listen: 127.0.0.1:1053         # where Linker answers DNS for the LAN (default)
+  dns_listen: 127.0.0.1:1053         # where OmniLink answers DNS for the LAN (default)
 ```
 
 - **Capture:** the core creates a TUN interface with `auto_route` and `auto_redirect`. `auto_redirect` writes its own nftables table beside the router's firewall (fw4 on OpenWrt) and removes it when the core stops. Only traffic arriving on `interfaces` is captured; the router's own traffic, the core's included, is not.
-- **DNS:** point the router's DNS server at `dns_listen` (on OpenWrt: dnsmasq forwarding to `127.0.0.1#1053`). LAN devices' DNS queries to other servers are captured too. Fake IP is on, as in enhanced mode (`fake_ip: false` turns it off). The router's own lookups for Linker use the DNS server the network hands out (DHCP), not the system resolver, which would loop back through dnsmasq.
+- **DNS:** point the router's DNS server at `dns_listen` (on OpenWrt: dnsmasq forwarding to `127.0.0.1#1053`). LAN devices' DNS queries to other servers are captured too. Fake IP is on, as in enhanced mode (`fake_ip: false` turns it off). The router's own lookups for OmniLink use the DNS server the network hands out (DHCP), not the system resolver, which would loop back through dnsmasq.
 - **Devices:** connections and request history show each device's LAN address. `exclude_mac` devices match a rule ahead of all others that sends them `DIRECT`; they still pass through the core, so they appear in the request history.
 
-`scripts/gateway-e2e` tests it end to end in network namespaces (`make gateway-e2e`): a LAN device behind a "router" running Linker, TCP, UDP and DNS captured, Fake IP, `exclude_mac`, and a clean stop. Packaging for OpenWrt and a LAN web UI are separate steps; see [OpenWrt research](research-openwrt.md).
+`scripts/gateway-e2e` tests it end to end in network namespaces (`make gateway-e2e`): a LAN device behind a "router" running OmniLink, TCP, UDP and DNS captured, Fake IP, `exclude_mac`, and a clean stop. Packaging for OpenWrt and a LAN web UI are separate steps; see [OpenWrt research](research-openwrt.md).
 
 ## Backup and restore
 
@@ -611,10 +611,10 @@ destination) with those fields fills it in place and clears the mark; so does
 giving every field in `missing_fields` in the profile. The mark is not cleared
 merely because the node would work without them: socks, http and hysteria
 nodes log in without credentials too, and must not connect unauthenticated
-by accident. A single share link (`linker node share`) is refused for a
+by accident. A single share link (`omnilink node share`) is refused for a
 marked node, as exports leave it out.
 
-An older Linker does not know the mark: it drops `missing_credentials`, and
+An older OmniLink does not know the mark: it drops `missing_credentials`, and
 a marked trojan, shadowsocks or vmess node then fails to load. Give the
 credentials before going back to an older version.
 
@@ -625,7 +625,7 @@ proxies:
 
 ## Import Surge configurations
 
-`linker profile import-surge --file profile.conf --dry-run` previews a Surge
+`omnilink profile import-surge --file profile.conf --dry-run` previews a Surge
 configuration; omit `--dry-run` to apply. `--file -` reads stdin. The import
 replaces nodes, groups, rule sets, chains and routing rules and adds policy-path
 subscriptions. The settings of this computer stay as they are (see [Settings
@@ -678,7 +678,7 @@ nicknames, network policies, the current subscription (`lines_from`) and the And
 When the imported configuration sets one of these to something else, the result
 lists it under `settings` (`key`, `current`, `imported`, `overridden`), and the
 preview shows it with a choice to take the configuration's value. Nothing is taken
-unless asked: `linker profile import-clash --file c.yaml --override mode,dns.hosts`,
+unless asked: `omnilink profile import-clash --file c.yaml --override mode,dns.hosts`,
 the `override` field of the API, or the checkbox in the app. Keys that can be taken:
 
 | Key | Clash | Surge |
@@ -713,13 +713,13 @@ Home's first-run guide (where a detected configuration is recommended first), it
 welcome screen and Configuration backups provide **Migrate from Surge /
 Clash**. Choose a detected configuration, preview supported node/group/rule counts
 and skipped entries, then import. The source application files remain unchanged;
-Linker saves its own normal recovery point before applying. A source changed after
+OmniLink saves its own normal recovery point before applying. A source changed after
 preview must be previewed again. Identical imports do not consume recovery history.
 
 ```sh
-linker profile detect
-linker profile migrate --from source_ID --dry-run
-linker profile migrate --from source_ID --preview PREVIEW_ID
+omnilink profile detect
+omnilink profile migrate --from source_ID --dry-run
+omnilink profile migrate --from source_ID --preview PREVIEW_ID
 ```
 
 `--from` is an ID from detection, not a path. Without `--preview`, CLI migration

@@ -1,8 +1,8 @@
-# Linker for Android: research and plan (LNK-61, phase 0)
+# OmniLink for Android: research and plan (LNK-61, phase 0)
 
 Status: proposal, 2026-12-02. Nothing here is built yet. Development starts once the plan is approved.
 
-Android ships in step with iOS ([ios-plan.md](ios-plan.md), LNK-58). Both apps share one Go package, `mobile/linkerkit`. Only the system glue (VpnService here, Packet Tunnel there) and the native UI differ. This document covers what is different on Android and assumes the iOS plan for everything else.
+Android ships in step with iOS ([ios-plan.md](ios-plan.md), LNK-58). Both apps share one Go package, `mobile/omnilinkkit`. Only the system glue (VpnService here, Packet Tunnel there) and the native UI differ. This document covers what is different on Android and assumes the iOS plan for everything else.
 
 ## 1. How other Android clients do it
 
@@ -34,15 +34,15 @@ Sources: github.com/SagerNet/sing-box-for-android (`AndroidManifest.xml`, `bg/VP
 
 ## 2. What is shared with iOS
 
-Everything that `mobile/linkerkit` gives iOS, Android uses unchanged:
+Everything that `mobile/omnilinkkit` gives iOS, Android uses unchanged:
 
 - **`Manager`**: the daemon (`daemon.Service`) in the app process, its HTTP API served in memory through `Manager.Call(method, path, body)`. `internal/api` and `docs/api.md` are the Kotlin contract, as they are the Swift one.
 - **`vpnCore`**: the daemon's core is a `remote.Client` on a unix socket. Starting writes `tunnel.json` (mode 0600) and asks the host to start the VPN; `Select` bakes the choice into `tunnel.json`.
 - **`Tunnel`**: `StartTunnel(dir, platform)` runs `core/singbox` with a platform interface and serves `remote.Handler` on `l.sock`.
 - **The compiler's mobile output**: only a `tun` inbound, no local proxy ports, no `TUNDNS`, no Clash API.
-- **The daemon's mobile switch** (`daemon.Config.Platform` = `"ios"` or `"android"`, checked with `s.mobile()`): no system proxy, no Linker Helper, no update check, no migration, no network audit, no `exec`, and Shutdown leaves the VPN running. The network snapshot comes from the app (`Host.NetworkJSON`). On Android the `_linux.go` files are compiled too; the switch bypasses the Linux files that run commands (`sysproxy_linux.go`, `netinfo/current.go`, `update/install_linux.go`, `helper/install_linux.go`). `make vet` builds `mobile/...` and the daemon for `GOOS=android`.
+- **The daemon's mobile switch** (`daemon.Config.Platform` = `"ios"` or `"android"`, checked with `s.mobile()`): no system proxy, no OmniLink Helper, no update check, no migration, no network audit, no `exec`, and Shutdown leaves the VPN running. The network snapshot comes from the app (`Host.NetworkJSON`). On Android the `_linux.go` files are compiled too; the switch bypasses the Linux files that run commands (`sysproxy_linux.go`, `netinfo/current.go`, `update/install_linux.go`, `helper/install_linux.go`). `make vet` builds `mobile/...` and the daemon for `GOOS=android`.
 
-The interface was agreed with cloud-667gaqsv (iOS) over myco and is implemented in PR #52 (`claude/ios-linkerkit`); `docs/ios-plan.md` §3.1 is the reference. Summary of what Android uses from it:
+The interface was agreed with cloud-667gaqsv (iOS) over myco and is implemented in PR #52 (`claude/ios-omnilinkkit`); `docs/ios-plan.md` §3.1 is the reference. Summary of what Android uses from it:
 
 **One `Platform` interface for both systems.** gomobile hands Go a proxy for the declared interface only, so Go cannot type-assert a Kotlin object to a second, Android-only interface (the reason libbox has one big interface too). iOS answers "not supported" to the Android methods:
 
@@ -57,7 +57,7 @@ The interface was agreed with cloud-667gaqsv (iOS) over myco and is implemented 
 
 `TunOptions` (OpenTun's JSON) has `mtu`, `inet4_address`, `inet6_address`, `auto_route`, `inet4_routes`, `inet6_routes`, `inet4_route_excludes`, `inet6_route_excludes`, `dns_servers`, and for Android `include_packages` and `exclude_packages` (`addAllowedApplication`, `addDisallowedApplication`). The field names are fixed by a test (`TestTunOptionsJSON`).
 
-**Directory.** `dir` is the app's `filesDir`: `filesDir/l.sock` (well under the 104-byte socket path limit), `filesDir/tunnel.json`, `filesDir/linker/`. The 45 MiB Go memory limit is set only for iOS.
+**Directory.** `dir` is the app's `filesDir`: `filesDir/l.sock` (well under the 104-byte socket path limit), `filesDir/tunnel.json`, `filesDir/omnilink/`. The 45 MiB Go memory limit is set only for iOS.
 
 ### What Android adds
 
@@ -78,20 +78,20 @@ Changes to shared parts (`Platform`, `Host`, `TunOptions`, file names) are annou
 ## 3. Architecture
 
 ```
-┌──────────────────── Linker app process (Kotlin, Compose) ─────────────────────┐
-│ UI (Compose) ─ ViewModels ─ LinkerApi.kt (typed client for internal/api)      │
-│                     │ Linkerkit.Manager.call(method, path, body)  in process  │
-│ linkerkit.aar ── mobile/linkerkit: Manager = daemon.Service + in-memory HTTP  │
+┌──────────────────── OmniLink app process (Kotlin, Compose) ─────────────────────┐
+│ UI (Compose) ─ ViewModels ─ OmniLinkApi.kt (typed client for internal/api)      │
+│                     │ OmniLinkkit.Manager.call(method, path, body)  in process  │
+│ omnilinkkit.aar ── mobile/omnilinkkit: Manager = daemon.Service + in-memory HTTP  │
 │                   Core = vpnCore (remote.Client) ──────────┐                  │
-│ LinkerHost.kt: startVPN()/stopVPN() → startForegroundService(LinkerVpnService)│
-│ QS tile, boot receiver, notification actions → same LinkerHost               │
+│ OmniLinkHost.kt: startVPN()/stopVPN() → startForegroundService(OmniLinkVpnService)│
+│ QS tile, boot receiver, notification actions → same OmniLinkHost               │
 └────────────────────────────────────────────────────────────┼──────────────────┘
-        filesDir: linker/ (profile, subscriptions, rule sets)  │ unix socket filesDir/l.sock
+        filesDir: omnilink/ (profile, subscriptions, rule sets)  │ unix socket filesDir/l.sock
                   tunnel.json (0600), cache.db                 │ (internal/core/remote)
-┌───────────── LinkerVpnService (:vpn process, foreground) ────┼──────────────────┐
-│ LinkerVpnService.kt: Builder → establish() → fd; protect(); network callback;  │
+┌───────────── OmniLinkVpnService (:vpn process, foreground) ────┼──────────────────┐
+│ OmniLinkVpnService.kt: Builder → establish() → fd; protect(); network callback;  │
 │   connection owner; notification with speed and Stop; onRevoke                │
-│ linkerkit.aar (same) ── Tunnel: core/singbox + remote.Handler on l.sock        │
+│ omnilinkkit.aar (same) ── Tunnel: core/singbox + remote.Handler on l.sock        │
 │   starts from tunnel.json: works for Always-on, boot and the tile without UI   │
 └───────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -100,7 +100,7 @@ Changes to shared parts (`Platform`, `Host`, `TunOptions`, file names) are annou
 
 I recommend running the VpnService in its own process (`android:process=":vpn"`), as CMFA and v2rayNG do.
 
-- **The same split as iOS and the desktop.** The daemon drives a core in another process through `core/remote`. It is the same code path as the iOS Packet Tunnel and the desktop's Linker Helper, and it is already tested. A single-process Android would be a third configuration to keep working.
+- **The same split as iOS and the desktop.** The daemon drives a core in another process through `core/remote`. It is the same code path as the iOS Packet Tunnel and the desktop's OmniLink Helper, and it is already tested. A single-process Android would be a third configuration to keep working.
 - **The VPN survives the UI.** When Android kills the UI process for memory, or a Compose or daemon bug crashes it, the tunnel keeps running. When the VPN process dies, the UI can show why and restart it.
 - **Lean VPN process.** The VPN process runs only sing-box: no subscription parsing, no rule set conversion, no request history. Its memory stays small on cheap phones.
 - **Starts without the UI.** Always-on VPN, boot and the tile start the service directly. It reads `tunnel.json`, as the iOS extension does.
@@ -120,7 +120,7 @@ The cost is one JVM and one Go runtime per process, about 20–30 MB more RSS. T
 
 **Per-app VPN (Android only)**
 - Profile: `android: {per_app: off | include | exclude, apps: [...]}` ([profile.md](profile.md#android-per-app-vpn)). It compiles into the tun inbound's `include_package` or `exclude_package`, and Kotlin turns those into `addAllowedApplication` and `addDisallowedApplication`.
-- Linker itself is always in its VPN, whatever the list says: the core's TCP stack answers apps through the tun interface, so with Linker outside the VPN no TCP connection works (found by the emulator test; SFA does the same). The core's own outbound sockets go around the VPN through `protect`.
+- OmniLink itself is always in its VPN, whatever the list says: the core's TCP stack answers apps through the tun interface, so with OmniLink outside the VPN no TCP connection works (found by the emulator test; SFA does the same). The core's own outbound sockets go around the VPN through `protect`.
 - This is "which apps use the VPN at all". Apps outside the VPN never reach the core.
 
 **Per-app routes (shared with desktop)**
@@ -139,10 +139,10 @@ The cost is one JVM and one Go runtime per process, about 20–30 MB more RSS. T
 - `Builder.setHttpProxy` (Android 10+) is offered as an advanced switch. Some apps that ignore VPN routes still honour it.
 
 **Always-on and lockdown**
-- `SUPPORTS_ALWAYS_ON` is declared. The service starts from `tunnel.json` when the system brings it up. A start the person does not watch (Always-on, boot, a notice's Connect) that fails, or finds no `tunnel.json` because Linker never connected, posts a notice instead of failing silently.
+- `SUPPORTS_ALWAYS_ON` is declared. The service starts from `tunnel.json` when the system brings it up. A start the person does not watch (Always-on, boot, a notice's Connect) that fails, or finds no `tunnel.json` because OmniLink never connected, posts a notice instead of failing silently.
 - When the system starts the service while the VPN already runs (Always-on just turned on, or after the boot receiver), it keeps the running core and its connections.
 - Settings, under "Connect automatically", links to the system's VPN settings for "Always-on VPN" and "Block connections without VPN". While the VPN runs it says which are on: only the VpnService can ask (`isAlwaysOn`, `isLockdownEnabled`, Android 10+), so the service writes `vpn-system.json` for the app.
-- Disconnecting with lockdown on leaves apps with no internet. Linker still disconnects, as asked, and posts a notice that says so, with Connect.
+- Disconnecting with lockdown on leaves apps with no internet. OmniLink still disconnects, as asked, and posts a notice that says so, with Connect.
 
 **Boot**
 - "Connect at startup" (off by default): a `BOOT_COMPLETED` and `MY_PACKAGE_REPLACED` receiver connects again if the VPN was on. "On" is the `vpn-on` file: written when the VPN starts, removed when the person disconnects or another VPN takes over, kept when the system stops the process or the phone shuts down. Always-on VPN is the recommended way.
@@ -167,7 +167,7 @@ The cost is one JVM and one Go runtime per process, about 20–30 MB more RSS. T
 
 These are the same as iOS v0.1 (§4 there):
 
-1. **Onboarding and import**: a subscription URL, a share link, a QR code (CameraX + ML Kit, or ZXing for F-Droid), the clipboard, a file (Storage Access Framework), and `linker://` links.
+1. **Onboarding and import**: a subscription URL, a share link, a QR code (CameraX + ML Kit, or ZXing for F-Droid), the clipboard, a file (Storage Access Framework), and `omnilink://` links.
 2. **Connect switch**, with the system consent dialog the first time.
 3. **Mode**: Rule / Global / Direct.
 4. **Lines**: pick one, or "Auto (fastest)"; latency test; all policy groups under Advanced.
@@ -196,7 +196,7 @@ Android adds:
 
 ### v0.3 and later
 
-- Same as iOS: profile sync and pairing with the desktop, and remote control of a desktop Linker.
+- Same as iOS: profile sync and pairing with the desktop, and remote control of a desktop OmniLink.
 - Tablet and foldable layouts.
 - Android TV (sing-box and v2rayNG ship one; it needs a D-pad UI).
 
@@ -228,13 +228,13 @@ The iOS and Android screens show the same things in the same order, so a person 
 ## 6. Code layout, build and release
 
 ```
-mobile/linkerkit/           shared Go (with iOS, PR #52), including tun_linux.go
+mobile/omnilinkkit/           shared Go (with iOS, PR #52), including tun_linux.go
 internal/compile            + PlatformAndroid branch: include/exclude_package, package_name rules
 internal/daemon             mobile switch (shared with iOS, PR #52)
 android/
   settings.gradle.kts, build.gradle.kts, gradle/libs.versions.toml, gradlew
-  app/                      Compose UI, LinkerVpnService, TileService, BootReceiver, LinkerHost
-  app/libs/linkerkit.aar    built by make android-aar (git-ignored)
+  app/                      Compose UI, OmniLinkVpnService, TileService, BootReceiver, OmniLinkHost
+  app/libs/omnilinkkit.aar    built by make android-aar (git-ignored)
   scripts/strings-from-i18n.mjs
 Makefile                    android-aar, android-apk (debug), android-release
 scripts/android-aar.sh      gomobile bind -target android/arm64,android/amd64 -androidapi 24 (same MOBILE_VERSION as iOS)
@@ -272,15 +272,15 @@ scripts/android-aar.sh      gomobile bind -target android/arm64,android/amd64 -a
    - Pre-grant VPN consent with `appops set <pkg> ACTIVATE_VPN allow`.
    - Start the VPN from an Intent with a test profile that points at a local SOCKS server inside the emulator.
    - `curl` through the tunnel.
-6. Go tests for the Android compile target and the `mobile/linkerkit` Linux parts run in the existing matrix.
+6. Go tests for the Android compile target and the `mobile/omnilinkkit` Linux parts run in the existing matrix.
 7. The debug APK is uploaded as a workflow artifact, so a person can install a build from any PR.
 
 ### Release
 
 Proposal: **GitHub Release APKs first**, signed with our own key, in the same release as the desktop builds.
-- Release files: `Linker-<version>-android-arm64-v8a.apk`, `...-x86_64.apk` and `...-universal.apk`.
+- Release files: `OmniLink-<version>-android-arm64-v8a.apk`, `...-x86_64.apk` and `...-universal.apk`.
 - Users in mainland China, the main audience, cannot use Google Play anyway.
-- An in-app update check can reuse `internal/update` against GitHub Releases, as the desktop does. It opens the download in the browser; Linker installs nothing itself.
+- An in-app update check can reuse `internal/update` against GitHub Releases, as the desktop does. It opens the download in the browser; OmniLink installs nothing itself.
 
 Google Play later, if wanted. It needs:
 - a Play Console account (US$25 once);
@@ -296,26 +296,26 @@ F-Droid is possible later: everything is GPL, but it needs a build without Googl
 1. **Signing key: made and kept by the owner.** The key is never generated in an agent's container: a container keeps a copy, and the key or its password could end up in a log. The owner runs, on their own computer (JDK 17's `keytool`):
 
    ```bash
-   keytool -genkeypair -v -keystore linker-release.jks -storetype PKCS12 \
-     -keyalg RSA -keysize 4096 -validity 10000 -alias linker \
-     -dname "CN=Linker"
+   keytool -genkeypair -v -keystore omnilink-release.jks -storetype PKCS12 \
+     -keyalg RSA -keysize 4096 -validity 10000 -alias omnilink \
+     -dname "CN=OmniLink"
    # keytool asks for the keystore password; with PKCS12 the key password is the same.
-   base64 -w0 linker-release.jks > linker-release.jks.b64   # macOS: base64 -i linker-release.jks -o linker-release.jks.b64
+   base64 -w0 omnilink-release.jks > omnilink-release.jks.b64   # macOS: base64 -i omnilink-release.jks -o omnilink-release.jks.b64
    ```
 
    Then add four repository secrets (GitHub → Settings → Secrets and variables → Actions), and delete the `.b64` file:
 
    | Secret | Value |
    |---|---|
-   | `ANDROID_KEYSTORE_BASE64` | the contents of `linker-release.jks.b64` |
+   | `ANDROID_KEYSTORE_BASE64` | the contents of `omnilink-release.jks.b64` |
    | `ANDROID_KEYSTORE_PASSWORD` | the keystore password |
-   | `ANDROID_KEY_ALIAS` | `linker` (the `-alias` above) |
+   | `ANDROID_KEY_ALIAS` | `omnilink` (the `-alias` above) |
    | `ANDROID_KEY_PASSWORD` | the key password (the same as the keystore password for PKCS12) |
 
-   - Keep `linker-release.jks` and its password in two safe places (for example a password manager and an offline backup). Losing the key means users must uninstall to update; a leaked key lets others publish "updates".
+   - Keep `omnilink-release.jks` and its password in two safe places (for example a password manager and an offline backup). Losing the key means users must uninstall to update; a leaked key lets others publish "updates".
    - Only `release.yml` reads these secrets. It decodes the keystore into the runner's temporary directory, signs with `apksigner`, and deletes the file. Debug builds in CI and agents use Android's debug key and never see the release key.
    - If the app goes to Google Play later, Play App Signing holds the app key, and this key becomes the upload key.
-2. **Application ID.** `dev.linker.android`, in line with `dev.linker.app` and `dev.linker.ios`. It cannot change after the first public release.
+2. **Application ID.** `dev.omnilink.android`, in line with `dev.omnilink.app` and `dev.omnilink.ios`. It cannot change after the first public release.
 3. **Distribution.** GitHub Releases only for v0.1 (my recommendation), or Google Play as well. If Play: who owns the Play Console account (a personal or an organization account), and the privacy policy.
 4. **A test phone.**
    - An Android phone with Android 10 or later, USB debugging on, and ideally one common Chinese-vendor ROM (Xiaomi HyperOS, ColorOS or HarmonyOS 4 with Android compatibility), because they handle background services in their own ways.
@@ -324,7 +324,7 @@ F-Droid is possible later: everything is GPL, but it needs a build without Googl
 ### Device test flow
 
 1. CI builds a debug APK for every push to `claude/android-*`. It is a workflow artifact, and a myco message links it.
-2. The owner installs the APK (open the downloaded file on the phone, or `adb install -r app-debug.apk`) and opens Linker.
+2. The owner installs the APK (open the downloaded file on the phone, or `adb install -r app-debug.apk`) and opens OmniLink.
    - Import a test subscription; the owner pastes it on the phone, never in chat.
    - Connect and accept the system VPN dialog.
 3. A checklist, the same every time:
@@ -337,7 +337,7 @@ F-Droid is possible later: everything is GPL, but it needs a build without Googl
    - reboot with Always-on;
    - per-app allow list;
    - force-stop the UI process, and the VPN keeps running.
-4. Logs: export diagnostics from Settings, plus `adb logcat -s Linker:* GoLog:*`. Memory: `adb shell dumpsys meminfo dev.linker.android:vpn`.
+4. Logs: export diagnostics from Settings, plus `adb logcat -s OmniLink:* GoLog:*`. Memory: `adb shell dumpsys meminfo dev.omnilink.android:vpn`.
 5. Results go back over myco with the APK's commit.
 
 ## 7. Phases and effort
@@ -346,7 +346,7 @@ F-Droid is possible later: everything is GPL, but it needs a build without Googl
 |---|---|---|
 | 0 | This plan; interface alignment with iOS | done after approval |
 | 1a | On top of iOS 1a (PR #52, which already has the Android hooks, `tun_linux.go` and the daemon switch):<br>• compiler `PlatformAndroid` branch with include/exclude_package and `package_name`<br>• `make android-aar`<br>• Linux unit tests | 2–3 days |
-| 1b | Minimal Android project:<br>• one Activity with a Connect button, `LinkerVpnService` in `:vpn` that loads `tunnel.json` and proxies<br>• CI `android` job with the emulator smoke test<br>• real phone: handover and memory | 4–5 days |
+| 1b | Minimal Android project:<br>• one Activity with a Connect button, `OmniLinkVpnService` in `:vpn` that loads `tunnel.json` and proxies<br>• CI `android` job with the emulator smoke test<br>• real phone: handover and memory | 4–5 days |
 | 2 | v0.1 UI in Compose: Home, Lines, Requests, Settings, import (including QR), subscriptions, rules view, per-app VPN, tile, notification, boot; three languages | 3–4 weeks |
 | 3 | Signed release APKs in `release.yml`, beta on a few phones, vendor-ROM fixes | 1 week |
 | 4 | v0.2: per-app routes, widget, shortcuts, modules, rule editing, data usage | 2–3 weeks |
@@ -361,7 +361,7 @@ Phase 2 runs in parallel with iOS phase 2. Both UIs speak the same API, so a dae
 | Routing loops (a socket not protected, DNS through the tunnel) | No connectivity, or high CPU | `protect` in `AutoDetectInterfaceControl` for every outbound socket; platform DNS on the underlying network; emulator smoke test in CI catches regressions |
 | Two Go runtimes (app and VPN process) | About 25 MB more memory | Acceptable on Android; can fall back to one process with the same code |
 | gomobile and NDK versions with Go 1.26 | Build breaks | Pin gomobile (shared with iOS) and the NDK version; CI job |
-| Per-app VPN must see other apps (Android 11+ package visibility) | Apps Linker cannot see cannot be put on the list | Decided: a `<queries>` entry for launchable apps (MAIN/LAUNCHER), which covers the apps people pick. `QUERY_ALL_PACKAGES` would also show apps without a launcher entry (services, system components), but Google Play restricts it and may refuse it; if the APK release wants it, it goes in a separate `apk` build flavor, never the Play build. Debug builds also see `com.android.shell` for the emulator test |
+| Per-app VPN must see other apps (Android 11+ package visibility) | Apps OmniLink cannot see cannot be put on the list | Decided: a `<queries>` entry for launchable apps (MAIN/LAUNCHER), which covers the apps people pick. `QUERY_ALL_PACKAGES` would also show apps without a launcher entry (services, system components), but Google Play restricts it and may refuse it; if the APK release wants it, it goes in a separate `apk` build flavor, never the Play build. Debug builds also see `com.android.shell` for the emulator test |
 | APK sideloading in China: "unknown source" warnings, browsers flagging APKs | Fewer installs | Signed APK, checksums in the release notes; Play later |
-| Conflicts with the iOS work in shared files | Merge pain | Interface agreed and in PR #52; iOS owns the shared linkerkit code, Android owns the compiler's Android branch, `android-aar` and `android/`; shared changes are announced on myco first; PRs reviewed by each other |
+| Conflicts with the iOS work in shared files | Merge pain | Interface agreed and in PR #52; iOS owns the shared omnilinkkit code, Android owns the compiler's Android branch, `android-aar` and `android/`; shared changes are announced on myco first; PRs reviewed by each other |
 | No emulator in the cloud container | Slower feedback for me | CI emulator job; device runs by the owner |

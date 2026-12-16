@@ -2,7 +2,7 @@
 
 Status: approved (with the additions under "Review decisions"); built in three PRs.
 
-Linker's everyday settings stay as they are. A collapsed **Advanced network**
+OmniLink's everyday settings stay as they are. A collapsed **Advanced network**
 section in Settings adds what Clash Verge Rev users look for:
 
 - separate SOCKS and HTTP ports
@@ -12,12 +12,12 @@ section in Settings adds what Clash Verge Rev users look for:
 
 **Compatibility.** Every new field is optional. When a field is absent the
 compiled config is byte-for-byte what it is today, and a test pins this. A
-profile written by an older Linker therefore behaves the same after an
-upgrade. Every new field is a top-level profile key, so an older Linker
+profile written by an older OmniLink therefore behaves the same after an
+upgrade. Every new field is a top-level profile key, so an older OmniLink
 reading a newer profile ignores them and keeps them when it saves
 (`Profile.Extra`). This is why the Fake IP filter sits beside `fake_ip`
-rather than under `dns:`, whose unknown keys an older Linker would drop.
-Going back to an older Linker (a downgrade) keeps these settings in the
+rather than under `dns:`, whose unknown keys an older OmniLink would drop.
+Going back to an older OmniLink (a downgrade) keeps these settings in the
 profile but does not use them: the extra ports are closed, IPv6 is on, the
 TUN uses its built-in settings, and the Fake IP filter is ignored. The
 CHANGELOG says so.
@@ -45,7 +45,7 @@ Notes per item:
     they do to the browser port.
   - Each address takes an IP host and a port; an empty host (`:7892`) is
     `127.0.0.1`, and `localhost` is refused. The SOCKS and HTTP ports must
-    not share a port number with any other Linker port, whatever the hosts
+    not share a port number with any other OmniLink port, whatever the hosts
     (`listen` and `browser_listen` may still differ by host alone).
   - With **Allow LAN** off they must be on loopback: `0.0.0.0` or a LAN
     address would open them to the network without a password while the
@@ -53,7 +53,7 @@ Notes per item:
 - **IPv6 off** is an explicit `false`. Absent or `true` keeps today's
   behaviour: on when the system has IPv6, and the TUN is IPv4-only on a
   Linux system without IPv6 (`hasIPv6`).
-- **TUN stack.** `gvisor` needs the `with_gvisor` build tag. Linker, the
+- **TUN stack.** `gvisor` needs the `with_gvisor` build tag. OmniLink, the
   Helper and every release are built with it. `system` is what routers
   (gateway) already use.
 - **MTU** is validated to the range 1280–9000; anything outside is refused.
@@ -72,7 +72,7 @@ Notes per item:
   Up to 500 entries; anything else is refused naming the entry. The
   built-in local names (`lan`, `local`, `localdomain`, `home.arpa`,
   `ts.net`) stay on regardless. **Clash import**: `dns.fake-ip-filter`
-  becomes `fake_ip_filter`, and a pattern Linker can't express is
+  becomes `fake_ip_filter`, and a pattern OmniLink can't express is
   skipped with a warning.
 
 ## When each applies
@@ -97,7 +97,7 @@ TUN keeps its own fixed settings.
   - `setting: socks_listen | http_listen`
   - `free_listen`: a nearby free port
 
-  The app offers it as for `listen`. `freeNear` skips every Linker port.
+  The app offers it as for `listen`. `freeNear` skips every OmniLink port.
 - **Main port changed.** The system proxy follows a changed `listen` as it
   does today: it is set again when it is on. A test covers this.
 - **New ports.** They never touch the system proxy.
@@ -118,7 +118,7 @@ them, as it does for `dns_hosts` and `dns_policy`. An old app saving
 settings therefore never resets them. An empty string, `0` or `[]` clears
 one.
 
-CLI: `linker settings set` gains these flags; all take `--dry-run`, and
+CLI: `omnilink settings set` gains these flags; all take `--dry-run`, and
 unset flags keep their value:
 
 - `--socks-listen`, `--http-listen`
@@ -127,7 +127,7 @@ unset flags keep their value:
 - `--fake-ip-filter` (repeatable; `--fake-ip-filter ''` clears)
 
 The new fields are declared in `commands.go`, so they show up in
-`linker schema`. MCP's settings tools take the same keys. Documentation:
+`omnilink schema`. MCP's settings tools take the same keys. Documentation:
 `docs/api.md`, `docs/profile.md`, SKILL.md.
 
 ## Tests
@@ -151,7 +151,7 @@ The new fields are declared in `commands.go`, so they show up in
   - PUT without the new fields keeps them.
   - Dry run changes nothing.
 - **Integration (CLI, API, MCP):** temporary homes and test ports only.
-  Nothing touches Linker.app, port 10808 or the real system proxy.
+  Nothing touches OmniLink.app, port 10808 or the real system proxy.
 - **ui-smoke:**
   - The advanced section opens, saves a SOCKS port and shows a busy port's
     error.
@@ -209,5 +209,5 @@ The new fields are declared in `commands.go`, so they show up in
    `settings.listen_conflict` or `settings.listen_invalid`.
 5. **Fake IP filter `rule-set:`** naming a list the profile doesn't have
    is refused, naming it. It is never silently ignored.
-6. **Downgrade.** An older Linker keeps these settings in the profile and
+6. **Downgrade.** An older OmniLink keeps these settings in the profile and
    doesn't use them. The CHANGELOG says so for each PR.

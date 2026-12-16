@@ -2,13 +2,13 @@
 
 Status: proposal for review. No code yet; the implementation is split into the steps at the end.
 
-Clash Verge Rev (CVR) lets people keep their own changes on top of a profile they do not control: rules, proxies and proxy groups to prepend, append or delete, a Merge file deep-merged into the config, and a JavaScript function that may rewrite anything. It is one of the most used parts of CVR. Linker should offer the same outcome, but declarative only: no scripts.
+Clash Verge Rev (CVR) lets people keep their own changes on top of a profile they do not control: rules, proxies and proxy groups to prepend, append or delete, a Merge file deep-merged into the config, and a JavaScript function that may rewrite anything. It is one of the most used parts of CVR. OmniLink should offer the same outcome, but declarative only: no scripts.
 
-## 1. Where Linker differs from CVR
+## 1. Where OmniLink differs from CVR
 
 In CVR a "profile" (subscription) is a whole Clash configuration (nodes, groups, rules, DNS), downloaded again on every update. Without overrides, every update throws local edits away.
 
-In Linker the parts are split:
+In OmniLink the parts are split:
 
 | | Owner | Survives a subscription update | Survives a Clash/Surge import |
 | --- | --- | --- | --- |
@@ -17,7 +17,7 @@ In Linker the parts are split:
 | Modules | a third party, switched on by the person | yes | yes (`state.json`) |
 | This computer's settings | the person | yes | yes ([Settings kept on import](profile.md#settings-kept-on-import)) |
 
-So Linker already keeps the person's rules and groups through subscription updates. The gaps are:
+So OmniLink already keeps the person's rules and groups through subscription updates. The gaps are:
 
 1. **Node fixes that survive updates.** A provider's nodes need the same correction every time: turn UDP on, set an SNI, skip certificate checks on one line, send a few nodes through a chain, drop some, add a node of one's own that should count as part of that subscription (and so appear under it on the Lines page and with `lines_from`). Today only names can be filtered or rewritten.
 2. **Rule and group edits that survive a configuration import.** People who take their routing from a provider's Clash or Surge configuration and import it again when it changes lose their own rules and groups each time. CVR's `prepend`/`append`/`delete` exist for exactly this.
@@ -66,7 +66,7 @@ overrides:
 - `subscription:<name>`: `nodes` operations apply to that subscription's nodes only (after its `filter`, `exclude`, `rename` and `flag`). Its `groups` and `rules` apply as long as the subscription exists. A scope naming a subscription that does not exist is kept, marked inactive, and reported (`override.scope_missing`); it starts working when a subscription by that name comes back, like `via` entries for absent nodes do today.
 - `all`: `nodes` operations apply to the nodes of every subscription and to the profile's own nodes; `groups` and `rules` always apply.
 
-Open question for review: CVR applies a profile's overrides only while that profile is active. The nearest Linker idea is `lines_from` (the current subscription). I propose **not** tying rule/group overrides to `lines_from`: switching the current subscription would then silently change routing for sites, which `lines_from` today never does (it only limits which lines the main group uses). If reviewers want it, it can be an opt-in `when: current` later.
+Open question for review: CVR applies a profile's overrides only while that profile is active. The nearest OmniLink idea is `lines_from` (the current subscription). I propose **not** tying rule/group overrides to `lines_from`: switching the current subscription would then silently change routing for sites, which `lines_from` today never does (it only limits which lines the main group uses). If reviewers want it, it can be an opt-in `when: current` later.
 
 ### What an override can do
 
@@ -85,14 +85,14 @@ Fields `patch.set` may change are the node model's (`internal/node`) non-secret 
 - Run code. No scripts, no templates, no conditions beyond regular expressions on names.
 - Change secrets: `password`, `uuid`, private and pre-shared keys, the server address and port. A provider's node with wrong credentials is fixed by the provider; letting an override rewrite secrets would also mean storing them twice. (`add` may carry secrets, like any `proxies:` entry, and they are masked the same way.)
 - Change this computer's settings: mode, listen addresses, LAN access, enhanced mode, DNS, test URL, network policies. They already belong to the person and are kept on import. CVR filters the same kind of keys ("managed by Settings").
-- Replace the final rule. `MATCH` stays last; `append` goes before it. Changing where everything else goes is `linker site route --final` / the Sites page, as today.
+- Replace the final rule. `MATCH` stays last; `append` goes before it. Changing where everything else goes is `omnilink site route --final` / the Sites page, as today.
 - Rename nodes: that is the subscription's `rename`, which already moves every reference. Overrides match the names after it.
 - Add hosts or DNS servers: that is what modules and `dns.hosts` / `dns.policy` are for.
 - Order between overrides beyond list order: the first override in the list is applied first; there is no priority field.
 
 ## 3. Order and how it fits with what exists
 
-When Linker resolves the profile:
+When OmniLink resolves the profile:
 
 1. **Subscription nodes**, as cached.
 2. Each subscription's **`filter`, `exclude`, `rename`, `flag`** (unchanged).
@@ -152,14 +152,14 @@ Imports: `profile import-clash` / `import-surge` and migration **keep `overrides
 Following the CLI rules (`noun verb`, JSON when piped, `--dry-run` on every change, structured errors).
 
 ```bash
-linker override list [--scope subscription:airport]
-linker override get --name "Airport fixes"
-linker override set --file fixes.yaml [--dry-run]          # add or replace by name
-linker override set --name "Mine" --scope all --rule-prepend "PROCESS-NAME,Zoom,DIRECT" [--dry-run]
-linker override enable|disable --name "Airport fixes" [--dry-run]
-linker override remove --name "Airport fixes" [--dry-run]
-linker override move --name "Mine" --to 0 [--dry-run]
-linker override import-cvr --file Rules.yaml --kind rules --scope subscription:airport [--dry-run]
+omnilink override list [--scope subscription:airport]
+omnilink override get --name "Airport fixes"
+omnilink override set --file fixes.yaml [--dry-run]          # add or replace by name
+omnilink override set --name "Mine" --scope all --rule-prepend "PROCESS-NAME,Zoom,DIRECT" [--dry-run]
+omnilink override enable|disable --name "Airport fixes" [--dry-run]
+omnilink override remove --name "Airport fixes" [--dry-run]
+omnilink override move --name "Mine" --to 0 [--dry-run]
+omnilink override import-cvr --file Rules.yaml --kind rules --scope subscription:airport [--dry-run]
 ```
 
 API (`docs/api.md`, `internal/api`), all changes return `Change` with summary codes `override.set`, `override.removed`, `override.enabled`, `override.disabled`, `override.moved`:
@@ -177,7 +177,7 @@ API (`docs/api.md`, `internal/api`), all changes return `Change` with summary co
 
 MCP: `list_overrides`, `set_override` (with `dry_run`, which agents should call first; the tool description says so), `remove_override`, `preview_override` (an alias of `set_override` with `dry_run: true`, because agents look for "preview"). Agent audit (`docs/agent-audit.md`) records override changes like other profile changes.
 
-`linker profile get` shows `overrides:` in place; `PUT /v1/profile` accepts them and validates them as above.
+`omnilink profile get` shows `overrides:` in place; `PUT /v1/profile` accepts them and validates them as above.
 
 ## 6. Importing CVR overrides
 
@@ -190,7 +190,7 @@ What CVR has, from its source (`src-tauri/src/enhance/seq.rs`, `merge.rs`, `mod.
 
 Mapping:
 
-| CVR | Linker | Notes |
+| CVR | OmniLink | Notes |
 | --- | --- | --- |
 | Rules sequence `prepend` / `append` / `delete` | `rules.prepend` / `append` / `delete` | rules go through the Clash rule importer (unsupported types and `MATCH` reported and dropped, as for `import-clash`); `delete` lines normalised the same way |
 | Proxies sequence `prepend` / `append` | `nodes.add` | through the Clash proxy codec; CVR's "also add to the first select group" becomes `groups.members.<main group>.append` (or `prepend`), shown in the preview |
@@ -200,7 +200,7 @@ Mapping:
 | Merge `prepend-rules`, `append-rules`, `prepend-proxies`, `append-proxies`, `prepend-proxy-groups`, `append-proxy-groups` (older files) | as the sequence keys above | accepted for old files people still have |
 | Merge `rule-providers` | `rule_sets` entries the added rules need | only those referenced; added to the profile, listed in the preview |
 | Merge `dns`, `hosts`, ports, `mode`, `tun`, `allow-lan`, other top-level keys | not mapped | this computer's settings or core internals: reported as skipped with the reason, as Surge `[General]` is for modules |
-| Script | not mapped | reported: "Linker does not run scripts" |
+| Script | not mapped | reported: "OmniLink does not run scripts" |
 
 The import always previews first (`dry_run`), creates one override named after the file unless `name` is given, and lists every skipped part with the reason, never the original secret values.
 
@@ -216,7 +216,7 @@ The import always previews first (`dry_run`), creates one override named after t
 
 ## 8. Migration and compatibility
 
-- New optional key; profiles without `overrides:` behave exactly as now. Older Linker versions parse the profile without strict field checks (`profile.Parse` uses plain `yaml.Unmarshal`), so they keep working with a profile that has `overrides:` but **ignore** it: a Mac or Linker Helper on an older version would route without the overrides, and an older app that saves the profile would drop them. Plan: the release that adds overrides also makes the profile writer keep unknown top-level keys (so a later key is never dropped by an older writer), and the app warns when the Linker Helper is older than the profile's features, as it does for `linker-fallback` groups.
+- New optional key; profiles without `overrides:` behave exactly as now. Older OmniLink versions parse the profile without strict field checks (`profile.Parse` uses plain `yaml.Unmarshal`), so they keep working with a profile that has `overrides:` but **ignore** it: a Mac or OmniLink Helper on an older version would route without the overrides, and an older app that saves the profile would drop them. Plan: the release that adds overrides also makes the profile writer keep unknown top-level keys (so a later key is never dropped by an older writer), and the app warns when the OmniLink Helper is older than the profile's features, as it does for `omnilink-fallback` groups.
 - Backups and restore carry overrides (they are in the profile); restore preview lists them.
 - Existing subscription `filter`/`exclude`/`rename`/`flag` stay where they are. They are the naming step that overrides match against; moving them would break every existing profile for no gain.
 - iOS/Android: read-only list at first (they share the profile), editing later.
@@ -246,5 +246,5 @@ The import always previews first (`dry_run`), creates one override named after t
 
 1. Should subscription-scoped rule/group overrides follow `lines_from` (CVR's "active profile") or always apply (proposed)?
 2. May a prepended group be a `select` group (and so become the main group)? Proposed: no.
-3. Compatibility: is "older versions ignore `overrides:`, with a warning about an older Linker Helper" acceptable, or should older writers be stopped from saving such a profile (a profile version bump)?
+3. Compatibility: is "older versions ignore `overrides:`, with a warning about an older OmniLink Helper" acceptable, or should older writers be stopped from saving such a profile (a profile version bump)?
 4. Is `nodes.add` with `scope: subscription:x` (nodes that count as that subscription's) wanted, or should added nodes always be profile nodes?

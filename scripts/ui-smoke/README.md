@@ -6,7 +6,7 @@ one origin serves the UI and forwards `/v1` to the daemon.
 
 ```bash
 cd scripts/ui-smoke && npm ci && npx playwright install chromium   # once
-make ui-smoke                                                       # builds bin/linker, then runs it
+make ui-smoke                                                       # builds bin/omnilink, then runs it
 UI_SMOKE_DIR=/tmp/ui-smoke make ui-smoke                            # keep output in a known folder
 UI_SMOKE_WEB=1 node scripts/ui-smoke/smoke.cjs                      # the LAN web UI (router), after make build
 ```
@@ -17,7 +17,7 @@ the sign-in page in both themes and widths (`web-login-*.png`), a wrong
 password, signing in, every check below with that session, and **Sign out**
 in Settings (`web-settings-signout.png`).
 
-Accent colours (`accent-*` checks): a colour a browser chose before Linker kept it is handed to Linker once, and Linker's wins when it already has one; each colour is chosen in Settings in light and dark at both widths, checking `--accent` on `<html>`, Linker's setting, a second window following it and no sideways scroll; with the system theme the swatches follow a light/dark change; a failed save shows Linker's colour again; the Settings hint is checked in three languages.
+Accent colours (`accent-*` checks): a colour a browser chose before OmniLink kept it is handed to OmniLink once, and OmniLink's wins when it already has one; each colour is chosen in Settings in light and dark at both widths, checking `--accent` on `<html>`, OmniLink's setting, a second window following it and no sideways scroll; with the system theme the swatches follow a light/dark change; a failed save shows OmniLink's colour again; the Settings hint is checked in three languages.
 
 Nothing leaves the machine: the daemon gets a temporary home and free
 local ports, its nodes point at a local port nobody listens on (the core
@@ -48,7 +48,7 @@ stand-in (`LINKER_UPDATE_API`). It does not touch your real profile.
   combinations, including skipped options, preview invalidation and overflow.
   The four `surge-import-*.png` screenshots are always retained for review.
 - An encrypted backup download: credentials turn encryption on, different
-  passphrases keep Download off, the file is a `.linker-backup.enc` without
+  passphrases keep Download off, the file is a `.omnilink-backup.enc` without
   the node credential or the passphrase in it; importing it asks for the
   passphrase, a wrong one says so, the right one previews. The four
   `backup-encrypt-*.png` and `backup-unlock-*.png` screenshots are always
@@ -56,8 +56,8 @@ stand-in (`LINKER_UPDATE_API`). It does not touch your real profile.
 - Adding a rule with the Rules page form (it must land after the device
   rule) and removing it.
 - Routing a site from the Sites page, checked against `GET /v1/sites`.
-- The enhanced mode switch where the Linker Helper is not running and this
-  Linker cannot install it (Linux CI): Settings shows the command that
+- The enhanced mode switch where the OmniLink Helper is not running and this
+  OmniLink cannot install it (Linux CI): Settings shows the command that
   starts it, the switch cannot turn on, and Home points to Settings. (Where
   the app can install it but fails, a message says why and the switch
   settles off.)
@@ -68,6 +68,6 @@ code 1 on any failure, 2 when it cannot start. `UI_SMOKE_DIR` gets
 `log.json` (each check, console errors and warnings) and `daemon.log`. CI
 runs it in the `ui-smoke` job and uploads them when it fails.
 
-Environment: `LINKER_BIN` (default `bin/linker`), `UI_SMOKE_DIR`,
+Environment: `LINKER_BIN` (default `bin/omnilink`), `UI_SMOKE_DIR`,
 `UI_SMOKE_SHOTS=all`, `UI_SMOKE_DIST` (another built UI, e.g. to check that
 the test catches a broken one).

@@ -1,4 +1,4 @@
-# Linker for Android end to end (emulator)
+# OmniLink for Android end to end (emulator)
 
 `run.sh` installs the debug APK on a running emulator, connects the VPN the
 way a person does (VPN permission, then the Connect button) and checks where
@@ -19,11 +19,11 @@ files). It uses no internet: only loopback and reserved addresses.
 
 - A web server on this machine at `127.0.0.1:18080`.
 - The "remote server": a Shadowsocks inbound on `127.0.0.1:28388`
-  (`ss-server.json`, run by `ssserver/`, Linker's embedded core) whose
+  (`ss-server.json`, run by `ssserver/`, OmniLink's embedded core) whose
   outbound always dials `127.0.0.1`. The emulator reaches it as `10.0.2.2`.
 - Requests go from `adb shell` (the app `com.android.shell`) to
   `http://203.0.113.5:18080/ok`. That address (TEST-NET-3) answers only
-  through the node, so a reply proves the request went through Linker's
+  through the node, so a reply proves the request went through OmniLink's
   tunnel and the node, and no reply means it went direct.
 
 Each case starts from fresh app data with its own `profile.yaml`.
@@ -43,4 +43,4 @@ Each case starts from fresh app data with its own `profile.yaml`.
 Output is one `PASS` or `FAIL` line per check and `RESULT pass=N fail=M`;
 the exit code is 0 when everything passes, 1 when anything fails and 2 when
 there is no emulator or APK. `ANDROID_E2E_DIR` keeps `screens/*.png`,
-`logcat.txt` (Linker's lines), `ss.log` and the test profiles.
+`logcat.txt` (OmniLink's lines), `ss.log` and the test profiles.

@@ -1,7 +1,7 @@
-# Linker for Android
+# OmniLink for Android
 
 The Android app: Kotlin and Jetpack Compose, with the Go side
-(`mobile/linkerkit`, shared with iOS) built into `app/libs/linkerkit.aar`.
+(`mobile/omnilinkkit`, shared with iOS) built into `app/libs/omnilinkkit.aar`.
 Design and roadmap: [docs/android-plan.md](../docs/android-plan.md).
 
 ## Build
@@ -13,7 +13,7 @@ platform 35 and NDK r27:
 export ANDROID_HOME=~/Android/Sdk
 sdkmanager "platforms;android-35" "build-tools;35.0.1" "ndk;27.3.13750724"
 
-make android-aar                    # from the repository root: app/libs/linkerkit.aar
+make android-aar                    # from the repository root: app/libs/omnilinkkit.aar
 cd android && ./gradlew assembleDebug   # app/build/outputs/apk/debug/app-debug.apk
 ```
 
@@ -29,10 +29,10 @@ are current. Android-only texts are in `res/values*/strings.xml`.
 
 | File | What it does |
 |---|---|
-| `LinkerApplication.kt` | The app process: creates the daemon (`Linkerkit.newManager`) on first use |
-| `LinkerApi.kt` | Calls the daemon's HTTP API in process (`Manager.call`), see `docs/api.md` |
-| `LinkerHost.kt` | What the daemon asks of the app: start and stop the VPN service |
-| `LinkerVpnService.kt` | The VPN, in its own `:vpn` process: runs the core (`Linkerkit.startTunnel`) from `tunnel.json` and implements `Platform` (tun, `protect`, connection owner, network monitor) |
+| `OmniLinkApplication.kt` | The app process: creates the daemon (`OmniLinkkit.newManager`) on first use |
+| `OmniLinkApi.kt` | Calls the daemon's HTTP API in process (`Manager.call`), see `docs/api.md` |
+| `OmniLinkHost.kt` | What the daemon asks of the app: start and stop the VPN service |
+| `OmniLinkVpnService.kt` | The VPN, in its own `:vpn` process: runs the core (`OmniLinkkit.startTunnel`) from `tunnel.json` and implements `Platform` (tun, `protect`, connection owner, network monitor) |
 | `MainActivity.kt` | The app shell: bottom bar (Home, Lines), VPN consent, notification permission |
 | `AppState.kt` | What the screens show, polled from the daemon while visible; runs changes |
 | `Model.kt` | The API's status, traffic and latency, parsed; the line in use (as `web/src/simple.ts`) |
@@ -57,9 +57,9 @@ are current. Android-only texts are in `res/values*/strings.xml`.
 | `ui/AutoConnectSection.kt` | Connect automatically in Settings: connect at startup, Always-on VPN and lockdown state, the system's VPN settings |
 | `QuickActions.kt` | Connect, disconnect and switch the mode without the app's screen (shortcuts, widget); what the widget shows (`widget.json`) |
 | `ShortcutActivity.kt` | The launcher's shortcuts: Connect/Disconnect (labelled by the VPN's state) and the three modes |
-| `widget/LinkerWidget.kt` | The home screen widget (Glance): on or off, the line, a switch |
-| `LinkerTileService.kt` | The Quick Settings tile: connect and disconnect, with the line in use |
-| `BootReceiver.kt` | Connect at startup: after a restart or an update, connect again if Linker was connected |
+| `widget/OmniLinkWidget.kt` | The home screen widget (Glance): on or off, the line, a switch |
+| `OmniLinkTileService.kt` | The Quick Settings tile: connect and disconnect, with the line in use |
+| `BootReceiver.kt` | Connect at startup: after a restart or an update, connect again if OmniLink was connected |
 | `VpnState.kt` | What the VPN process tells the app: whether the person wants the VPN on, Always-on and lockdown |
 | `AppLabels.kt` | Names and icons of the apps behind connections |
 | `Region.kt` | Where a node is: its measured exit, else a guess from its name (a port of `web/src/region.ts`) |
@@ -70,7 +70,7 @@ Release APKs are signed only in CI, from repository secrets the owner sets
 (`docs/android-plan.md` §6). Never commit a keystore or put its password in
 a file in this repository.
 
-A release (`release.yml`) builds `Linker_<version>_android_arm64-v8a.apk`,
+A release (`release.yml`) builds `OmniLink_<version>_android_arm64-v8a.apk`,
 `..._x86_64.apk` and `..._universal.apk`, checks their signatures with
 `apksigner` and publishes them with the desktop builds. The version name is
 the tag without its `v`; the version code is `major*1000000 + minor*1000 +

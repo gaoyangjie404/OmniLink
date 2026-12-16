@@ -1,6 +1,6 @@
 # Configuration backup and restore
 
-Open **Settings → Backup & restore** to download one `.linker-backup.json`
+Open **Settings → Backup & restore** to download one `.omnilink-backup.json`
 file, preview a file, or return to a local recovery point. The file contains
 profile settings, nodes, subscription definitions, site/app/device rules,
 groups, nicknames, network policies and your personal group choices.
@@ -27,33 +27,33 @@ same export options, which default to public and unencrypted.
 
 CLI exports create a new file with mode `0600` and refuse an existing path
 or stdout. Browser downloads use the browser's file-saving and OS permissions;
-Linker's local recovery-point files are always created with mode `0600`.
+OmniLink's local recovery-point files are always created with mode `0600`.
 
 ```sh
-linker profile backup --file ./public.linker-backup.json
-linker profile backup --file ./private.linker-backup.enc --include-secrets --passphrase-file ~/.linker-pass
-linker profile backup --file ./private.linker-backup.json --include-secrets
-linker profile backup --file ./test.json --dry-run
+omnilink profile backup --file ./public.omnilink-backup.json
+omnilink profile backup --file ./private.omnilink-backup.enc --include-secrets --passphrase-file ~/.omnilink-pass
+omnilink profile backup --file ./private.omnilink-backup.json --include-secrets
+omnilink profile backup --file ./test.json --dry-run
 ```
 
 ## Encrypted backups
 
 **Encrypt with a passphrase** seals the whole file, with or without
-credentials, as `….linker-backup.enc` (recovery points downloaded from the
+credentials, as `….omnilink-backup.enc` (recovery points downloaded from the
 list too). Type the passphrase twice (at least 8 characters, counted as
 characters, not bytes), or use the saved backup passphrase (the one WebDAV uploads
 use, when one is saved). The file is the same format as encrypted WebDAV
 uploads: scrypt (N 32768, r 8, p 1) and AES-256-GCM, with a header (format,
 version, KDF and its parameters, salt and a key check) sealed as additional
-data, so a later Linker can raise the parameters and still open older files.
-Nothing in the file is readable without the passphrase, and **Linker cannot
+data, so a later OmniLink can raise the parameters and still open older files.
+Nothing in the file is readable without the passphrase, and **OmniLink cannot
 recover a forgotten passphrase**.
 
-If Linker answers with a file that is not encrypted (an older daemon still
+If OmniLink answers with a file that is not encrypted (an older daemon still
 running after an upgrade), the app and the CLI refuse to save it. Encrypted
 files may be up to 16 MiB (8 MiB for the backup inside).
 
-Choosing an encrypted file (or `linker profile restore --file …`) asks for
+Choosing an encrypted file (or `omnilink profile restore --file …`) asks for
 its passphrase; the saved one is tried first when there is one. A wrong
 passphrase (`unauthorized`, reason `backup.passphrase`) and a damaged file
 (`invalid`, reason `backup.damaged`) are told apart; neither shows anything
@@ -69,14 +69,14 @@ from the command line; MCP can only use the saved one
 encrypted file).
 
 Scheduled backups and recovery points stay local `0600` snapshots that
-Linker opens without asking, so rollback never needs a passphrase. Copies
+OmniLink opens without asking, so rollback never needs a passphrase. Copies
 that leave this computer through WebDAV are encrypted whenever they include
 credentials.
 
 ```sh
-echo "$PASSPHRASE" | linker profile backup --include-secrets --passphrase - --file ./full.linker-backup.enc
-linker profile backup --include-secrets --saved-passphrase
-linker profile restore --file ./full.linker-backup.enc --passphrase-file ~/.linker-pass
+echo "$PASSPHRASE" | omnilink profile backup --include-secrets --passphrase - --file ./full.omnilink-backup.enc
+omnilink profile backup --include-secrets --saved-passphrase
+omnilink profile restore --file ./full.omnilink-backup.enc --passphrase-file ~/.omnilink-pass
 ```
 
 ## Preview and apply
@@ -124,10 +124,10 @@ history after correcting the cause. A failed recovery-point write blocks the
 configuration change.
 
 ```sh
-linker profile restore --file ./private.linker-backup.json
+omnilink profile restore --file ./private.omnilink-backup.json
 # Review the redacted changes and the preview ID printed by that command.
-linker profile restore --apply --preview <preview-id> --dry-run
-linker profile restore --apply --preview <preview-id>
+omnilink profile restore --apply --preview <preview-id> --dry-run
+omnilink profile restore --apply --preview <preview-id>
 ```
 
 Do not pass a file again in the apply call: the reviewed candidate is held by
@@ -135,7 +135,7 @@ the daemon, and configuration-version checks prevent applying a stale preview.
 
 ## Automatic recovery history
 
-`<Linker home>/backups/` belongs to that home, including `--home`, Preview and
+`<OmniLink home>/backups/` belongs to that home, including `--home`, Preview and
 test homes. The directory is `0700`, and the ten newest complete snapshots
 are `0600`. These **full local snapshots contain credentials** so rollback can
 recover the old configuration. Lists show only metadata. Only completed files
@@ -152,10 +152,10 @@ settings changes and transient group/network selections are not a separate
 backup collector.
 
 ```sh
-linker profile list-backups
-linker profile restore --backup <backup-id>
-linker profile restore --apply --preview <preview-id>
-linker profile backup --backup <backup-id> --file ./point.json
+omnilink profile list-backups
+omnilink profile restore --backup <backup-id>
+omnilink profile restore --apply --preview <preview-id>
+omnilink profile backup --backup <backup-id> --file ./point.json
 ```
 
 Bulk editors should call
@@ -166,8 +166,8 @@ The callback must not call another Service method or acquire its lock.
 
 ## Scheduled backups
 
-Linker can back up the configuration on a schedule: **Backups → Scheduled
-backups** in the app, `linker autobackup set`, or MCP `set_auto_backup`.
+OmniLink can back up the configuration on a schedule: **Backups → Scheduled
+backups** in the app, `omnilink autobackup set`, or MCP `set_auto_backup`.
 It is off until turned on; the defaults are every 24 hours, keep 7, only when
 the configuration changed.
 
@@ -182,20 +182,20 @@ the configuration changed.
   check still counts as the interval's run.
 - The daemon looks at the schedule every minute and keeps wall-clock times
   (time asleep counts), so a backup that fell due while the computer slept is
-  made within a minute of waking. While Linker is not running nothing is made; when it starts and a
+  made within a minute of waking. While OmniLink is not running nothing is made; when it starts and a
   backup is overdue, one is made two minutes later. The phone apps do not make
   scheduled backups.
 - A failed scheduled attempt is recorded (`last_error`, `failures`) and
   retried an hour later (or at the interval, when shorter). After three
-  failures in a row, about two hours after the first, Linker says so once
+  failures in a row, about two hours after the first, OmniLink says so once
   (notification category `backup`, code `backup.failed`, on by default); the
   next success clears the count, and a later run of failures is told again.
-- **Back up now** (`linker autobackup run`) saves one at once and leaves the
+- **Back up now** (`omnilink autobackup run`) saves one at once and leaves the
   schedule alone: the next scheduled backup is still due when it was, and a
   failure is shown to whoever asked, not counted. A success does clear a run
   of scheduled failures (`last_error`, `failures`): it shows backups work
   again.
-- A backup file that can't be read (damaged, or not Linker's) is left out of
+- A backup file that can't be read (damaged, or not OmniLink's) is left out of
   the list and reported by ID (`unreadable` in `GET /v1/profile/backups`),
   never removed, and not counted (`backups` in the schedule counts readable
   ones); it does not stop the others from being listed or the oldest from
@@ -206,10 +206,10 @@ the configuration changed.
   in backups or in exports.
 
 ```sh
-linker autobackup show
-linker autobackup set --enabled --interval 24h --keep 7
-linker autobackup set --no-only-changed --dry-run
-linker autobackup run
+omnilink autobackup show
+omnilink autobackup set --enabled --interval 24h --keep 7
+omnilink autobackup set --no-only-changed --dry-run
+omnilink autobackup run
 ```
 
 API: `GET /v1/backups/schedule` →
@@ -224,7 +224,7 @@ API: `GET /v1/backups/schedule` →
 ## WebDAV sync
 
 Backups can also go to a WebDAV folder (a NAS, Nextcloud, a hosted
-WebDAV): **Backups → WebDAV**, `linker webdav set`, or MCP `set_webdav`.
+WebDAV): **Backups → WebDAV**, `omnilink webdav set`, or MCP `set_webdav`.
 
 - **Address**: `https://…` only. Plain `http://` is accepted only on this
   computer or the local network (a private address or a `.local`, `.lan`,
@@ -251,24 +251,24 @@ WebDAV): **Backups → WebDAV**, `linker webdav set`, or MCP `set_webdav`.
   file (`--password-file`), never from the command line; MCP cannot set it.
 - **What is uploaded**: by default the public export (node credentials and
   subscription, module and rule-list addresses left out, as with **Download
-  backup**), as `linker-<device>-<YYYYMMDD-HHMMSS>.linker-backup.json`. With
+  backup**), as `omnilink-<device>-<YYYYMMDD-HHMMSS>.omnilink-backup.json`. With
   **Include credentials** the full configuration is uploaded, always
   encrypted with a passphrase (at least 8 characters, kept like the
-  password) as `….linker-backup.enc`: scrypt (N 32768, r 8, p 1) and
+  password) as `….omnilink-backup.enc`: scrypt (N 32768, r 8, p 1) and
   AES-256-GCM, the header (format, version, KDF parameters, salt and a key
   check) sealed as additional data, so changing it makes the file not open;
   a wrong passphrase and a damaged file give different errors. A file asking
-  for heavier scrypt parameters than Linker writes (N above 2^17, r other
+  for heavier scrypt parameters than OmniLink writes (N above 2^17, r other
   than 8, p other than 1) is refused as damaged without running scrypt, so a
-  file from the server can't make Linker use gigabytes of memory.
+  file from the server can't make OmniLink use gigabytes of memory.
 - **When**: after each scheduled backup that saved something, and again at
   the next interval after a failed upload; **Upload now** at any time;
   **Back up now** uploads too when WebDAV is on. Uploads go directly, or with
-  **Through Linker** via Linker's own proxy port (Linker must be on), for a
+  **Through OmniLink** via OmniLink's own proxy port (OmniLink must be on), for a
   server that needs it.
 - **Keep**: the newest *N* of this device's files (default 30, 1 to 100) stay;
   older ones of this device are removed. Files of other devices
-  (`linker-<other device>-…`) and anything else in the folder are never
+  (`omnilink-<other device>-…`) and anything else in the folder are never
   touched. The device name is set the first time WebDAV is set up: this
   computer's name and a random suffix (`macbook-pro-3fa2`), so two computers
   with the same name don't remove each other's files and renaming the
@@ -277,16 +277,16 @@ WebDAV): **Backups → WebDAV**, `linker webdav set`, or MCP `set_webdav`.
   request, so a redirected upload is never taken for a success (and old
   files are not removed on the strength of it), and the password is never
   sent on to another address.
-- **Failures**: recorded each time; after three in a row Linker says so once
+- **Failures**: recorded each time; after three in a row OmniLink says so once
   (category `backup`, code `backup.upload_failed`) until an upload works.
 
 ```sh
-echo "$DAV_PASSWORD" | linker webdav set --url https://dav.example.com/linker --username me --password - --enabled
-linker webdav test
-linker webdav test --dry-run      # the setting and password only, no request
-linker webdav set --include-secrets --passphrase-file ~/.linker-passphrase
-linker webdav upload --dry-run
-linker webdav show
+echo "$DAV_PASSWORD" | omnilink webdav set --url https://dav.example.com/omnilink --username me --password - --enabled
+omnilink webdav test
+omnilink webdav test --dry-run      # the setting and password only, no request
+omnilink webdav set --include-secrets --passphrase-file ~/.omnilink-passphrase
+omnilink webdav upload --dry-run
+omnilink webdav show
 ```
 
 API: `GET /v1/backups/webdav` →
@@ -304,13 +304,13 @@ errors carry the operation and status, and secret-store errors a fixed text.
 
 ## Restore from WebDAV
 
-**Backups → WebDAV → Restore from WebDAV…** lists the Linker backups in the
-folder from every device (`linker webdav list`, MCP `list_webdav_backups`,
+**Backups → WebDAV → Restore from WebDAV…** lists the OmniLink backups in the
+folder from every device (`omnilink webdav list`, MCP `list_webdav_backups`,
 `GET /v1/backups/webdav/files` →
 `{files:[{name,device,created_at,size,encrypted,this_device}]}`), newest first.
 **Preview** opens it like a backup file: the same redacted changes, issues and
-warnings, then **Apply** (`linker webdav restore --file <name>`, then
-`linker profile restore --apply --preview <id>`; the API takes
+warnings, then **Apply** (`omnilink webdav restore --file <name>`, then
+`omnilink profile restore --apply --preview <id>`; the API takes
 `POST /v1/profile/restore/preview` with `{webdav_file, passphrase?}`).
 An encrypted backup opens with the passphrase given (write-only; stdin or a
 file in the CLI) or the saved one; MCP can only use the saved one. A wrong
@@ -329,7 +329,7 @@ setting addresses still block a restore, as before.
 
 ## Format and API
 
-The version-1 JSON envelope has `format: "linker-backup"`, `version`, creation
+The version-1 JSON envelope has `format: "omnilink-backup"`, `version`, creation
 time, `includes_secrets`, a random omission salt, the typed `profile`, personal
 `selected` choices, `modules` (each module's name, switch, address, interval,
 via, content and skipped parts, in list order) and an omission manifest. A
@@ -339,7 +339,7 @@ without its address (warning code `module_no_address`) and is no longer
 updated. A file without `modules` (made before modules were kept) leaves the
 current modules as they are. The restore preview lists modules added,
 removed, changed and reordered (section `modules`). Backups made by v0.3.7 or later include
-modules, and Linker versions before v0.3.7 cannot read them. It has no filesystem paths or
+modules, and OmniLink versions before v0.3.7 cannot read them. It has no filesystem paths or
 runtime-state import fields. Unknown envelope fields/versions and files over
 8 MiB are rejected. This is a configuration backup, not a filesystem archive.
 

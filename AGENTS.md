@@ -4,7 +4,7 @@ Guidance for coding agents working in this repository.
 
 ## What this is
 
-Linker is an agent-friendly proxy client (Surge-like) for macOS and Windows. One Go module ships one binary, `linker`, which is both the CLI and the daemon (`linker daemon run`, called linkerd in docs). The daemon embeds sing-box as its proxy core. The desktop app (Wails v3, React) arrives in M1. Design and roadmap: [docs/research-architecture.md](docs/research-architecture.md).
+OmniLink is an agent-friendly proxy client (Surge-like) for macOS and Windows. One Go module ships one binary, `omnilink`, which is both the CLI and the daemon (`omnilink daemon run`, called omnilinkd in docs). The daemon embeds sing-box as its proxy core. The desktop app (Wails v3, React) arrives in M1. Design and roadmap: [docs/research-architecture.md](docs/research-architecture.md).
 
 ## Layout
 
@@ -31,13 +31,13 @@ Dependencies point inward: `node` and `profile` know nothing about sing-box; onl
 ## Commands
 
 ```bash
-make build    # bin/linker
+make build    # bin/omnilink
 make vet      # gofmt check + go vet
 make test     # go test -race with sing-box build tags
 make check    # vet + test (what CI runs on Linux, macOS and Windows)
 make cross    # release binaries for darwin/windows/linux
 make tun-e2e  # Linux, root or sudo: enhanced mode end to end in a private netns (scripts/tun-e2e)
-make server-e2e # Linux with systemd, root, throwaway machine: `linker server install` for real (scripts/server-e2e)
+make server-e2e # Linux with systemd, root, throwaway machine: `omnilink server install` for real (scripts/server-e2e)
 make ui-smoke # every page of the built UI against a real daemon in Chromium (scripts/ui-smoke; needs Playwright)
 make ios-archive TEAM=<id> # Mac: signed iOS Release archive, no upload (ios/scripts/testflight.sh uploads)
 ```
@@ -46,13 +46,13 @@ Always build and test through `make` (or pass `-tags "$(TAGS)"`): without the ta
 
 Before you finish a change, run `make vet` and `make test`.
 
-Test desktop-app changes on a Mac with `make preview-app` ("Linker Preview": separate data, port 9098, CLI `linker-preview`), not by replacing or quitting the user's official Linker.app. Never touch the user's real profile (`~/Library/Application Support/linker`) in tests; use `LINKER_HOME` and test ports.
+Test desktop-app changes on a Mac with `make preview-app` ("OmniLink Preview": separate data, port 9098, CLI `omnilink-preview`), not by replacing or quitting the user's official OmniLink.app. Never touch the user's real profile (`~/Library/Application Support/omnilink`) in tests; use `LINKER_HOME` and test ports.
 
 ## Rules
 
 - **Format.** `gofmt` all Go files; CI fails otherwise.
 - **Platforms.** CI runs on Linux, macOS and Windows. Keep OS-specific code in `_darwin.go`, `_windows.go`, `_other.go` files.
-- **CLI design.** Commands are `noun verb` with long flags; JSON when stdout is not a terminal; structured errors with code, suggestion and retryable; distinct exit codes; `--dry-run` on state-changing commands. Commands are declared once in `internal/cli/commands.go`, which drives parsing, help and `linker schema`; keep it accurate.
+- **CLI design.** Commands are `noun verb` with long flags; JSON when stdout is not a terminal; structured errors with code, suggestion and retryable; distinct exit codes; `--dry-run` on state-changing commands. Commands are declared once in `internal/cli/commands.go`, which drives parsing, help and `omnilink schema`; keep it accurate.
 - **API changes.** Update `internal/api`, `docs/api.md` and the CLI together. Keep old clients working.
 - **Desktop app UI thread.** In `cmd/linker-app`, callbacks on the UI thread never block or wait, and no lock is held across a Wails call (`NewWithOptions`, `InvokeSync`, dialogs, menu updates): on Windows these run the message loop and can re-enter the same code (#212). New OS event handlers hand their work to a goroutine or `application.InvokeAsync`. The process ends only through `exitApp`. Logic that needs no Wails (window state, the UI-thread watchdog) lives in `internal/appshell` and `internal/traymenu`, where it is tested.
 - **sing-box upgrades.** Only `internal/compile` and `internal/core/singbox` should need changes. `TestCheckDefaultAndRichProfiles` runs every construct the compiler emits through the embedded sing-box; extend it when the compiler learns something new.

@@ -5,9 +5,9 @@ empty. Type a combination and click **Apply** (or press Enter in the field).
 **Clear** releases that action's shortcut. Escape restores the saved text.
 
 The six actions are rule mode, global mode, direct mode, toggle system proxy,
-toggle enhanced mode, and show/hide the main window. They work while Linker is
+toggle enhanced mode, and show/hide the main window. They work while OmniLink is
 running, including when another application is in front or the window is hidden.
-Quitting Linker releases its registrations.
+Quitting OmniLink releases its registrations.
 
 Examples: `Cmd+Shift+L` on macOS, `Ctrl+Alt+L` on Windows or Linux. Use letters
 A–Z, digits, F1–F20, Space, Enter, Tab, Escape, arrows, Home, End, Page Up or

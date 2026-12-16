@@ -1,23 +1,23 @@
-# Linker for iOS: research and plan (LNK-58, phase 0)
+# OmniLink for iOS: research and plan (LNK-58, phase 0)
 
 Status: approved 2026-12-02. Phase 1a (the Go side, shared with Android) is merged: see §3.6. The phase 1b skeleton is in `ios/` (ios/README.md). It is an XcodeGen project with the app and the Packet Tunnel; it builds for the simulator, unsigned, on macOS CI. In the simulator the core runs in the app (`NewInProcessManager`) with a local proxy. Running the tunnel on a device waits for the developer account and an iPhone. Nothing App Store related is done until the owner decides on distribution and licensing.
 
-The goal is a Linker iOS app that holds its own against Surge iOS. It reuses the Go code that already runs the desktop app: profiles, subscriptions, node parsing, the compiler and the embedded sing-box core. The UI and the system integration are new: SwiftUI plus a Network Extension.
+The goal is a OmniLink iOS app that holds its own against Surge iOS. It reuses the Go code that already runs the desktop app: profiles, subscriptions, node parsing, the compiler and the embedded sing-box core. The UI and the system integration are new: SwiftUI plus a Network Extension.
 
 ## 1. What we are matching
 
 ### 1.1 Surge iOS (Surge 6, iOS 17+)
 
-| Area | Surge iOS | Linker plan |
+| Area | Surge iOS | OmniLink plan |
 |---|---|---|
 | Home | Customizable cards and a slide-to-start switch. Outbound mode: Direct / Global / By Rule | Home: one Connect switch, the mode (Rule / Global / Direct), the current line and its latency, and live speed |
 | Policy groups | Groups in swipeable categories; pick a member; test latency | Lines (simple: main group plus "Auto, fastest") and Policy groups (advanced) |
 | Requests | Recent Requests with a filter bar, site icons, status tags, and a Notes tab with the failure reason | Requests: recent and active connections, with the matched rule, the policy chain and the bytes; "Add rule for this host" |
-| Modules | Profile patches: local, or installed from a URL; enabled per device | Linker already has modules (`docs/modules.md`). Show the list and on/off switches in v0.2 |
-| Shortcuts / widgets | App Intents (start, stop, profile, CLI command); a widget with start/stop and mode; an iOS 18 Control Center toggle; `surge:///start\|stop\|toggle` | App Intents and a Control Center toggle in v0.2; a home-screen widget in v0.2; `linker://` links reuse `internal/quickaction` |
-| Network scope | `include-all-networks`, `include-local-networks`, `include-apns`, `include-cellular-services`, `exclude-simple-hostnames`, `skip-proxy`; SSID settings that suspend the tunnel per network | NETunnelProviderProtocol flags in Settings (v0.2). Per-network behaviour comes from Linker's existing network policies (`internal/profile/network.go`), not from a second mechanism |
+| Modules | Profile patches: local, or installed from a URL; enabled per device | OmniLink already has modules (`docs/modules.md`). Show the list and on/off switches in v0.2 |
+| Shortcuts / widgets | App Intents (start, stop, profile, CLI command); a widget with start/stop and mode; an iOS 18 Control Center toggle; `surge:///start\|stop\|toggle` | App Intents and a Control Center toggle in v0.2; a home-screen widget in v0.2; `omnilink://` links reuse `internal/quickaction` |
+| Network scope | `include-all-networks`, `include-local-networks`, `include-apns`, `include-cellular-services`, `exclude-simple-hostnames`, `skip-proxy`; SSID settings that suspend the tunnel per network | NETunnelProviderProtocol flags in Settings (v0.2). Per-network behaviour comes from OmniLink's existing network policies (`internal/profile/network.go`), not from a second mechanism |
 | On-Demand | The docs describe SSID suspend, not NEOnDemandRule | "Always on" plus simple on-demand rules (connect on cellular and untrusted Wi-Fi, disconnect on trusted SSIDs) in v0.2 |
-| Mac sync | Profiles in iCloud Drive that reload on change; managed profiles; per-platform keys; Ponte | v0.3: profile sync through an iCloud Drive folder, plus "control my Mac's Linker" over the existing HTTP API |
+| Mac sync | Profiles in iCloud Drive that reload on change; managed profiles; per-platform keys; Ponte | v0.3: profile sync through an iCloud Drive folder, plus "control my Mac's OmniLink" over the existing HTTP API |
 
 The exact Surge iOS tab layout and its latency drawing are not documented; check screenshots before final UI design. Sources: manual.nssurge.com (profile/general, module, url-scheme, managed-profile, subnet-settings), kb.nssurge.com (remote-management, ponte, ios-fus), and the App Store listing.
 
@@ -54,24 +54,24 @@ All of these packages already cross-compile for `GOOS=ios GOARCH=arm64` with the
 | `internal/route` | as is | "Which rule, which line" explainer |
 | `internal/ruleset` | as is | Rule set download and conversion; runs in the app, never in the extension |
 | `internal/core/singbox` | as is | Runs in the extension. Needs one addition: a platform hook so the TUN inbound gets its fd from iOS (§3.3) |
-| `internal/core/remote` | as is | The JSON-over-HTTP protocol the desktop app already uses to drive the core in the Linker Helper over a unix socket. The same split fits App ↔ Packet Tunnel |
+| `internal/core/remote` | as is | The JSON-over-HTTP protocol the desktop app already uses to drive the core in the OmniLink Helper over a unix socket. The same split fits App ↔ Packet Tunnel |
 | `internal/api` | as is | The contract between the Swift UI and Go (§3.2) |
 | `internal/daemon` | needs gating | Runs in the app with `Core = remote.Client`, `SystemProxy = nil-op` and no helper, update or autostart. These paths call `exec` and would fail on iOS: `sysproxy`, `netinfo/current.go`, `netaudit`, `migration`, `tundns_darwin`, `update`. They need `//go:build darwin && !ios`, or a capability switch so the API reports them as unsupported (GOOS=ios also matches `_darwin.go` files) |
 | `internal/sysproxy`, `internal/helper`, `autostart`, `update`, `appicon`, `traymenu`, `webui`, `mcp`, `cli` | not used | Replaced by the Network Extension, the App Store and SwiftUI |
 | `web/src` | not reused as code | Reused for wording (`i18n.tsx`), page structure and the beginner/advanced split (`simple.ts`) |
 
-Two Linker-specific facts shape the design:
+Two OmniLink-specific facts shape the design:
 
-1. **We cannot use stock libbox.** The compiler emits Linker's own outbound types, `linker-load-balance` and `linker-fallback`, which are registered in `internal/core/singbox/loadbalance.go:boxContext`. libbox builds its box with sing-box's stock registries, so it would reject them. We bind our own small package instead, copying the platform glue from libbox; sing-box is GPL like Linker. If the spike needs to move fast, `NoLinkerGroups` compiles both group types as url-test.
+1. **We cannot use stock libbox.** The compiler emits OmniLink's own outbound types, `omnilink-load-balance` and `omnilink-fallback`, which are registered in `internal/core/singbox/loadbalance.go:boxContext`. libbox builds its box with sing-box's stock registries, so it would reject them. We bind our own small package instead, copying the platform glue from libbox; sing-box is GPL like OmniLink. If the spike needs to move fast, `NoOmniLinkGroups` compiles both group types as url-test.
 2. **The desktop app is already split into two processes.** The daemon runs in the user's process and drives a core in another process through `core/remote`. On iOS the app plays the daemon's part and the Packet Tunnel plays the Helper's, so the extension needs no new protocol.
 
 ## 3. Architecture
 
 ```
-┌───────────────────────── Linker.app (SwiftUI) ──────────────────────────┐
-│ Views ─ ViewModels ─ LinkerAPI.swift (typed client for internal/api)    │
+┌───────────────────────── OmniLink.app (SwiftUI) ──────────────────────────┐
+│ Views ─ ViewModels ─ OmniLinkAPI.swift (typed client for internal/api)    │
 │                          │  Mobile.call(method, path, body) in process  │
-│ LinkerKit.xcframework ── mobile/linkerkit (Go)                          │
+│ OmniLinkKit.xcframework ── mobile/omnilinkkit (Go)                          │
 │   Manager: daemon.Service (profile, subscriptions, rule sets, compile, │
 │            modules, route explain, request history) + daemon HTTP       │
 │            handler called in memory, no socket and no port              │
@@ -80,23 +80,23 @@ Two Linker-specific facts shape the design:
           App Group container                   │ unix socket <group>/l.sock
           (profile, subscriptions, tunnel.json, │ (internal/core/remote)
            rule sets, cache.db, l.sock)         │
-┌───────────── LinkerTunnel.appex (NEPacketTunnelProvider) ───────────────┐
+┌───────────── OmniLinkTunnel.appex (NEPacketTunnelProvider) ───────────────┐
 │ PacketTunnelProvider.swift: settings, utun fd, path monitor, sleep/wake │
-│ LinkerKit (same xcframework) ── Tunnel: core/singbox + remote.Handler   │
+│ OmniLinkKit (same xcframework) ── Tunnel: core/singbox + remote.Handler   │
 │   reads tunnel.json at start; no profile parsing, no daemon             │
 └─────────────────────────────────────────────────────────────────────────┘
 ```
 
 ### 3.1 The gomobile boundary (shared with Android)
 
-There is one Go package, `mobile/linkerkit`, for iOS and Android (LNK-61). It must not live under `internal/`, because gobind's generated package has to import it. On iOS one xcframework, `Linkerkit.xcframework`, is linked by both the app and the extension; Android binds the same package into an AAR. The exported surface is kept tiny, and structured values cross the boundary as JSON, so gomobile's type limits do not matter.
+There is one Go package, `mobile/omnilinkkit`, for iOS and Android (LNK-61). It must not live under `internal/`, because gobind's generated package has to import it. On iOS one xcframework, `OmniLinkkit.xcframework`, is linked by both the app and the extension; Android binds the same package into an AAR. The exported surface is kept tiny, and structured values cross the boundary as JSON, so gomobile's type limits do not matter.
 
 ```go
 // App side.
 func NewManager(dir string, host Host) (*Manager, error)          // dir: App Group container (iOS) / filesDir (Android)
 func (m *Manager) Call(method, path string, body []byte) (*Response, error) // the daemon HTTP API, in memory; not for streaming endpoints
 func (m *Manager) Close() error                                    // saves state; the VPN keeps running
-func (m *Manager) NetworkChanged()                                 // the app's network callback (NWPathMonitor / ConnectivityManager); Linker reads Host.NetworkJSON again. Phones never poll the interfaces (Android refuses apps netlink)
+func (m *Manager) NetworkChanged()                                 // the app's network callback (NWPathMonitor / ConnectivityManager); OmniLink reads Host.NetworkJSON again. Phones never poll the interfaces (Android refuses apps netlink)
 
 // Host is implemented by the app (Swift / Kotlin).
 type Host interface {
@@ -129,7 +129,7 @@ type Platform interface {
 
 - **One interface.** `Platform` is a single interface. Methods a platform does not need answer "no" or do nothing. gomobile hands Go a proxy for the declared interface only, so Go cannot type-assert a Swift or Kotlin object to a second, optional interface.
 - **`TunOptions` JSON fields.** `mtu`, `inet4_address`, `inet6_address`, `auto_route`, `inet4_routes`, `inet6_routes`, `inet4_route_excludes`, `inet6_route_excludes`, `dns_servers`, `include_packages`, `exclude_packages`. The two package lists are Android-only. Empty route lists with `auto_route` mean the default route. These field names are stable; `TestTunOptionsJSON` guards them.
-- **Shared directory.** `tunnel.json` is the compiled config, mode 0600. `l.sock` is the control socket (`internal/core/remote`), and its path must stay under about 104 bytes. `linker/` holds the daemon's home.
+- **Shared directory.** `tunnel.json` is the compiled config, mode 0600. `l.sock` is the control socket (`internal/core/remote`), and its path must stay under about 104 bytes. `omnilink/` holds the daemon's home.
 - **Process model.** The VPN may run in the app's process or in its own process (an iOS extension; an Android `:vpn` process). Either way the app drives it only through `l.sock`.
 - **Platform values.** The daemon's `Config.Platform` and `compile.Options.Platform` are `ios` or `android`. Desktop integration is switched off by that capability (`compile.Mobile`), not by build tags, because `GOOS=android` also builds `_linux.go` files.
 - **Android compile output.** For now Android compiles exactly like iOS: a TUN-only config, with PROCESS rules never matching. The Android side adds what differs, such as `package_name` rules and per-app VPN, in `internal/compile` behind `PlatformAndroid`.
@@ -193,10 +193,10 @@ Apple does not publish the limit. Developer forums report about 50 MB since iOS 
 | iOS compile target | `internal/compile` (`Options.Platform = "ios"`) | Only the TUN inbound (no `strict_route`, no mixed or browser port, no DNS listener); no Clash API or `find_process`; PROCESS-NAME and PROCESS-PATH compile to a never-true condition, with a warning; the `system` resolver stays `local` instead of becoming DHCP. `TestCheckDefaultAndRichProfiles` checks the rich profile in all three modes through the embedded sing-box |
 | Platform hook | `internal/core/singbox.NewWithPlatform` | The VPN's platform interface goes into the box context, so the TUN inbound asks the system for the interface |
 | Daemon on phones | `internal/daemon` (`Config.Platform` `ios` / `android`, `Config.ReadNetwork`) | Enhanced mode always; no system proxy, Helper, update check, migration sources, network audit or app tracking; the network comes from the app; `Shutdown` leaves the VPN running; `features.platform` is `ios` or `android` in `/v1/status`. `Service.Background` starts the daemon's loops without the HTTP listener (`Run` uses it too) |
-| Framework package | `mobile/linkerkit` (iOS and Android) | `Manager` (daemon in process, `vpnCore` drives the tunnel and rewrites `tunnel.json`, including line choices), `Tunnel` (core and control socket), platform glue modelled on sing-box's libbox, with Android's socket protect, connection owners and per-app lists |
+| Framework package | `mobile/omnilinkkit` (iOS and Android) | `Manager` (daemon in process, `vpnCore` drives the tunnel and rewrites `tunnel.json`, including line choices), `Tunnel` (core and control socket), platform glue modelled on sing-box's libbox, with Android's socket protect, connection owners and per-app lists |
 | Build | `make ios-framework` (`scripts/ios-framework.sh`) | macOS with Xcode. Adds `golang.org/x/mobile` for the build only (its current version raises `golang.org/x/net` and others) and restores `go.mod` afterwards. `make vet` also builds `mobile/...` and the daemon for `GOOS=ios` and `GOOS=android` on every platform |
 
-Tests run on Linux: `mobile/linkerkit` starts the daemon, starts the tunnel through a fake host (with a local proxy port in place of the utun), sends traffic through it, switches a line (live and in `tunnel.json`), stops, and checks that closing the app keeps the VPN.
+Tests run on Linux: `mobile/omnilinkkit` starts the daemon, starts the tunnel through a fake host (with a local proxy port in place of the utun), sends traffic through it, switches a line (live and in `tunnel.json`), stops, and checks that closing the app keeps the VPN.
 
 Still to verify on a device in 1b: the utun fd and tunnel settings from `OpenTun`, the `local` DNS transport inside the extension, and memory.
 
@@ -205,7 +205,7 @@ Still to verify on a device in 1b: the utun fd and tunnel settings from `OpenTun
 ### v0.1: first usable build (TestFlight)
 
 1. **Onboarding and import**
-   - A subscription URL, a share link, a QR code, the clipboard, or a file from Files or iCloud Drive (Clash YAML, base64 lists, Linker or Surge profiles).
+   - A subscription URL, a share link, a QR code, the clipboard, or a file from Files or iCloud Drive (Clash YAML, base64 lists, OmniLink or Surge profiles).
    - An exported desktop profile or backup (`internal/backup`) also works.
 2. **Connect switch.** It installs the VPN configuration on first use; iOS shows its own prompt.
 3. **Mode.** Rule / Global / Direct.
@@ -222,7 +222,7 @@ Still to verify on a device in 1b: the utun fd and tunnel settings from `OpenTun
 
 - App Intents (Connect, Disconnect, Toggle, Set mode, Select line).
 - iOS 18 Control Center toggle; home-screen and lock-screen widgets (status, line, mode).
-- Always On and On-Demand (trusted SSIDs, cellular), plus Linker network policies.
+- Always On and On-Demand (trusted SSIDs, cellular), plus OmniLink network policies.
 - Network scope switches.
 - Modules on/off and install from a URL.
 - Rule editing.
@@ -233,9 +233,9 @@ Still to verify on a device in 1b: the utun fd and tunnel settings from `OpenTun
 - Profile sync with the desktop:
   - Export to or import from an iCloud Drive folder.
   - Pair with the Mac app over the local network by QR code: the desktop shows a one-time code, and the phone pulls the profile through the existing API.
-- Remote control of a desktop Linker from the phone, through the existing HTTP API plus a token.
+- Remote control of a desktop OmniLink from the phone, through the existing HTTP API plus a token.
 - iPad layout.
-- Share extension ("Import to Linker").
+- Share extension ("Import to OmniLink").
 - Live Activity for connection status.
 - A shared subscription cache so the extension can start with fresh nodes.
 
@@ -255,7 +255,7 @@ Tab bar: **首页 Home · 线路 Lines · 请求 Requests · 设置 Settings**
 ```
 首页 Home                        线路 Lines
 ┌─────────────────────────┐      ┌─────────────────────────┐
-│ Linker          ⚙︎       │      │ 线路            [测速]  │
+│ OmniLink          ⚙︎       │      │ 线路            [测速]  │
 │   ( ● 已连接  ⏻ )       │      │ ⚡ 自动（最快） 82 ms ✓ │
 │  ↑ 12 KB/s  ↓ 1.3 MB/s  │      │ 🇭🇰 HK-01        64 ms  │
 │ [ 规则 | 全局 | 直连 ]  │      │ 🇯🇵 JP-02       120 ms  │
@@ -276,23 +276,23 @@ Tab bar: **首页 Home · 线路 Lines · 请求 Requests · 设置 Settings**
 ## 6. Code layout and build
 
 ```
-mobile/linkerkit/          Go: Manager, Tunnel, Platform glue (gomobile bind target); unit tests run on Linux CI
+mobile/omnilinkkit/          Go: Manager, Tunnel, Platform glue (gomobile bind target); unit tests run on Linux CI
 internal/compile           + Options.Platform "ios"
 internal/daemon            + iOS gating (no sysproxy/helper/update/exec paths)
 ios/
   project.yml              XcodeGen spec (no hand-merged .pbxproj)
-  Linker/                  SwiftUI app
-  LinkerTunnel/            NEPacketTunnelProvider
-  LinkerShared/            Swift: API client, Codable types, App Group paths
-  LinkerWidgets/           (v0.2) widgets, Control Center, App Intents
-  Frameworks/              LinkerKit.xcframework (built, git-ignored)
+  OmniLink/                  SwiftUI app
+  OmniLinkTunnel/            NEPacketTunnelProvider
+  OmniLinkShared/            Swift: API client, Codable types, App Group paths
+  OmniLinkWidgets/           (v0.2) widgets, Control Center, App Intents
+  Frameworks/              OmniLinkKit.xcframework (built, git-ignored)
 Makefile                   ios-framework (gomobile bind), ios-build (xcodebuild, simulator, unsigned)
 ```
 
 ### Build
 
 **Go framework**
-- `make ios-framework` runs `gomobile bind -target ios,iossimulator -iosversion 17.0 -tags "$(IOS_TAGS)" -o ios/Frameworks/Linkerkit.xcframework ./mobile/linkerkit`. `IOS_TAGS` drops `with_clash_api` and `with_dhcp` and adds `with_low_memory`.
+- `make ios-framework` runs `gomobile bind -target ios,iossimulator -iosversion 17.0 -tags "$(IOS_TAGS)" -o ios/Frameworks/OmniLinkkit.xcframework ./mobile/omnilinkkit`. `IOS_TAGS` drops `with_clash_api` and `with_dhcp` and adds `with_low_memory`.
 - Upstream gomobile is enough for iOS alone. It is pinned in `scripts/ios-framework.sh` and added to the module only during the build, not in `go.mod`. Move to the SagerNet fork only if we need its per-platform tags or tvOS.
 
 **Minimum iOS version**
@@ -305,8 +305,8 @@ Makefile                   ios-framework (gomobile bind), ios-build (xcodebuild,
 
 - It builds the xcframework.
 - It runs `xcodebuild build` for the simulator with `CODE_SIGNING_ALLOWED=NO`.
-- It runs Swift unit tests for `LinkerShared`.
-- Go tests for `mobile/linkerkit` and the compiler's iOS output run in the existing Linux, macOS and Windows matrix. `TestCheckDefaultAndRichProfiles` gets an iOS variant.
+- It runs Swift unit tests for `OmniLinkShared`.
+- Go tests for `mobile/omnilinkkit` and the compiler's iOS output run in the existing Linux, macOS and Windows matrix. `TestCheckDefaultAndRichProfiles` gets an iOS variant.
 - Signed archives and TestFlight upload come later, in `release.yml`: `xcodebuild archive` and `-exportArchive` with an App Store Connect API key from repository secrets. Until then, uploads are done by hand from the Mac.
 
 ## 7. Workflow and what the owner must provide
@@ -321,15 +321,15 @@ The Packet Tunnel cannot be tested in the iOS Simulator: Network Extension provi
 **Needed from the owner**
 1. **An Apple Developer Program account.** An Organization account is recommended: App Review Guideline 5.4 requires it for VPN apps on the App Store. An individual account works for development and internal TestFlight. We also need the Team ID, and the Mac's Xcode signed in to the account (or an App Store Connect API key for the Mac agent and CI).
 2. **Bundle IDs.** Proposed:
-   - `dev.linker.ios` (app)
-   - `dev.linker.ios.tunnel` (Packet Tunnel)
-   - `dev.linker.ios.widgets` (v0.2)
-   - App Group `group.dev.linker.ios`
+   - `dev.omnilink.ios` (app)
+   - `dev.omnilink.ios.tunnel` (Packet Tunnel)
+   - `dev.omnilink.ios.widgets` (v0.2)
+   - App Group `group.dev.omnilink.ios`
 
-   These follow the desktop's `dev.linker.app`. The Network Extension (Packet Tunnel) and App Groups capabilities must be enabled on the IDs; Xcode can do this with automatic signing.
+   These follow the desktop's `dev.omnilink.app`. The Network Extension (Packet Tunnel) and App Groups capabilities must be enabled on the IDs; Xcode can do this with automatic signing.
 3. **A real iPhone.** iOS 17 or later, its UDID registered in the account, and available to plug into the Mac, or at least on the same Apple ID for TestFlight.
 4. **Decisions.**
-   - The App Store name (is "Linker" free?).
+   - The App Store name (is "OmniLink" free?).
    - The storefronts. The mainland China App Store does not list VPN apps, so users need a non-China Apple ID; TestFlight has the same limitation.
    - Whether v0.1 ships through TestFlight only.
 
@@ -338,7 +338,7 @@ The Packet Tunnel cannot be tested in the iOS Simulator: Network Extension provi
 | Phase | Work | Estimate |
 |---|---|---|
 | 0 | This plan | done |
-| 1a | `mobile/linkerkit` with Manager and Tunnel; the compiler's iOS output; daemon gating; `make ios-framework`; Linux tests | done |
+| 1a | `mobile/omnilinkkit` with Manager and Tunnel; the compiler's iOS output; daemon gating; `make ios-framework`; Linux tests | done |
 | 1b | Minimal Xcode project (XcodeGen): an app with one Connect button and a Packet Tunnel that loads `tunnel.json` and proxies. Simulator: the core in process with a local proxy, to prove config and proxying. iPhone: the real tunnel, and memory measured | 4–6 days, plus account setup |
 | 2 | v0.1 UI: Home, Lines, Requests, Settings, import, subscriptions, rules view; zh/en | 3–4 weeks |
 | 3 | TestFlight pipeline; beta fixes | 1 week |
@@ -350,7 +350,7 @@ The Packet Tunnel cannot be tested in the iOS Simulator: Network Extension provi
 |---|---|---|
 | Extension memory limit (about 50 MiB) | The tunnel is killed silently | Measure in phase 1b; the memory limit and GC settings; local `.srs` rule sets only; slim extension; consider sing-box 1.15's new stack when we upgrade |
 | App Review 5.4 / China storefront | Cannot ship on the App Store, or not to the main audience | Organization account; TestFlight first; document the non-China Apple ID requirement |
-| GPL and App Store terms | Takedown complaint is possible in principle | sing-box's own GPL client is on the App Store; Linker owns its code; ship the source link and license in the app |
+| GPL and App Store terms | Takedown complaint is possible in principle | sing-box's own GPL client is on the App Store; OmniLink owns its code; ship the source link and license in the app |
 | Daemon assumes a desktop (exec, ports, helper) | Crashes or confusing errors on iOS | Build-tag gating plus a capability list in `/v1/status`; integration test with the iOS options |
 | gomobile and Go 1.26 toolchain | Build breaks | Pin gomobile; CI job on macOS; the SagerNet fork as a fallback |
 | No Packet Tunnel in the Simulator | Slow feedback | In-process core mode for the UI; macOS target of the same extension for automated tunnel tests later |

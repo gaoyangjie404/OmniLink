@@ -43,15 +43,15 @@ It connects to SCM before opening installation files: `Execute` reports
 (inside the installer's 15-second health deadline). Rollback waits for a
 starting service to accept STOP instead of sending an invalid control request.
 Early service errors are sent to the Application event log, source
-`LinkerHelper` or `LinkerHelperPreview` (event data remains available without a
+`OmniLinkHelper` or `OmniLinkHelperPreview` (event data remains available without a
 registered message resource). Once the private log opens, it also records state.
 
 An administrator terminal can explicitly run the App with `--install-helper`.
-It copies itself to `%ProgramFiles%\Linker\LinkerHelper.exe` and registers
-`LinkerHelper` with automatic startup and five-second restart recovery.
-The preview build uses `LinkerHelperPreview.exe`, service `LinkerHelperPreview`,
-its own pipe and `%ProgramData%\Linker\HelperPreview`. The stable data leaf is
-`%ProgramData%\Linker\Helper`. Windows known-folder APIs supply these roots;
+It copies itself to `%ProgramFiles%\OmniLink\OmniLinkHelper.exe` and registers
+`OmniLinkHelper` with automatic startup and five-second restart recovery.
+The preview build uses `OmniLinkHelperPreview.exe`, service `OmniLinkHelperPreview`,
+its own pipe and `%ProgramData%\OmniLink\HelperPreview`. The stable data leaf is
+`%ProgramData%\OmniLink\Helper`. Windows known-folder APIs supply these roots;
 environment overrides, custom labels and owner-home arguments are rejected.
 Owner homes must be clean, absolute local paths below the volume root; dot,
 trailing-dot/space, ADS and reparse ancestor paths are rejected. This startup
@@ -67,7 +67,7 @@ reparse points are rejected. The service object itself is also owned by
 Administrators and gives normal Users only query/read-control rights.
 Directory handles exclude delete sharing during
 install/use. The service releases the Program Files/ProgramData root handles
-after pinning the protected Linker children. `install.lock` serializes installation; after an interrupted
+after pinning the protected OmniLink children. `install.lock` serializes installation; after an interrupted
 installer, an administrator must inspect/clear the lock and `.previous`/`.new`
 artifacts before retrying. The installer does not silently erase recovery files.
 
@@ -79,7 +79,7 @@ and private leaf; shared parents, the other flavor and user profiles remain.
 The App image/GUI/version-resource checks establish consistency, not publisher
 trust; code signing is covered in [windows-build.md](windows-build.md).
 
-`linker helper status` reports installation, answering, core state and Linker
+`omnilink helper status` reports installation, answering, core state and OmniLink
 version. **M1 refuses every core Check/Start before sanitization**: there is no
 SYSTEM proxy/TUN execution yet. The service starts idle and only exposes the
 existing status protocol. Windows path authorization and TUN/DNS are M2;
@@ -108,11 +108,11 @@ or run anything. The Windows CI only parses the PowerShell probe and compiles
 its P/Invoke declarations; it does not execute privileged acceptance checks.
 
 1. From the approved administrator session, install the preview App with
-   `--install-helper --label dev.linker.helper.preview`. As it is a GUI exe,
+   `--install-helper --label dev.omnilink.helper.preview`. As it is a GUI exe,
    use PowerShell `Start-Process -Wait -PassThru` and inspect `ExitCode`;
    there is no console output. Check private `install.log` / `helper.log` and
    Application events for startup failures.
-2. Record `sc.exe qc LinkerHelperPreview`, `sc.exe sdshow LinkerHelperPreview`,
+2. Record `sc.exe qc OmniLinkHelperPreview`, `sc.exe sdshow OmniLinkHelperPreview`,
    and `Get-Acl` for the installed binary and private data. The service must
    use the protected App copy and LocalSystem; no normal-user write rights.
 3. In that administrator session, capture the actual process/token DACLs:
@@ -124,7 +124,7 @@ its P/Invoke declarations; it does not execute privileged acceptance checks.
    thread creation, termination, token duplication/all access/impersonation and
    token privilege changes must return `ERROR_ACCESS_DENIED`. The script never
    duplicates a token or reads process memory. Elevated execution is refused.
-5. Verify `linker helper status --label dev.linker.helper.preview` as the normal
+5. Verify `omnilink helper status --label dev.omnilink.helper.preview` as the normal
    owner, and rejected pipe access from a different account when available.
    Check/Start must still return the M1-disabled error without starting a core.
 6. Upgrade a second preview build; measure the stop/replace/start interval.

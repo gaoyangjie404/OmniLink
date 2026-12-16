@@ -8,7 +8,7 @@ changed. No credentials or subscriptions were copied into test profiles.
 ## Method
 
 Each scenario used a private temporary home, Preview API port 9098, a separate
-proxy port (27896 / 27897), and `dev.linker.helper.preview`. The test node was a
+proxy port (27896 / 27897), and `dev.omnilink.helper.preview`. The test node was a
 SOCKS hop through the existing official proxy at 127.0.0.1:10808. Its own process
 paths bypassed the test TUN to avoid a routing loop. Only the active outer node's
 server hostname was given a direct-DNS exception.
@@ -92,9 +92,9 @@ No product DNS change was needed for that failure.
 Normal `make test` skips the live driver. It must only be run in a prepared
 Preview environment: no official TUN listener, a matching Preview Helper already
 installed and idle, a six-minute independent cleanup watchdog, and a private home
-whose basename starts with `linker-preview-acceptance-` beneath the OS temp dir.
+whose basename starts with `omnilink-preview-acceptance-` beneath the OS temp dir.
 The driver deliberately installs no Helper, enables no system proxy and adds no
-production debug API. Compile it with the same build tags and version linker
+production debug API. Compile it with the same build tags and version omnilink
 flags as the Preview bundle, pass `LINKER_ACCEPTANCE_HOME`, and run only
 `-test.run=^TestPreviewAcceptanceDriver$`. Drive the private home through the CLI
 with an explicit `--home`; write `request-handoff` only after continuous probes

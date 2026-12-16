@@ -9,7 +9,7 @@ computer their gateway.
 ## Connect a device
 
 1. Connect the Mac and the other device to the same trusted network.
-2. Open **Devices** and turn on **Allow LAN access**. Start Linker on the
+2. Open **Devices** and turn on **Allow LAN access**. Start OmniLink on the
    Home page if the proxy is stopped.
 3. Choose this Mac's IP address on that network. Enter that address and the
    displayed port in the other device's manual HTTP proxy settings, or
@@ -23,7 +23,7 @@ profile and contains no credentials. Setup details are hidden until
 reachability. If a device cannot connect, check the Mac firewall and
 router client isolation. The Mac must remain awake and connected.
 
-Only traffic sent to this proxy uses Linker. Games, consoles, and apps
+Only traffic sent to this proxy uses OmniLink. Games, consoles, and apps
 that ignore manual proxies need [gateway mode](#gateway-mode), especially
 for UDP.
 
@@ -40,7 +40,7 @@ rules:
 
 `allow_lan: true` makes the existing mixed proxy listen on `::` at the
 configured port. The shared listener currently requires no password;
-only enable sharing on networks you trust. It does not expose Linker's
+only enable sharing on networks you trust. It does not expose OmniLink's
 control API or its local authenticated browser proxy. Disabling sharing
 restores the profile's `listen` host. If that host is already a wildcard
 or LAN address, adjust it to loopback in Settings to restrict access.
@@ -56,11 +56,11 @@ edited on the Rules page or in the profile; the Rules page shows device rules
 in their own section at the top, and other rules cannot be placed above them.
 
 ```sh
-linker device setup
-linker device list
-linker device route --ip 192.168.1.50 --via direct --dry-run
-linker device route --ip 192.168.1.50 --via direct
-linker device route --ip 192.168.1.50 --via follow
+omnilink device setup
+omnilink device list
+omnilink device route --ip 192.168.1.50 --via direct --dry-run
+omnilink device route --ip 192.168.1.50 --via direct
+omnilink device route --ip 192.168.1.50 --via follow
 ```
 
 Routes also accept `proxy` (the Home page's proxy group), `auto`, `reject`,
@@ -73,7 +73,7 @@ addresses are combined with their IPv4 address. Local, loopback, unknown,
 and local enhanced-mode connections are excluded. This is a list of
 proxy users and configured exact device rules, not a scan of the LAN.
 If the core already supplies a device hostname, it is shown; otherwise
-the IP is the name. Linker does not issue discovery scans or reverse DNS
+the IP is the name. OmniLink does not issue discovery scans or reverse DNS
 queries to obtain names. When enhanced mode runs the core in the Helper,
 source metadata requires a Helper built with this feature; an older Helper
 may omit source addresses, in which case those clients cannot be listed.
@@ -98,30 +98,30 @@ entries, and a reused address can combine different physical devices.
 
 Gateway mode makes this computer (macOS, Windows or a Linux desktop) the
 gateway of other devices on the LAN. A device whose gateway and DNS are
-this computer sends all its traffic, TCP and UDP, through Linker's
+this computer sends all its traffic, TCP and UDP, through OmniLink's
 enhanced mode, with the same rules, per-device routes and statistics as
 proxy clients. Nothing changes on the router: its DHCP keeps handing out
 addresses, and only the devices you set up by hand use this computer.
 
 **Only on a network you trust.** There is no password: once it is on,
 any device on the same LAN that sets this computer as its gateway goes
-through Linker, and through your lines. Turn it off on shared or public
+through OmniLink, and through your lines. Turn it off on shared or public
 networks.
 
 Turn it on:
 
-1. Turn on enhanced mode (Settings, or `linker tun on`).
-2. `linker device gateway on` (`--dry-run` previews it), or the switch on
-   the Devices page. `linker device gateway status` shows whether it works
+1. Turn on enhanced mode (Settings, or `omnilink tun on`).
+2. `omnilink device gateway on` (`--dry-run` previews it), or the switch on
+   the Devices page. `omnilink device gateway status` shows whether it works
    and the address devices set.
 3. On the device, set the IP address manually (an unused address in the
    same subnet), the **router / gateway** and **DNS** to this computer's
    address shown by `status`, and the subnet mask it shows.
 
-While it is on, Linker:
+While it is on, OmniLink:
 
 - turns IPv4 forwarding on (macOS `net.inet.ip.forwarding`, Linux
-  `net.ipv4.ip_forward`, Windows forwarding on the LAN and Linker
+  `net.ipv4.ip_forward`, Windows forwarding on the LAN and OmniLink
   interfaces only), recording what it was before in
   `forwarding-backup.json`, and puts it back when gateway mode or enhanced
   mode turns off, the core stops or fails, or at the next start after a
@@ -136,41 +136,41 @@ While it is on, Linker:
   public network (this computer's address is not private) gateway mode
   does not start (`public_network`).
 
-On macOS and Linux the Linker Helper turns forwarding on and off: it
+On macOS and Linux the OmniLink Helper turns forwarding on and off: it
 accepts the request only together with a configuration that has a TUN
 interface, and only changes the forwarding switch. On Windows the
-elevated Linker app does it, per interface. On a Linux router use
-[router mode](openwrt.md) (`linker gateway on`) instead; the two do not
+elevated OmniLink app does it, per interface. On a Linux router use
+[router mode](openwrt.md) (`omnilink gateway on`) instead; the two do not
 mix.
 
-Limits: IPv4 only (devices' IPv6 does not go through Linker; turn IPv6
+Limits: IPv4 only (devices' IPv6 does not go through OmniLink; turn IPv6
 off on the device or the router if it leaks). The computer must stay
-awake and connected: when it sleeps, changes network or Linker stops,
+awake and connected: when it sleeps, changes network or OmniLink stops,
 the devices lose their internet until they get their router back. No
 DHCP: devices keep their own settings until you change them back.
 
 `status` reasons when it does not work: `needs_tun` (enhanced mode off),
 `router_mode`, `offline`, `public_network`, `no_lan_address`,
 `core_stopped`, `helper_outdated` (the Helper is too old to turn
-forwarding on: `linker helper update`), `forwarding_failed`.
+forwarding on: `omnilink helper update`), `forwarding_failed`.
 
 ### Checking on a real device
 
-macOS (Linker Preview) and Windows, with a phone on the same Wi-Fi:
+macOS (OmniLink Preview) and Windows, with a phone on the same Wi-Fi:
 
-1. Enhanced mode on, `linker device gateway on`; `status` shows active,
+1. Enhanced mode on, `omnilink device gateway on`; `status` shows active,
    the address and DNS served.
 2. `sysctl net.inet.ip.forwarding` is 1 (macOS); `Get-NetIPInterface
    -AddressFamily IPv4 | ? Forwarding -eq Enabled` lists only the LAN and
-   Linker interfaces (Windows).
+   OmniLink interfaces (Windows).
 3. Phone: manual IP, gateway and DNS = this computer. A site the rules
-   proxy opens, `linker device list` shows the phone and its requests, and
-   a per-device route (`linker device route`) takes effect.
+   proxy opens, `omnilink device list` shows the phone and its requests, and
+   a per-device route (`omnilink device route`) takes effect.
 4. A UDP app or game on the phone works (QUIC, voice).
-5. `linker device gateway off`: forwarding is back to what it was, port 53
+5. `omnilink device gateway off`: forwarding is back to what it was, port 53
    is free (`lsof -i :53` / `netstat -ano | findstr :53`), the phone loses
    its internet until its settings are put back.
-6. Gateway on, quit Linker by force (kill the process): at the next start
+6. Gateway on, quit OmniLink by force (kill the process): at the next start
    forwarding is back to what it was.
 7. Gateway on with port 53 taken: enhanced mode still starts and `status`
    gives the DNS error.

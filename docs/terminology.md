@@ -5,7 +5,7 @@ Taiwan's usage, not a character-by-character conversion of the Simplified
 text. New texts reuse these words; `web/src/i18n.tsx` holds the
 dictionaries (`en`, `zh`, `zhTW`).
 
-## Linker's own terms
+## OmniLink's own terms
 
 These were settled when the UI was reviewed (LNK-43).
 
@@ -97,7 +97,7 @@ Where Taiwan uses a different word from mainland Chinese:
 | Placeholder | 占位符 | 預留文字 |
 | Released (a version) | 发布 | 發布 |
 
-Both Chinese forms quote with 「」 and keep Latin names (Linker, Clash,
+Both Chinese forms quote with 「」 and keep Latin names (OmniLink, Clash,
 Surge, Wi-Fi, DNS, TLS) as they are.
 
 ## Which language is used

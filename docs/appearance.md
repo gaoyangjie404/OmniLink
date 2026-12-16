@@ -68,20 +68,20 @@ checks that the dark ink and hover are the dark accent as before.
 
 ## Where the choice is kept
 
-The accent colour is a preference of this computer, so Linker keeps it in its
-state (`state.json` in Linker's folder, mode 0600), not in the profile: a
+The accent colour is a preference of this computer, so OmniLink keeps it in its
+state (`state.json` in OmniLink's folder, mode 0600), not in the profile: a
 profile shared or restored on another computer does not change it. The
 desktop app's window and the LAN web UI (a router's web page) read it from
-Linker, so they show the same colour. A change made in one window shows in
+OmniLink, so they show the same colour. A change made in one window shows in
 every other open window on its next status poll, within about 2 seconds (a
 hidden browser tab may wait until it is shown again).
 
 Each browser or window also caches the colour, only to paint it before
-Linker first answers, so the page does not flash the default.
+OmniLink first answers, so the page does not flash the default.
 
 The first time a window of this version starts, a colour chosen earlier in
-that browser (older versions kept it only there) is handed to Linker once,
-if Linker has none yet. If Linker already has one, Linker's wins and the
+that browser (older versions kept it only there) is handed to OmniLink once,
+if OmniLink has none yet. If OmniLink already has one, OmniLink's wins and the
 browser's old choice is dropped.
 
 Not affected: the tray or menu-bar icon and menu, and the native parts of the
@@ -95,9 +95,9 @@ light.
 From the command line and for AI agents:
 
 ```bash
-linker settings show                 # "accent": "mist", "accent_chosen": false
-linker settings set --accent sage --dry-run
-linker settings set --accent sage    # mist, sage, mint, clay or mono
+omnilink settings show                 # "accent": "mist", "accent_chosen": false
+omnilink settings set --accent sage --dry-run
+omnilink settings set --accent sage    # mist, sage, mint, clay or mono
 ```
 
 MCP: `get_settings` and `set_settings` with `accent`. API: `accent` in

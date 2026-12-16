@@ -2,11 +2,11 @@
 
 Status: approved plan, written down before the code; PR 2 (the engine) refined it where the services' real pages asked for it (marked "Refined"). The implementation is split into the PRs at the end.
 
-Many people pick a line for one service: a Netflix library, YouTube Premium in their country, ChatGPT or Claude that refuse some regions. Clash Verge Rev and similar clients have an "unlock test" that asks each service, through each node, whether it works there and in which region. Linker should answer the same question per line, without disturbing what the person is doing and without getting their nodes blocked by the services it asks.
+Many people pick a line for one service: a Netflix library, YouTube Premium in their country, ChatGPT or Claude that refuse some regions. Clash Verge Rev and similar clients have an "unlock test" that asks each service, through each node, whether it works there and in which region. OmniLink should answer the same question per line, without disturbing what the person is doing and without getting their nodes blocked by the services it asks.
 
 ## 1. What it does
 
-- For chosen lines (one, a group's members, or the lines a filter shows) and chosen services, Linker asks each service through that line whether it is available, and in which region.
+- For chosen lines (one, a group's members, or the lines a filter shows) and chosen services, OmniLink asks each service through that line whether it is available, and in which region.
 - Results are kept per line and service and shown on the Lines page; the CLI, API and MCP read and refresh them.
 - Checks run only when asked. Nothing runs on its own: not after a subscription update, not on start.
 
@@ -52,8 +52,8 @@ type ProbeResponse struct {
 - Refined: the cap is 1 MB, not 64 KB. Measured in December 2026, the markers a check reads sit deep in the services' pages: YouTube's "not available in your country" about 300 KB into its mobile page, Gemini's region about 830 KB in. Requests that need only the status ask for 4 KB, and the connection is closed after what was read.
 
 - The request is dialled through the named outbound directly, as `Fetch` is today: it does not go through the person's rules, does not use or reuse their connections (no keep-alive, its own client per check), and changes nothing in the configuration. Open connections are not touched.
-- sing-box implements it in `internal/core/singbox`; the dual core and the remote core (Linker Helper) pass it on, the latter over its existing control channel like `Fetch` (`/probe`; a Helper from before says it is too old).
-- Linker must be on; otherwise the check answers `unavailable` ("turn Linker on first"), as locating nodes does.
+- sing-box implements it in `internal/core/singbox`; the dual core and the remote core (OmniLink Helper) pass it on, the latter over its existing control channel like `Fetch` (`/probe`; a Helper from before says it is too old).
+- OmniLink must be on; otherwise the check answers `unavailable` ("turn OmniLink on first"), as locating nodes does.
 - No cookies, no stored credentials, no authorisation: each request starts clean, and responses' cookies are dropped.
 
 ## 3. What to check: the target list
@@ -82,25 +82,25 @@ targets:
       - {request: {url: "https://www.netflix.com/"}, from: body, pattern: "\"countryCode\":\"([A-Z]{2})\""}
 ```
 
-The example shows the format; `internal/unlock/targets.yaml` holds the rules Linker uses for each service, with the reasons in comments.
+The example shows the format; `internal/unlock/targets.yaml` holds the rules OmniLink uses for each service, with the reasons in comments.
 
 - A request has `url` and may set `method` (`GET`, the default, or `HEAD`), `header` (section 4), `follow_redirects` and `max_body` (bytes; default 64 KB, at most 1 MB).
 - A rule matches when every condition it gives holds: `status` (list), `body` (a regular expression on what was read), `header` (`{name, pattern}`), `location` or `final_url` (expressions), and refined: `complete: true` (the whole body was read, so a rule after one that looks for a "not available" marker can trust its absence). It sets `result` (`available`, `partial`, `blocked`, `unknown`, or `rate_limited`: the service's own "slow down") and, with `available`, `partial` or `blocked`, may take `region` (`{from: body | final_url | location | header, name?, pattern}`: the first non-empty group of the pattern); or it says `next` to go on to the next step. The first rule that matches decides; a step where none matches is `unknown`.
 - `region` lookups (at most 3, each `{request, from, name?, pattern}`) run in order when a working result has no region yet.
 - Services that refuse by region use a region list. The region comes from a rule or a lookup (for the AI services, the service's own `/cdn-cgi/trace`, `loc=`). With `supported_regions`, a region outside the list is `blocked`. Refined: a list may give `blocked_regions` instead (a region in it is `blocked`), the safer form when the service's own answer (a redirect, an error code) already catches most refusals and its list of where it works is long and changes often: a wrong long list says `blocked` where the service works. With either list and no region found, the result is `unknown`.
-- Whatever matches no rule is `unknown`; Linker never guesses.
+- Whatever matches no rule is `unknown`; OmniLink never guesses.
 - Regions are ISO 3166 codes in capitals; a service that says two lowercase letters, `UK` or three letters (Gemini: `USA`) is read as such.
 - `category` is `streaming`, `ai` or `other`.
 
-**Updating the list.** `linker unlock update` (and the API) downloads a newer list:
+**Updating the list.** `omnilink unlock update` (and the API) downloads a newer list:
 
 - Default address: this repository's raw `internal/unlock/targets.yaml` on `main`. It can be set to another address, which must be `https`.
 - At most 256 KB, read strictly: unknown keys, a different `version`, an invalid expression, or anything section 4 does not allow, and the whole list is refused, keeping the one in use.
-- Kept in the Linker home (`unlock-targets.yaml`, 0600). When it is missing or unreadable, the built-in list is used. `linker unlock list` says which list is in use and its date.
+- Kept in the OmniLink home (`unlock-targets.yaml`, 0600). When it is missing or unreadable, the built-in list is used. `omnilink unlock list` says which list is in use and its date.
 
-## 4. Limits on what a list may make Linker do
+## 4. Limits on what a list may make OmniLink do
 
-A list from the network decides which addresses Linker visits through the person's lines, so it is held to what a check needs and no more:
+A list from the network decides which addresses OmniLink visits through the person's lines, so it is held to what a check needs and no more:
 
 - Methods: `GET` and `HEAD` only. No request bodies.
 - URLs: `https` only, a host name (no IP addresses, no `localhost`, no private or link-local names), port 443. Redirects are followed only to `https` and at most 5 times.
@@ -113,7 +113,7 @@ The built-in list obeys the same limits; a test checks it.
 
 ## 5. Not getting lines blocked
 
-The services do not like many quick requests from one address. Linker spaces them out:
+The services do not like many quick requests from one address. OmniLink spaces them out:
 
 - At most 4 requests at once overall, and at most 2 at once to the same service, with 300–800 ms (random) between two requests to the same service.
 - A service that answers `429` (or the target's own "slow down" rule) is not asked again in that run; its remaining checks report `error` with `rate_limited` ("try again later").
@@ -124,7 +124,7 @@ The services do not like many quick requests from one address. Linker spaces the
 
 ## 6. Results and cache
 
-`unlock.json` in the Linker home (0600): for each line and service, `status`, `region`, `checked_at` and, for errors, a short `error` (the kind of failure: `rate_limited`, `timeout`, `failed`; never an address or a secret), and where the downloaded list in use came from and when. Results for lines that no longer exist are dropped when the file is next written, and so are those of a line whose destination changed (same name, another protocol, server, port or chain): the file keeps a fingerprint of each line (a hash of those, never a secret), compared on every read and check. It survives restarts. A stopped run's unfinished checks (`canceled`) are not kept.
+`unlock.json` in the OmniLink home (0600): for each line and service, `status`, `region`, `checked_at` and, for errors, a short `error` (the kind of failure: `rate_limited`, `timeout`, `failed`; never an address or a secret), and where the downloaded list in use came from and when. Results for lines that no longer exist are dropped when the file is next written, and so are those of a line whose destination changed (same name, another protocol, server, port or chain): the file keeps a fingerprint of each line (a hash of those, never a secret), compared on every read and check. It survives restarts. A stopped run's unfinished checks (`canceled`) are not kept.
 
 The diagnostics report (`GET /v1/diagnostics`) carries only counts and the time of the latest check (`unlock`: the list built in or downloaded, services, lines and results kept, how many are `rate_limited` or errors, `last_check`): never a line's name, a region or a per-line result.
 
@@ -132,12 +132,12 @@ The diagnostics report (`GET /v1/diagnostics`) carries only counts and the time 
 
 | | |
 | --- | --- |
-| `GET /v1/unlock` | the services (`targets`: `id`, `name`, `category`), the list in use (`list`: `source`, `builtin` or the address, down to its host unless it is Linker's own; `updated`), and the cached results by line (`results`): `{line: {service: {status, region?, checked_at, error?}}}`, and `running` while a check runs |
-| `POST /v1/unlock/check` | `{"nodes"?, "group"?, "targets"?, "force"?, "dry_run"?}` (nodes, or a group's members with nested groups followed, else every line; targets default to all). Runs the checks and returns the `results` of those lines, `checked` (pairs asked now), `skipped` (`{line: [service]}`, cached and not due), `rate_limited` services and `canceled` (stopped or at the 10-minute limit). A dry run asks nothing and returns `pending` (`{line: [service]}`, what would be asked) and `skipped`. `unavailable` when Linker is off or a check runs, `invalid` for more than 100 lines |
+| `GET /v1/unlock` | the services (`targets`: `id`, `name`, `category`), the list in use (`list`: `source`, `builtin` or the address, down to its host unless it is OmniLink's own; `updated`), and the cached results by line (`results`): `{line: {service: {status, region?, checked_at, error?}}}`, and `running` while a check runs |
+| `POST /v1/unlock/check` | `{"nodes"?, "group"?, "targets"?, "force"?, "dry_run"?}` (nodes, or a group's members with nested groups followed, else every line; targets default to all). Runs the checks and returns the `results` of those lines, `checked` (pairs asked now), `skipped` (`{line: [service]}`, cached and not due), `rate_limited` services and `canceled` (stopped or at the 10-minute limit). A dry run asks nothing and returns `pending` (`{line: [service]}`, what would be asked) and `skipped`. `unavailable` when OmniLink is off or a check runs, `invalid` for more than 100 lines |
 | `POST /v1/unlock/cancel` | stops the check under way: `{"canceled"}` |
 | `POST /v1/unlock/update` | `{"url"?, "dry_run"?}`: download and switch to a newer list (section 3), or say why it was refused (`invalid`; the list in use stays). Without `url`: the address used last, else the default |
 
-- CLI: `linker node unlock [--node X]… [--group G] [--target netflix]… [--force] [--dry-run]`, `linker unlock list [--node X]…`, `linker unlock cancel`, `linker unlock update [--url] [--dry-run]`. Output: one line per node, its services and regions.
+- CLI: `omnilink node unlock [--node X]… [--group G] [--target netflix]… [--force] [--dry-run]`, `omnilink unlock list [--node X]…`, `omnilink unlock cancel`, `omnilink unlock update [--url] [--dry-run]`. Output: one line per node, its services and regions.
 - MCP: `get_unlock` (cached results), `check_unlock` (runs checks, or previews them with `dry_run`; the description says it asks third-party services through the chosen lines, and to check only what the person asked about) and `cancel_unlock`.
 - `GET /v1/nodes` does not change; the Lines page reads `GET /v1/unlock`.
 - Phone apps: the daemon embedded in the iOS and Android apps reports `status.features.unlock=false`, and the `/v1/unlock` endpoints answer `unsupported` there; desktops report `true`.

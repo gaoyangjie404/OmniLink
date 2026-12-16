@@ -1,8 +1,8 @@
 # Windows enhanced mode: release gates
 
 Status (2026-12-07): **paused**. The owner selected the "elevated app" variant
-for Windows enhanced mode: one UAC prompt, Linker restarts elevated, and the
-core creates the TUN interface in-process; there is no Linker Helper service.
+for Windows enhanced mode: one UAC prompt, OmniLink restarts elevated, and the
+core creates the TUN interface in-process; there is no OmniLink Helper service.
 See [enhanced mode](enhanced-mode.md#windows-the-app-runs-elevated) for the
 model that ships. This file is kept as the paused SYSTEM-service design and
 its release gates, not as the current implementation plan. The merged M1
@@ -32,7 +32,7 @@ ownership. Changing ownership requires an explicit elevated reinstall after
 stopping the old installation. Preview has separate service, pipe, files,
 AppUserModelID and ports; neither flavor can control the other.
 
-Change the pipe to `\\.\pipe\ProtectedPrefix\Administrators\LinkerHelper[.Preview]`
+Change the pipe to `\\.\pipe\ProtectedPrefix\Administrators\OmniLinkHelper[.Preview]`
 and refuse unsupported protected-namespace behavior, without a fallback to an
 unprotected name. Keep local-only and first-instance protection. SYSTEM/admins
 may create the server; the ordinary owner ACE permits only read/write **data**,
@@ -188,7 +188,7 @@ A **Helper or core update** uses **one UAC prompt and a bounded interruption**:
   healthy version/configuration and verify recovery. Set explicit stop, start,
   health-check and rollback deadlines; acceptance must measure the interruption
   and prove its bound before the feature is enabled. No indefinite restart loop.
-- Leave no orphaned Linker-owned routes, WFP filters or DNS changes from the
+- Leave no orphaned OmniLink-owned routes, WFP filters or DNS changes from the
   stopped generation. Preserve foreign changes. A retained recovery journal or
   incomplete cleanup is a reported recovery failure, not a successful upgrade.
 
@@ -248,7 +248,7 @@ system proxy still points at a dead Helper listener. Browsers may remain offline
 even though direct traffic is restored. V1 documents this limit rather than
 adding a service-side pass-through relay. On the next App start, before resuming
 any core, compare HKCU with this installation's saved proxy ownership record;
-restore the prior value only if it still matches Linker's dead endpoint, then
+restore the prior value only if it still matches OmniLink's dead endpoint, then
 start/verify ordinary mode. Preserve external changes and report unresolved
 recovery. Recovery UI must distinguish TUN/direct recovery from proxy recovery;
 never say the whole machine is online after verifying only TUN removal. Test this
@@ -262,7 +262,7 @@ compare-and-restore before implementing it. Track adapters by GUID/LUID, not a
 friendly name or reusable interface index. Restore only values/rules still
 matching this installation's recorded changes; preserve external changes and
 retain failed recovery records. Never globally reset networking, flush foreign
-routes/WFP filters, or disable another proxy/VPN to recover Linker.
+routes/WFP filters, or disable another proxy/VPN to recover OmniLink.
 
 ## Tailscale and other VPNs
 
@@ -349,9 +349,9 @@ the request-context wiring are prerequisites to removing `windowsConfigPolicy`.
    `dns_windows.go`/network ownership recovery, `core/dual` fallback and App setup
    flow. Verify the selected v1 upgrade contract above before enabling the feature.
 3. **Preview acceptance:** approve a dedicated machine window and each required
-   UAC action. Use only Linker Preview, a fresh LINKER_HOME, test API/proxy ports
+   UAC action. Use only OmniLink Preview, a fresh LINKER_HOME, test API/proxy ports
    and its separate AppUserModelID. Snapshot/hash proxy/DNS/routes privately;
-   never print credentials. No official Linker or port 10808 changes.
+   never print credentials. No official OmniLink or port 10808 changes.
 
 Acceptance covers fresh install, denied UAC, same-version reinstall, upgrade and
 rollback failures, reboot between transaction phases, uninstall, slow preparation,

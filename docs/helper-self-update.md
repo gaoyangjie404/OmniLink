@@ -1,15 +1,15 @@
-# Updating the Linker Helper without a password (proposal)
+# Updating the OmniLink Helper without a password (proposal)
 
 Status: proposal, not implemented. Today an outdated Helper is updated by
 `POST /v1/helper/install` (the app's Update button, the tray item, or
-`linker helper update`), and macOS asks for the administrator password.
+`omnilink helper update`), and macOS asks for the administrator password.
 
 ## Why it matters
 
 In enhanced mode the Helper runs the core. An app update does not touch the
 Helper, so the core keeps the old version's behaviour until the Helper is
-updated. While it is outdated, Linker's own group types even compile to
-url-test (`NoLinkerGroups`). `helper_stale` in `/v1/status` and the banner
+updated. While it is outdated, OmniLink's own group types even compile to
+url-test (`NoOmniLinkGroups`). `helper_stale` in `/v1/status` and the banner
 on Home now say so. Updating without asking would close the gap entirely.
 
 ## What is not safe
@@ -54,7 +54,7 @@ larger move, which also changes how the Helper is installed and removed.
 
 ## Suggested order
 
-1. Ship the prompt (done: banner, tray item, `helper_stale`, `linker helper update`).
+1. Ship the prompt (done: banner, tray item, `helper_stale`, `omnilink helper update`).
 2. Implement steps 1–5 behind the Developer ID signature, with tests that a
    tampered, unsigned, ad-hoc or older binary is refused.
 3. Consider `SMAppService` when the minimum macOS version allows.

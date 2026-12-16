@@ -8,9 +8,9 @@ The page shows local addresses; use **Copy redacted report** before sharing it.
 ## Agent interfaces
 
 ```sh
-linker net audit
-linker net audit --target 100.100.100.100 --target 1.1.1.1
-linker net audit --redact=false
+omnilink net audit
+omnilink net audit --target 100.100.100.100 --target 1.1.1.1
+omnilink net audit --redact=false
 ```
 
 The default JSON output removes IP addresses, local domains, network service names,
@@ -45,14 +45,14 @@ policy, firewalls, app proxies, and app DNS may produce a different path.
 and apply it without turning on enhanced mode:
 
 ```sh
-linker settings set --tailscale-bypass true --dry-run
-linker settings set --tailscale-bypass true
+omnilink settings set --tailscale-bypass true --dry-run
+omnilink settings set --tailscale-bypass true
 ```
 
 API: `tun_preserve_tailscale` in the existing GET/PUT `/v1/settings` contract.
 Profile YAML: `tun_preserve_tailscale: true`.
 
-When both this option and enhanced mode are enabled, Linker excludes
+When both this option and enhanced mode are enabled, OmniLink excludes
 `100.64.0.0/10` and `fd7a:115c:a1e0::/48` from its automatic TUN routes. It also
 routes TUN connections from `tailscaled`, `Tailscale`,
 `io.tailscale.ipn.macsys.network-extension`, and `IPNExtension` directly before
@@ -64,7 +64,7 @@ machines where a process or address merely resembles Tailscale.
 This does not change Tailscale settings or guarantee that its connections remain
 peer-to-peer. Ordinary tailnet, MagicDNS and subnet routes need integration tests
 on the actual OS and client versions. Two simultaneous full-internet VPNs,
-including a Tailscale exit node plus Linker enhanced mode, are not supported by
+including a Tailscale exit node plus OmniLink enhanced mode, are not supported by
 this first version. The audit does not have privileged access to Tailscale's
 private configuration and cannot conclusively detect its exit-node selection;
 check that setting explicitly. It reports routing clues and running processes.
@@ -87,7 +87,7 @@ selecting the protected Quad100 server bypass the core's answer cache, including
 when a primary resolver is selected directly. Other DNS servers retain caching.
 Application and OS caches are outside this transport's control.
 
-This transport belongs to Linker's embedded core. Update the Helper along with
+This transport belongs to OmniLink's embedded core. Update the Helper along with
 the application; an older Helper cannot run it and must not be substituted with
 an ordinary unbound DNS transport. The initial implementation supports macOS;
 Windows and Linux keep their existing Quad100 transport and routing, and mobile
@@ -146,7 +146,7 @@ otherwise the requested operation proceeds. A failed preflight is advisory and
 shown as such, not certified safe. Turning it off skips this preflight.
 
 Recovery only considers services present in the original record. It reads the
-current value first. If that value still equals what Linker installed, it restores
+current value first. If that value still equals what OmniLink installed, it restores
 the original static DNS or automatic/DHCP policy and reads back to verify. An
 already restored value is accepted. A different value is preserved as an external
 change and is not reclaimed by retries. Read/write/verification failures are
@@ -162,10 +162,10 @@ reported instead of being treated as DHCP defaults. Old map-format backups migra
 using the previous Helper's installed value of `127.0.0.1`; other values are
 preserved rather than guessed.
 
-After stopping, remaining newly observed interfaces matching Linker's configured
-addresses are reported as **candidates to inspect**. Linker does not delete unknown
+After stopping, remaining newly observed interfaces matching OmniLink's configured
+addresses are reported as **candidates to inspect**. OmniLink does not delete unknown
 interfaces or restore an entire old routing table. Normal route cleanup belongs
-to the core that created the interface. Changing Wi-Fi or another VPN while Linker
+to the core that created the interface. Changing Wi-Fi or another VPN while OmniLink
 runs must not cause an old default gateway to be blindly restored.
 
 App and Helper must both be updated for new change records and DNS recovery.
@@ -180,7 +180,7 @@ can be checked without changing the network.
 
 Before claiming Tailscale coexistence, run a separate two-device matrix: ordinary
 tailnet, MagicDNS, accepted subnet routes and exit-node refusal/explicit warning;
-both startup orders; Linker off/system-proxy/enhanced modes; IPv4/IPv6; sleep/wake;
+both startup orders; OmniLink off/system-proxy/enhanced modes; IPv4/IPv6; sleep/wake;
 Wi-Fi changes; Helper crash; recovery failures; and preservation of external DNS
 changes. Check tailnet IP/name access and direct-vs-relayed peer connectivity, not
 just a successful route-table lookup. Such a matrix is not implied by passing
