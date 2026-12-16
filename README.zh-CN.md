@@ -189,3 +189,7 @@ make preview-app  # macOS 上独立的 OmniLink Preview
 ## 许可证
 
 [GPL-3.0-or-later](LICENSE)。OmniLink 内嵌 sing-box，遵循 GPL-3.0-or-later。OmniLink 是独立项目，与 sing-box 或 Surge 不存在隶属或背书关系。
+
+## 致谢
+
+OmniLink 基于 chenhg5 的 [Linker](https://github.com/chenhg5/linker) 二开，新增了 mihomo 内核支持。感谢原作者打下的 agent 友好基础。

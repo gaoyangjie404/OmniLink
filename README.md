@@ -214,3 +214,7 @@ importing, or roll back through the ten retained local recovery points.
 Exports omit credentials by default; a full export can be encrypted with a
 passphrase. See [Backup and restore](docs/backups.md)
 for privacy, CLI usage and activation-state behavior.
+
+## Acknowledgements
+
+OmniLink is a fork of [Linker](https://github.com/chenhg5/linker) by chenhg5, with mihomo core support added. Thanks to the original author for the excellent agent-friendly foundation.
