@@ -82,7 +82,7 @@ func (l *requestLog) layer(id string) string {
 // pollClosed fetches connections the core closed since the last call and
 // returns the ones not seen before.
 func (s *Service) pollClosed() []core.Connection {
-	h, ok := s.core.(core.History)
+	h, ok := s.activeCore().(core.History)
 	if !ok {
 		return nil
 	}
@@ -307,7 +307,7 @@ func (s *Service) Requests(v url.Values) (api.RequestList, error) {
 		return api.RequestList{}, err
 	}
 	var all []api.Request
-	if st, ok := s.core.(core.Stats); ok && s.core.Running() {
+	if st, ok := s.activeCore().(core.Stats); ok && s.activeCore().Running() {
 		if conns, err := st.Connections(); err == nil {
 			for _, c := range conns {
 				r := toRequest(c, true)

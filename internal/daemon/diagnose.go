@@ -43,7 +43,7 @@ func (s *Service) diagnose(ctx context.Context) (api.Diagnosis, error) {
 		d.Verdict = "offline"
 		return d, nil
 	}
-	if !s.core.Running() {
+	if !s.activeCore().Running() {
 		d.Verdict = "off"
 		if d.Local.Bad {
 			d.Verdict = "local"
@@ -127,7 +127,7 @@ func (s *Service) probeLine(ctx context.Context, node, url string) api.Probe {
 	var ms []int
 	for i := 0; i < 6 && ctx.Err() == nil; i++ {
 		p.Samples++
-		res, err := s.core.Test(ctx, []string{node}, url, 4*time.Second)
+		res, err := s.activeCore().Test(ctx, []string{node}, url, 4*time.Second)
 		if err != nil || len(res) == 0 || res[0].Error != "" || res[0].MS == 0 {
 			p.Lost++
 			continue

@@ -131,11 +131,11 @@ func (s *Service) Regions() map[string]api.Region { return s.regions.get() }
 // LocateNodes measures where each named node's traffic exits (every node
 // when names is empty), skipping recent results unless force.
 func (s *Service) LocateNodes(ctx context.Context, names []string, force bool) (map[string]api.Region, error) {
-	f, ok := s.core.(core.Fetcher)
+	f, ok := s.activeCore().(core.Fetcher)
 	if !ok {
 		return nil, errorf(api.CodeUnsupported, "", "this core cannot fetch through a node")
 	}
-	if !s.core.Running() {
+	if !s.activeCore().Running() {
 		return nil, actFirst(errorf(api.CodeUnavailable, "turn Linker on first", "Linker is off"))
 	}
 	if len(names) == 0 {
@@ -211,7 +211,7 @@ func (s *Service) reloadIfCountriesMoved(before, after map[string]api.Region) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if !s.core.Running() || !slices.ContainsFunc(s.prof.Groups, func(g profile.Group) bool { return g.Country != "" }) {
+	if !s.activeCore().Running() || !slices.ContainsFunc(s.prof.Groups, func(g profile.Group) bool { return g.Country != "" }) {
 		return
 	}
 	if _, err := s.apply(s.prof, false, sum(api.SumNodesLocated, "node locations changed")); err != nil {

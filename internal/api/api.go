@@ -231,6 +231,34 @@ type StartRequest struct {
 	DryRun bool `json:"dry_run,omitempty"`
 }
 
+// CoreInfo is one selectable proxy core (GET /v1/core).
+type CoreInfo struct {
+	Name string `json:"name"`
+	// Version is the core's version when known ("" when the mihomo
+	// binary has not been found yet).
+	Version string `json:"version,omitempty"`
+	// Selected: the profile selects this core. Running: it is the core
+	// running now.
+	Selected bool `json:"selected"`
+	Running  bool `json:"running"`
+	// Available is false when the core cannot run here (the mihomo
+	// binary is missing); Detail says why and what to do.
+	Available bool   `json:"available"`
+	Detail    string `json:"detail,omitempty"`
+}
+
+// CoreList is GET /v1/core: the selectable cores and the current one.
+type CoreList struct {
+	Current string     `json:"current"`
+	Cores   []CoreInfo `json:"cores"`
+}
+
+// CoreSwitchRequest is POST /v1/core/switch.
+type CoreSwitchRequest struct {
+	Core   string `json:"core"`
+	DryRun bool   `json:"dry_run,omitempty"`
+}
+
 // StopRequest is POST /v1/core/stop (an empty body stops).
 type StopRequest struct {
 	DryRun bool `json:"dry_run,omitempty"`
@@ -927,10 +955,13 @@ type CloseRequest struct {
 // Settings is GET/PUT /v1/settings: the everyday options, so a person
 // never has to edit the profile YAML for them.
 type Settings struct {
-	TUNPreserveTailscale *bool  `json:"tun_preserve_tailscale,omitempty"`
-	Listen               string `json:"listen"`
-	AllowLAN             bool   `json:"allow_lan"`
-	BrowserListen        string `json:"browser_listen"`
+	// Core is the selected proxy core: "sing-box" or "mihomo". GET
+	// always gives it; a PUT that leaves it out keeps it.
+	Core                 *string `json:"core,omitempty"`
+	TUNPreserveTailscale *bool   `json:"tun_preserve_tailscale,omitempty"`
+	Listen               string  `json:"listen"`
+	AllowLAN             bool    `json:"allow_lan"`
+	BrowserListen        string  `json:"browser_listen"`
 	// SOCKSListen and HTTPListen are the extra SOCKS-only and HTTP-only
 	// ports ("" = off). GET always gives them; a PUT that leaves one out
 	// (an older client) keeps it.
@@ -999,6 +1030,7 @@ type Settings struct {
 // /v1/settings replaces them all and stays for older clients). DNSHosts
 // and DNSPolicy replace those lists as a whole; an empty one clears it.
 type SettingsPatch struct {
+	Core                 *string                       `json:"core,omitempty"` // sing-box or mihomo
 	TUNPreserveTailscale *bool                         `json:"tun_preserve_tailscale,omitempty"`
 	Listen               *string                       `json:"listen,omitempty"`
 	AllowLAN             *bool                         `json:"allow_lan,omitempty"`

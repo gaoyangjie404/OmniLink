@@ -27,7 +27,7 @@ func (s *Service) WatchFallback(ctx context.Context) {
 
 func (s *Service) checkFallback() {
 	// No s.mu: asking the core can be a call to Linker Helper (see Status).
-	groups, _ := s.liveGroups(s.core.Running())
+	groups, _ := s.liveGroups(s.activeCore().Running())
 	s.noteFallback(groups)
 }
 

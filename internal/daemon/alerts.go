@@ -38,7 +38,7 @@ func (s *Service) WatchAlerts(ctx context.Context) {
 func (s *Service) checkAlerts() {
 	// Ask the core and Linker Helper before taking s.mu for long: each can
 	// be a call to the helper (see Status).
-	running := s.core.Running()
+	running := s.activeCore().Running()
 	s.mu.Lock()
 	tun := s.prof.TUN
 	s.mu.Unlock()
@@ -99,7 +99,7 @@ func failover(group, prev, cur string, failed func(string) bool) bool {
 // url-test result when it keeps one, else Linker's latest measurement.
 // Callers hold s.mu.
 func (s *Service) lineFailed(name string) bool {
-	if h, ok := s.core.(core.URLTestHistory); ok {
+	if h, ok := s.activeCore().(core.URLTestHistory); ok {
 		if alive, known := h.URLTestAlive(name); known {
 			return !alive
 		}

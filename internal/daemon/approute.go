@@ -86,8 +86,8 @@ func (s *Service) RouteApp(req api.AppRoute) (api.Change, error) {
 				if req.DryRun {
 					return ch, nil
 				}
-				if s.core.Running() {
-					if err := s.core.Select(appGroup, policy); err != nil {
+				if s.activeCore().Running() {
+					if err := s.activeCore().Select(appGroup, policy); err != nil {
 						return api.Change{}, errorf(api.CodeInternal, "", "%v", err)
 					}
 				}
@@ -150,7 +150,7 @@ func (s *Service) RouteApp(req api.AppRoute) (api.Change, error) {
 		// reload, which would override the new choice (an app just moved
 		// to a group that blocks would keep its old line): set it again.
 		if policy != "" && ch.Reloaded {
-			if err := s.core.Select(appGroup, policy); err != nil {
+			if err := s.activeCore().Select(appGroup, policy); err != nil {
 				s.event("route", "%s: could not select %s after reload: %v", name, policy, err)
 			}
 		}

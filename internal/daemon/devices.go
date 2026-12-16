@@ -53,7 +53,7 @@ func sourceDeviceIP(c core.Connection, locals map[netip.Addr]bool, gateway bool)
 // alter DNS/routes, or expose the controller/browser proxy to the LAN.
 func (s *Service) LAN() (api.LAN, error) {
 	s.mu.Lock()
-	out := api.LAN{AllowLAN: s.prof.AllowLAN, Listen: s.prof.Listen, Running: s.core.Running(), Addresses: []api.LANAddress{}, Gateway: s.gatewayStatus(s.prof), DesktopGateway: s.lanGatewayStatus()}
+	out := api.LAN{AllowLAN: s.prof.AllowLAN, Listen: s.prof.Listen, Running: s.activeCore().Running(), Addresses: []api.LANAddress{}, Gateway: s.gatewayStatus(s.prof), DesktopGateway: s.lanGatewayStatus()}
 	s.mu.Unlock()
 	_, port, _ := net.SplitHostPort(out.Listen)
 	out.Port, _ = strconv.Atoi(port)
@@ -136,8 +136,8 @@ func (s *Service) Devices() (api.DeviceList, error) {
 	s.usage.mu.Unlock()
 	// Merge open and closed snapshots by ID, preferring the final close record.
 	requests := map[string]api.Request{}
-	if s.core.Running() {
-		if st, ok := s.core.(core.Stats); ok {
+	if s.activeCore().Running() {
+		if st, ok := s.activeCore().(core.Stats); ok {
 			cs, err := st.Connections()
 			if err != nil {
 				return api.DeviceList{}, errorf(api.CodeUnavailable, "try again", "cannot read device connections")

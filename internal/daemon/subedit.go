@@ -327,8 +327,8 @@ func (s *Service) SetSubscription(req api.SubscriptionSet) (api.Change, error) {
 				continue
 			}
 			s.st.Selected[g], moved = n, true
-			if s.core.Running() {
-				_ = s.core.Select(g, n)
+			if s.activeCore().Running() {
+				_ = s.activeCore().Select(g, n)
 			}
 			if s.wantSel != nil {
 				s.wantSel[g] = n

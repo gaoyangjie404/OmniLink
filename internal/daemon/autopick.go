@@ -64,8 +64,8 @@ func (s *Service) autoPick(before *profile.Profile, why string) *api.Selection {
 		s.wantSel[g.Name] = pick
 	}
 	s.saveState()
-	if s.core.Running() {
-		_ = s.core.Select(g.Name, pick)
+	if s.activeCore().Running() {
+		_ = s.activeCore().Select(g.Name, pick)
 	}
 	s.event("select", "%s → %s (picked automatically: %s; it was on DIRECT with no lines)", g.Name, pick, why)
 	return &api.Selection{Group: g.Name, Member: pick}

@@ -1,0 +1,152 @@
+package daemon
+
+import (
+	"github.com/chenhg5/linker/internal/api"
+	"github.com/chenhg5/linker/internal/core"
+	"github.com/chenhg5/linker/internal/profile"
+)
+
+// OmniLink: the profile selects a proxy core (profile.Core): the
+// embedded sing-box core, or mihomo driven as a subprocess. Config.Core
+// is the sing-box core (wrapped for the Helper); Config.Cores supplies
+// factories for the others. The daemon keeps one instance per name and
+// s.activeCore() points at the active one; s.coreName is its profile name.
+
+// activeCore is the core running (or next to run) now. Safe without
+// s.mu; a switch replaces it under coreMu.
+func (s *Service) activeCore() core.Core {
+	s.coreMu.RLock()
+	defer s.coreMu.RUnlock()
+	return s.core
+}
+
+// setActiveCore replaces the active core. Callers hold s.mu (or the
+// Service is not shared yet).
+func (s *Service) setActiveCore(c core.Core, name string) {
+	s.coreMu.Lock()
+	s.core, s.coreName = c, name
+	s.coreMu.Unlock()
+}
+
+// coreFor returns the instance for name, creating it on first use.
+// Callers hold s.mu (New calls it before the Service is shared).
+func (s *Service) coreFor(name string) (core.Core, error) {
+	if c, ok := s.cores[name]; ok {
+		return c, nil
+	}
+	factory, ok := s.coreFactories[name]
+	if !ok || factory == nil {
+		return nil, errorf(api.CodeUnsupported, "this build has no "+name+" core; switch back with `linker core switch --core sing-box`",
+			"core %q is not available in this build", name)
+	}
+	c := factory()
+	if c == nil {
+		return nil, errorf(api.CodeUnsupported, "", "core %q is not available in this build", name)
+	}
+	if ls, ok := c.(core.LogSource); ok {
+		ls.SetLogSink(s.coreLogSink)
+	}
+	s.cores[name] = c
+	return c, nil
+}
+
+// activateCore makes name's core the active one, stopping the previous
+// core first when it runs. It does not start the new core. Callers hold
+// s.mu.
+func (s *Service) activateCore(name string) error {
+	if name == s.coreName {
+		return nil
+	}
+	next, err := s.coreFor(name)
+	if err != nil {
+		return err
+	}
+	if s.activeCore().Running() {
+		s.captureSelection()
+		if err := s.activeCore().Stop(); err != nil {
+			return errorf(api.CodeInternal, "", "stopping the %s core to switch to %s: %v", s.coreName, name, err)
+		}
+	}
+	s.setActiveCore(next, name)
+	s.event("core", "proxy core switched to %s", name)
+	return nil
+}
+
+// Cores is GET /v1/core: the selectable cores and which is current.
+func (s *Service) Cores() api.CoreList {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := api.CoreList{Current: s.prof.CoreName()}
+	for _, name := range profile.CoreNames {
+		info := api.CoreInfo{Name: name, Selected: name == out.Current,
+			Running: name == s.coreName && s.activeCore().Running(), Available: true}
+		c, err := s.coreFor(name)
+		switch {
+		case err != nil:
+			info.Available, info.Detail = false, err.Error()
+		default:
+			info.Version = c.Version()
+			if name == profile.CoreMihomo && info.Version == "" {
+				// Version() is "" when the binary cannot be found or run;
+				// Check says exactly where to put it.
+				if err := c.Check([]byte("mixed-port: 7890\n")); err != nil {
+					info.Available, info.Detail = false, err.Error()
+				}
+			}
+		}
+		out.Cores = append(out.Cores, info)
+	}
+	return out
+}
+
+// SwitchCore is POST /v1/core/switch: it selects a core in the profile
+// and, when the core is running, restarts on the new one. If the new
+// core fails to start, the previous core is started again and the
+// profile keeps selecting it (rollback).
+func (s *Service) SwitchCore(req api.CoreSwitchRequest) (api.Change, error) {
+	switch req.Core {
+	case profile.CoreSingBox, profile.CoreMihomo:
+	default:
+		return api.Change{}, errorf(api.CodeBadRequest, "pass --core sing-box or --core mihomo", "unknown core %q", req.Core)
+	}
+	s.mu.Lock()
+	p := s.prof.Clone()
+	s.mu.Unlock()
+	p.Core = req.Core
+	if req.Core == profile.CoreSingBox {
+		p.Core = "" // the default, written as absent
+	}
+	return s.apply(p, req.DryRun, sum(api.SumCoreSwitched, "proxy core: %s", "core", req.Core))
+}
+
+// rollbackCoreSwitch undoes a failed core switch: the previous profile
+// is saved again and its core restarted, so a broken new core never
+// leaves the person without a proxy. Callers hold s.mu.
+func (s *Service) rollbackCoreSwitch(prevProf *profile.Profile, prevCoreName string, cause error) error {
+	s.event("core", "switching to the %s core failed (%v); rolling back to %s", s.prof.CoreName(), cause, prevCoreName)
+	if err := prevProf.Save(s.profilePath()); err != nil {
+		return errorf(api.CodeInternal, "", "core switch failed (%v) and restoring the previous profile failed too: %v", cause, err)
+	}
+	s.prof, s.rev = prevProf, revision(prevProf)
+	s.updateLogSecrets()
+	s.gatewayOn.Store(prevProf.GatewayOn())
+	if err := s.activateCore(prevCoreName); err != nil {
+		return errorf(api.CodeUnavailable, "run `linker core start` to retry", "core switch failed (%v); rolling back: %v", cause, err)
+	}
+	_, _, cfg, err := s.build(prevProf)
+	if err == nil {
+		err = s.pickCore(prevProf)
+	}
+	if err == nil {
+		err = s.startCore(cfg)
+	}
+	if err != nil {
+		s.lastErr = err.Error()
+		return errorf(api.CodeUnavailable, "run `linker core start` to retry", "core switch failed (%v); restarting the %s core failed too: %v", cause, prevCoreName, err)
+	}
+	s.reselect()
+	s.lastErr = cause.Error()
+	return actFirst(errorf(api.CodeUnavailable,
+		"the previous core is running again; fix the cause, then switch again with `linker core switch`",
+		"switching cores failed and was rolled back: %v", cause))
+}

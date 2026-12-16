@@ -146,7 +146,7 @@ func (s *Service) logLevel() string {
 func (s *Service) applyLogLevel() {
 	level := s.logLevel()
 	s.logState.rank.Store(int32(logRank(level)))
-	if lv, ok := s.core.(core.LogLeveler); ok {
+	if lv, ok := s.activeCore().(core.LogLeveler); ok {
 		lv.SetLogLevel(level)
 	}
 }

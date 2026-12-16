@@ -224,7 +224,7 @@ func (s *Service) sampleUsage(now time.Time) {
 	}
 	open := map[string]bool{}
 	sampled := false
-	if st, ok := s.core.(core.Stats); ok && s.core.Running() {
+	if st, ok := s.activeCore().(core.Stats); ok && s.activeCore().Running() {
 		if conns, err := st.Connections(); err == nil {
 			sampled = true
 			for _, c := range conns {
@@ -240,7 +240,7 @@ func (s *Service) sampleUsage(now time.Time) {
 	}
 	// A failed snapshot must not discard counters: the next successful
 	// sample would count all of an open connection again.
-	if !sampled && s.core.Running() {
+	if !sampled && s.activeCore().Running() {
 		return
 	}
 	// Connections gone without a close report (the core stopped) are

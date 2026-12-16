@@ -31,7 +31,7 @@ func isFakeIP(s string) bool {
 func (s *Service) DNSQuery(ctx context.Context, req api.DNSQuery) (*api.DNSQueryResult, error) {
 	s.mu.Lock()
 	r, err := s.resolve(s.prof)
-	c := s.core
+	c := s.activeCore()
 	s.mu.Unlock()
 	if err != nil {
 		return nil, errorf(api.CodeInvalid, "", "%v", err)

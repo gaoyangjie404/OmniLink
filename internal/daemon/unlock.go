@@ -151,11 +151,11 @@ func (s *Service) CheckUnlock(ctx context.Context, req api.UnlockCheckRequest) (
 	if err := s.unlockSupported(); err != nil {
 		return out, err
 	}
-	p, ok := s.core.(core.Prober)
+	p, ok := s.activeCore().(core.Prober)
 	if !ok {
 		return out, errorf(api.CodeUnsupported, "", "this core cannot check services")
 	}
-	if !s.core.Running() {
+	if !s.activeCore().Running() {
 		return out, actFirst(errorf(api.CodeUnavailable, "turn Linker on first", "Linker is off"))
 	}
 	l, _, _ := s.unlockList()

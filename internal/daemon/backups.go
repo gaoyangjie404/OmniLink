@@ -57,8 +57,8 @@ func (s *Service) personalSelectionsLocked() map[string]string {
 	if selected == nil {
 		selected = map[string]string{}
 	}
-	if s.core.Running() {
-		if groups, err := s.core.Groups(); err == nil {
+	if s.activeCore().Running() {
+		if groups, err := s.activeCore().Groups(); err == nil {
 			for _, g := range groups {
 				if _, overlaid := s.netOv.sel[g.Name]; !overlaid && g.Type == profile.GroupSelect && g.Selected != "" {
 					selected[g.Name] = g.Selected

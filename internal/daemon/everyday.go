@@ -32,7 +32,7 @@ var DefaultSites = []api.Site{
 // CheckSites opens each site through Linker's local proxy and reports
 // whether it answered and how long the first response took.
 func (s *Service) CheckSites(ctx context.Context, sites []api.Site) ([]api.SiteResult, error) {
-	if !s.core.Running() {
+	if !s.activeCore().Running() {
 		return nil, actFirst(errorf(api.CodeUnavailable, "turn Linker on first", "Linker is off"))
 	}
 	if len(sites) == 0 {
@@ -197,7 +197,7 @@ func (s *Service) TrackApps(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case now := <-tick.C:
-			if st, ok := s.core.(core.Stats); ok && s.core.Running() {
+			if st, ok := s.activeCore().(core.Stats); ok && s.activeCore().Running() {
 				if conns, err := st.Connections(); err == nil {
 					s.apps.observe(conns, now)
 				}
@@ -209,7 +209,7 @@ func (s *Service) TrackApps(ctx context.Context) {
 // Apps lists apps seen recently, newest first, with any per-app rule.
 func (s *Service) Apps() api.AppList {
 	var live []core.Connection
-	if st, ok := s.core.(core.Stats); ok && s.core.Running() {
+	if st, ok := s.activeCore().(core.Stats); ok && s.activeCore().Running() {
 		if conns, err := st.Connections(); err == nil {
 			s.apps.observe(conns, time.Now())
 			live = conns
@@ -334,8 +334,8 @@ func (s *Service) Apps() api.AppList {
 // connections, and an app with one long-lived connection (a chat app, a
 // WebSocket) would otherwise stay on the old line indefinitely.
 func (s *Service) closeConns(match func(core.Connection) bool) int {
-	st, ok := s.core.(core.Stats)
-	if !ok || !s.core.Running() {
+	st, ok := s.activeCore().(core.Stats)
+	if !ok || !s.activeCore().Running() {
 		return 0
 	}
 	conns, err := st.Connections()

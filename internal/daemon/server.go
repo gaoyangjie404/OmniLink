@@ -101,6 +101,14 @@ func routes(s *Service) http.Handler {
 		}
 		return s.Start(req)
 	})
+	h("GET /v1/core", func(r *http.Request) (any, error) { return s.Cores(), nil })
+	h("POST /v1/core/switch", func(r *http.Request) (any, error) {
+		var req api.CoreSwitchRequest
+		if err := decode(r, &req); err != nil {
+			return nil, err
+		}
+		return s.SwitchCore(req)
+	})
 	h("POST /v1/core/stop", func(r *http.Request) (any, error) {
 		var req api.StopRequest
 		if err := decode(r, &req); err != nil {

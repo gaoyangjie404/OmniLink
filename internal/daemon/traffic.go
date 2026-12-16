@@ -65,8 +65,8 @@ func (s *Service) SampleTraffic(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case now := <-tick.C:
-			st, ok := s.core.(core.Stats)
-			if !ok || !s.core.Running() {
+			st, ok := s.activeCore().(core.Stats)
+			if !ok || !s.activeCore().Running() {
 				s.traffic.reset()
 				continue
 			}
@@ -83,10 +83,10 @@ func (s *Service) SampleTraffic(ctx context.Context) {
 func (s *Service) Traffic() api.Traffic {
 	t := &s.traffic
 	t.mu.Lock()
-	out := api.Traffic{Running: s.core.Running(), UpBPS: t.upBPS, DownBPS: t.downBPS,
+	out := api.Traffic{Running: s.activeCore().Running(), UpBPS: t.upBPS, DownBPS: t.downBPS,
 		UpTotal: t.upTotal, DownTotal: t.downTotal, History: append([]api.TrafficPoint{}, t.history...)}
 	t.mu.Unlock()
-	if st, ok := s.core.(core.Stats); ok && out.Running {
+	if st, ok := s.activeCore().(core.Stats); ok && out.Running {
 		if up, down, err := st.Totals(); err == nil {
 			out.UpTotal, out.DownTotal = up, down
 		}
@@ -109,11 +109,11 @@ func connectionCount(st core.Stats) (int, error) {
 
 // Connections lists open connections, newest first.
 func (s *Service) Connections() (api.ConnectionList, error) {
-	st, ok := s.core.(core.Stats)
+	st, ok := s.activeCore().(core.Stats)
 	if !ok {
 		return api.ConnectionList{}, errorf(api.CodeUnsupported, "", "this core does not report connections")
 	}
-	if !s.core.Running() {
+	if !s.activeCore().Running() {
 		return api.ConnectionList{}, actFirst(errorf(api.CodeUnavailable, "run `linker core start` first", "core is not running"))
 	}
 	conns, err := st.Connections()
@@ -126,8 +126,8 @@ func (s *Service) Connections() (api.ConnectionList, error) {
 
 // CloseConnections closes one connection, or all.
 func (s *Service) CloseConnections(req api.CloseRequest) (api.Change, error) {
-	st, ok := s.core.(core.Stats)
-	if !ok || !s.core.Running() {
+	st, ok := s.activeCore().(core.Stats)
+	if !ok || !s.activeCore().Running() {
 		return api.Change{}, reason(actFirst(errorf(api.CodeUnavailable, "run `linker core start` first", "core is not running")), api.ReasonCoreNotRunning)
 	}
 	if req.ID == "" && !req.All {

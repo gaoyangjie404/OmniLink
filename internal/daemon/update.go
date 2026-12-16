@@ -255,7 +255,7 @@ func updateReason(err error) string {
 // stops sending is given up on (update.StallTimeout) for the next way.
 func (s *Service) updateClients() []*http.Client {
 	var out []*http.Client
-	if s.core.Running() {
+	if s.activeCore().Running() {
 		if host, port, err := s.listenHostPort(); err == nil {
 			pu := &url.URL{Scheme: "http", Host: net.JoinHostPort(host, strconv.Itoa(port))}
 			out = append(out, &http.Client{Timeout: 15 * time.Minute, Transport: &http.Transport{Proxy: http.ProxyURL(pu), ResponseHeaderTimeout: 20 * time.Second}})

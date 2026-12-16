@@ -203,7 +203,7 @@ func (s *Service) updateRuleSets(ctx context.Context, names []string, dry, expli
 		var first []string
 		for _, t := range todo {
 			out.Results = append(out.Results, api.RuleSetUpdateItem{Name: t.name})
-			if s.compiledFiles != nil && s.core.Running() && s.loaded(t) != "local" {
+			if s.compiledFiles != nil && s.activeCore().Running() && s.loaded(t) != "local" {
 				first = append(first, t.name)
 			}
 		}
@@ -245,7 +245,7 @@ func (s *Service) updateRuleSets(ctx context.Context, names []string, dry, expli
 	defer s.mu.Unlock()
 	cur := s.ruleSetFiles(s.prof)
 	// A core that is not running loads the copies when it starts.
-	if s.compiledFiles == nil || !s.core.Running() || sameFiles(s.compiledFiles, cur) {
+	if s.compiledFiles == nil || !s.activeCore().Running() || sameFiles(s.compiledFiles, cur) {
 		return out, nil
 	}
 	var first []string

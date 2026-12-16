@@ -139,7 +139,7 @@ func (s *Service) startWithGateway(cfg []byte) error {
 func (s *Service) startForwarding(cfg []byte, want bool) error {
 	// Without the gateway a plain Start: the Helper puts forwarding back
 	// on any start without lan_forwarding.
-	if fs, ok := s.core.(core.ForwardingStarter); ok && want {
+	if fs, ok := s.activeCore().(core.ForwardingStarter); ok && want {
 		fw, err := fs.StartForwarding(cfg, want)
 		if err != nil {
 			return err
@@ -150,7 +150,7 @@ func (s *Service) startForwarding(cfg []byte, want bool) error {
 			}
 			return nil
 		}
-	} else if err := s.core.Start(cfg); err != nil {
+	} else if err := s.activeCore().Start(cfg); err != nil {
 		return err
 	}
 	s.localForwarding(want)
@@ -202,7 +202,7 @@ func (s *Service) lanGatewayStatus() *api.DesktopGateway {
 		return out
 	}
 	switch run := s.lanGW; {
-	case !s.core.Running() || !run.started:
+	case !s.activeCore().Running() || !run.started:
 		out.Reason = api.LANGatewayStopped
 	case run.forwarding == "":
 		out.Reason = api.LANGatewayHelperOld
@@ -236,7 +236,7 @@ func (s *Service) SetLANGateway(req api.DesktopGatewaySet) (api.Change, error) {
 	}
 	s.st.LANGateway = req.Enabled
 	s.saveState()
-	if s.core.Running() {
+	if s.activeCore().Running() {
 		if err := s.reloadLocked(sm.text, true); err != nil {
 			return ch, err
 		}
@@ -248,7 +248,7 @@ func (s *Service) SetLANGateway(req api.DesktopGatewaySet) (api.Change, error) {
 // lanGatewayChanged reports whether network n changes the gateway's
 // addresses (the build listens on them). Callers hold s.mu.
 func (s *Service) lanGatewayChanged() bool {
-	if !s.st.LANGateway || !s.core.Running() {
+	if !s.st.LANGateway || !s.activeCore().Running() {
 		return false
 	}
 	now := s.lanGatewayPlanFor(s.prof)

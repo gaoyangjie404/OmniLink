@@ -21,6 +21,7 @@ func (s *Service) Settings() api.Settings {
 	s.mu.Lock()
 	p := s.prof
 	out := api.Settings{
+		Core:                 ptrTo(p.CoreName()),
 		TUNPreserveTailscale: &p.TUNPreserveTailscale,
 		Listen:               p.Listen, AllowLAN: p.AllowLAN, BrowserListen: p.BrowserListen, TestURL: p.TestURL,
 		SOCKSListen: ptrTo(p.SOCKSListen), HTTPListen: ptrTo(p.HTTPListen),
@@ -196,6 +197,9 @@ func (s *Service) PatchSettings(p api.SettingsPatch) (api.Change, error) {
 		}
 		req.Accent = *p.Accent
 	}
+	if p.Core != nil {
+		req.Core = p.Core
+	}
 	if p.TUNPreserveTailscale != nil {
 		req.TUNPreserveTailscale = p.TUNPreserveTailscale
 	}
@@ -262,6 +266,9 @@ func (s *Service) setSettings(req api.Settings) (api.Change, error) {
 		if u, err := url.Parse(req.TestURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") {
 			return api.Change{}, errorf(api.CodeBadRequest, "", "test_url must be an http(s) URL")
 		}
+	}
+	if req.Core != nil && !slices.Contains(profile.CoreNames, *req.Core) {
+		return api.Change{}, errorf(api.CodeBadRequest, "core is sing-box or mihomo", "core %q", *req.Core)
 	}
 	if req.LogLevel != "" && !slices.Contains(LogLevels, req.LogLevel) {
 		return api.Change{}, errorf(api.CodeBadRequest, "log_level is "+strings.Join(LogLevels, ", "), "log level %q", req.LogLevel)
@@ -369,6 +376,12 @@ func (s *Service) setSettings(req api.Settings) (api.Change, error) {
 	}
 	s.mu.Lock()
 	p := s.prof.Clone()
+	if req.Core != nil {
+		p.Core = *req.Core
+		if p.Core == profile.CoreSingBox {
+			p.Core = "" // the default, written as absent
+		}
+	}
 	if req.Listen != "" {
 		p.Listen = req.Listen
 	}
@@ -477,7 +490,7 @@ func (s *Service) setSettings(req api.Settings) (api.Change, error) {
 		ch  api.Change
 		err error
 	)
-	if p.TUNPreserveTailscale == s.prof.TUNPreserveTailscale && p.Listen == s.prof.Listen && p.AllowLAN == s.prof.AllowLAN && p.BrowserListen == s.prof.BrowserListen &&
+	if p.CoreName() == s.prof.CoreName() && p.TUNPreserveTailscale == s.prof.TUNPreserveTailscale && p.Listen == s.prof.Listen && p.AllowLAN == s.prof.AllowLAN && p.BrowserListen == s.prof.BrowserListen &&
 		p.SOCKSListen == s.prof.SOCKSListen && p.HTTPListen == s.prof.HTTPListen &&
 		sameYAML(p.IPv6, s.prof.IPv6) && slices.Equal(p.FakeIPFilter, s.prof.FakeIPFilter) && p.TUNStack == s.prof.TUNStack && p.TUNMTU == s.prof.TUNMTU && sameYAML(p.TUNStrictRoute, s.prof.TUNStrictRoute) &&
 		p.TestURL == s.prof.TestURL && strings.Join(p.DNS.Remote, ",") == strings.Join(s.prof.DNS.Remote, ",") &&

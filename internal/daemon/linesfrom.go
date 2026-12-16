@@ -72,8 +72,8 @@ func (s *Service) SetLinesFrom(req api.LinesFromRequest) (api.Change, error) {
 		return ch, err
 	}
 	s.saveState()
-	if s.core.Running() {
-		_ = s.core.Select(main, moved)
+	if s.activeCore().Running() {
+		_ = s.activeCore().Select(main, moved)
 	}
 	return ch, nil
 }

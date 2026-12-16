@@ -28,7 +28,7 @@ func (s *Service) NetworkAudit(ctx context.Context, targets []string, redact boo
 		collect = netaudit.Collect
 	}
 	r := collect(ctx, targets)
-	if h, ok := s.core.(interface {
+	if h, ok := s.activeCore().(interface {
 		NetworkState() (json.RawMessage, error)
 	}); ok {
 		b, err := h.NetworkState()
@@ -75,7 +75,7 @@ func (s *Service) NetworkAudit(ctx context.Context, targets []string, redact boo
 // recordNetworkRecovery records a small, non-sensitive summary after a stop.
 // It never attempts a repair or claims concurrent route changes as Linker's.
 func (s *Service) recordNetworkRecovery() {
-	h, ok := s.core.(interface {
+	h, ok := s.activeCore().(interface {
 		NetworkState() (json.RawMessage, error)
 	})
 	if !ok {

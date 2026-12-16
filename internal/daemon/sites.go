@@ -505,7 +505,7 @@ func noDowngrade(c *http.Client) *http.Client {
 // viaLinker is a client through Linker's own proxy while the core runs
 // (nil otherwise): the second try of a download that failed directly.
 func (s *Service) viaLinker() *http.Client {
-	if !s.core.Running() {
+	if !s.activeCore().Running() {
 		return nil
 	}
 	host, port, err := s.listenHostPort()

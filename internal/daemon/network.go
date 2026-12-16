@@ -267,7 +267,7 @@ func (s *Service) onNetworkLocked(n netinfo.Snapshot) {
 	if newMode == "" {
 		newMode = s.prof.Mode
 	}
-	reload := s.core.Running() && (newMode != oldMode || subnet || gateway)
+	reload := s.activeCore().Running() && (newMode != oldMode || subnet || gateway)
 	if reload {
 		// Capture the person's picks while the old overlay still says
 		// which live picks are the policy's, not theirs.
@@ -281,7 +281,7 @@ func (s *Service) onNetworkLocked(n netinfo.Snapshot) {
 			s.event("network", "%s", describeOverlay(ov, old, s.prof))
 		}
 	}
-	if !s.core.Running() {
+	if !s.activeCore().Running() {
 		return
 	}
 	if reload {
@@ -316,7 +316,7 @@ func (s *Service) moveSelectionsLocked(old, ov netOverlay) {
 		}
 	}
 	for g, m := range want {
-		if err := s.core.Select(g, m); err != nil {
+		if err := s.activeCore().Select(g, m); err != nil {
 			continue
 		}
 		s.closeConns(func(c core.Connection) bool { return through(g)(c) && !slices.Contains(c.Chain, m) })

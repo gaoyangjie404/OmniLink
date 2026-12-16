@@ -73,9 +73,13 @@ type Config struct {
 	// NetworkAudit replaces host observations in isolated tests.
 	NetworkAudit func(context.Context, []string) netaudit.Report
 	Home         string
-	Core         core.Core
-	SystemProxy  SystemProxy // nil: the real OS settings
-	HTTPClient   *http.Client
+	// Core is the embedded sing-box core (wrapped for the Helper).
+	Core core.Core
+	// Cores supplies factories for the other selectable cores by
+	// profile name ("mihomo"); nil entries are unavailable. OmniLink.
+	Cores       map[string]func() core.Core
+	SystemProxy SystemProxy // nil: the real OS settings
+	HTTPClient  *http.Client
 	// AppExe is the desktop app's executable; set by the app to enable
 	// launch at login.
 	AppExe string
@@ -247,8 +251,16 @@ type Service struct {
 	updateAPI    string
 	update       updateState
 	core         core.Core
-	sys          SystemProxy
-	http         *http.Client
+	// cores are the core instances by profile name; coreName is the
+	// active one's name and coreFactories creates the rest on demand.
+	cores         map[string]core.Core
+	coreFactories map[string]func() core.Core
+	coreName      string
+	// coreMu guards core/coreName: background work reads the active
+	// core without s.mu, and a switch replaces it under s.mu.
+	coreMu sync.RWMutex
+	sys    SystemProxy
+	http   *http.Client
 
 	// ctrl and secret address the core's private stats API.
 	ctrl, secret string
@@ -434,7 +446,8 @@ func New(cfg Config) (*Service, error) {
 	}
 	s := &Service{collectNetwork: cfg.NetworkAudit, home: cfg.Home, appExe: cfg.AppExe, installHelper: cfg.InstallHelper, helperReg: cfg.HelperRegistration, helperApprove: cfg.OpenHelperApproval, helperSetup: cfg.HelperSetup, installUpdate: cfg.InstallUpdate,
 		noUpdates: cfg.NoUpdates, server: cfg.Server, updateAPI: cfg.UpdateAPI, core: cfg.Core, sys: cfg.SystemProxy, http: cfg.HTTPClient, subs: map[string]*subCache{}, logs: newLogRing(),
-		secrets: cfg.Secrets}
+		secrets: cfg.Secrets, cores: map[string]core.Core{profile.CoreSingBox: cfg.Core},
+		coreFactories: cfg.Cores, coreName: profile.CoreSingBox}
 	s.platform, s.netRead = cfg.Platform, cfg.ReadNetwork
 	s.netChanged = make(chan struct{}, 1)
 	if s.mobile() {
@@ -518,6 +531,14 @@ func New(cfg Config) (*Service, error) {
 		}
 	}
 	s.prof = p
+	if name := p.CoreName(); name != profile.CoreSingBox {
+		// The profile selects another core: make it active now so
+		// status and the first build use it. A missing factory leaves
+		// sing-box active and the first build reports it.
+		if c, err := s.coreFor(name); err == nil {
+			s.setActiveCore(c, name)
+		}
+	}
 	s.gatewayOn.Store(p.GatewayOn())
 	s.rev = revision(p)
 	if b, err := os.ReadFile(s.statePath()); err == nil {
@@ -665,7 +686,19 @@ func (s *Service) build(p *profile.Profile) (*profile.Resolved, *compile.Result,
 		platform = runtime.GOOS
 	}
 	s.lanGW.plan = s.lanGatewayPlanFor(p)
-	res, err := compile.SingBox(r, compile.Options{Platform: platform, LANGateway: lanGatewayOptions(s.lanGW.plan), Network: s.buildNetwork(), Selected: sel, CacheFile: s.cachePath(), Controller: ctrl, Secret: s.secret, RuleSetFiles: files, TUNIPv4Only: !s.mobile() && !hasIPv6(), TUNDNS: tunDNSListen,
+	// OmniLink: compile for the core the profile selects, and check
+	// with that core's instance (created on first use; building does
+	// not start it).
+	buildCore, err := s.coreFor(p.CoreName())
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	compileFn := compile.SingBox
+	if p.CoreName() == profile.CoreMihomo {
+		compileFn = compile.Mihomo
+		ctrl = s.ctrl // mihomo never runs in the Helper
+	}
+	res, err := compileFn(r, compile.Options{Platform: platform, LANGateway: lanGatewayOptions(s.lanGW.plan), Network: s.buildNetwork(), Selected: sel, CacheFile: s.cachePath(), Controller: ctrl, Secret: s.secret, RuleSetFiles: files, TUNIPv4Only: !s.mobile() && !hasIPv6(), TUNDNS: tunDNSListen,
 		// LINKER_CORE_LOG (e.g. debug) raises the core's log level for
 		// troubleshooting; in enhanced mode the log is the helper's.
 		LogLevel: os.Getenv("LINKER_CORE_LOG"),
@@ -692,11 +725,14 @@ func (s *Service) build(p *profile.Profile) (*profile.Resolved, *compile.Result,
 		res.Warnings = append(res.Warnings, fmt.Sprintf("unknown profile key %q: ignored (a typo, or a setting of a newer Linker; it is kept when the profile is saved)", k))
 	}
 	cfg := res.JSON()
+	if p.CoreName() == profile.CoreMihomo {
+		cfg = res.YAML()
+	}
 	var names []string
-	if rc, ok := s.core.(core.RuleChecker); ok {
+	if rc, ok := buildCore.(core.RuleChecker); ok {
 		names, err = rc.CheckRules(cfg)
 	} else {
-		err = s.core.Check(cfg)
+		err = buildCore.Check(cfg)
 	}
 	if err != nil {
 		return nil, nil, nil, errorf(api.CodeInvalid, "this build may lack a protocol (see build tags) or the config uses an unsupported option", "%v", err)
@@ -710,7 +746,7 @@ func (s *Service) build(p *profile.Profile) (*profile.Resolved, *compile.Result,
 
 // captureSelection stores the core's live select-group choices in state.
 func (s *Service) captureSelection() {
-	groups, err := s.core.Groups()
+	groups, err := s.activeCore().Groups()
 	if err != nil {
 		return
 	}
@@ -740,6 +776,11 @@ func (s *Service) apply(p *profile.Profile, dry bool, sm summary) (api.Change, e
 
 func (s *Service) applyConfig(p *profile.Profile, dry bool, sm summary, backupReason string) (api.Change, error) {
 	clearRestoredMarks(p)
+	// OmniLink rollback: when this change switches the proxy core and
+	// the new core fails to take over, the previous profile and core
+	// are restored (see rollbackCoreSwitch).
+	prevProf, prevCoreName := s.prof, s.coreName
+	coreSwitch := !dry && p.CoreName() != prevProf.CoreName()
 	// The new profile may bring other network policies: build with the
 	// overlay it gives, and keep that only if the change is applied.
 	prevOv := s.netOv
@@ -789,7 +830,7 @@ func (s *Service) applyConfig(p *profile.Profile, dry bool, sm summary, backupRe
 	s.updateLogSecrets()
 	s.gatewayOn.Store(p.GatewayOn())
 	ch.Applied = true
-	if s.core.Running() {
+	if s.activeCore().Running() {
 		// Capture the person's picks while the overlay in force until now
 		// still says which live picks were a network policy's.
 		cur := s.netOv
@@ -804,6 +845,9 @@ func (s *Service) applyConfig(p *profile.Profile, dry bool, sm summary, backupRe
 			err = s.pickCore(p)
 		}
 		if err != nil {
+			if coreSwitch {
+				return ch, s.rollbackCoreSwitch(prevProf, prevCoreName, err)
+			}
 			if safe {
 				return s.stopUnbuilt(ch, err)
 			}
@@ -811,6 +855,9 @@ func (s *Service) applyConfig(p *profile.Profile, dry bool, sm summary, backupRe
 		}
 		if err := s.startCore(cfg); err != nil {
 			s.lastErr = err.Error()
+			if coreSwitch {
+				return ch, s.rollbackCoreSwitch(prevProf, prevCoreName, err)
+			}
 			if safe {
 				return s.stopUnbuilt(ch, err)
 			}
@@ -870,7 +917,7 @@ func (s *Service) applyUnbuilt(p *profile.Profile, sm summary, cause error) (api
 // a running core is stopped rather than left with the old setting.
 func (s *Service) stopUnbuilt(ch api.Change, cause error) (api.Change, error) {
 	ch.Warnings = append(ch.Warnings, unbuiltWarning(cause))
-	if !s.core.Running() {
+	if !s.activeCore().Running() {
 		// Nothing ran: like any change to a stopped core, no event.
 		return ch, nil
 	}
@@ -908,7 +955,18 @@ type switcher interface {
 // enhanced mode, in-process otherwise. Callers hold s.mu.
 func (s *Service) pickCore(p *profile.Profile) error {
 	p = s.effectiveProfile(p)
-	sw, ok := s.core.(switcher)
+	// OmniLink: the profile's core becomes the active one first
+	// (stopping the previous core when it runs).
+	if err := s.activateCore(p.CoreName()); err != nil {
+		return err
+	}
+	if p.CoreName() == profile.CoreMihomo {
+		// mihomo runs as a subprocess of this daemon and does its own
+		// TUN; it never moves into the Linker Helper. TUN then needs
+		// this process to be elevated, which mihomo reports itself.
+		return nil
+	}
+	sw, ok := s.activeCore().(switcher)
 	if !ok {
 		if p.TUN && !s.mobile() {
 			return errorf(api.CodeUnsupported, "enhanced mode needs the desktop app or `linker daemon run` with the Linker Helper", "enhanced mode is not available here")
@@ -947,22 +1005,25 @@ func (s *Service) pickCore(p *profile.Profile) error {
 // stays closed to Linker while its connections linger in TIME_WAIT,
 // about 30 seconds. Callers hold s.mu.
 func (s *Service) wantRemote(p *profile.Profile) bool {
+	if p.CoreName() == profile.CoreMihomo {
+		return false // mihomo never runs in the Helper (OmniLink)
+	}
 	if p.TUN {
 		return true
 	}
-	sw, ok := s.core.(switcher)
+	sw, ok := s.activeCore().(switcher)
 	if !ok {
 		return false
 	}
 	if s.handing || (s.st.HelperCore && s.helperCoreRunning()) {
 		return true // handing it over for an update, or taking it over after one
 	}
-	return sw.Remoted() && s.core.Running()
+	return sw.Remoted() && s.activeCore().Running()
 }
 
 // helperCoreRunning reports whether the Linker Helper runs a core.
 func (s *Service) helperCoreRunning() bool {
-	h, ok := s.core.(interface{ HelperRunning() bool })
+	h, ok := s.activeCore().(interface{ HelperRunning() bool })
 	return ok && h.HelperRunning()
 }
 
@@ -975,8 +1036,8 @@ func (s *Service) helperCoreRunning() bool {
 func (s *Service) handOffToHelper() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	sw, ok := s.core.(switcher)
-	if !ok || !s.core.Running() {
+	sw, ok := s.activeCore().(switcher)
+	if !ok || !s.activeCore().Running() {
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
@@ -1048,7 +1109,7 @@ func (s *Service) effectiveProfile(p *profile.Profile) *profile.Profile {
 // possible, helper not answering) or "" (not available in this build).
 // Callers hold s.mu.
 func (s *Service) helperState() string {
-	sw, ok := s.core.(switcher)
+	sw, ok := s.activeCore().(switcher)
 	if !ok {
 		return ""
 	}
@@ -1057,7 +1118,7 @@ func (s *Service) helperState() string {
 	if !sw.HelperReady(ctx) {
 		return "missing"
 	}
-	if v, ok := s.core.(interface{ HelperRevision() string }); ok {
+	if v, ok := s.activeCore().(interface{ HelperRevision() string }); ok {
 		// Only Helper code decides (helperrev): a Linker release that
 		// changes the app alone keeps the Helper. A Helper from before
 		// revisions says nothing: it is outdated.
@@ -1101,7 +1162,7 @@ func helperStale(tun, running bool, helper string) bool {
 // out-of-date pick): Linker's choice wins. Callers hold s.mu.
 func (s *Service) reselect() {
 	for g, m := range s.wantSel {
-		_ = s.core.Select(g, m)
+		_ = s.activeCore().Select(g, m)
 	}
 }
 
@@ -1111,8 +1172,8 @@ func (s *Service) Status() api.Status {
 	// each question is a call to the helper (up to 30 s when it stalls),
 	// and the tray and the window ask for the status every second or two.
 	// Asking under s.mu held up every other request meanwhile.
-	running := s.core.Running()
-	coreName, coreVersion := s.core.Name(), s.core.Version()
+	running := s.activeCore().Running()
+	coreName, coreVersion := s.activeCore().Name(), s.activeCore().Version()
 	helper := s.helperState()
 	live, liveErr := s.liveGroups(running)
 	sp := s.systemProxyStatus()
@@ -1163,7 +1224,7 @@ func (s *Service) Status() api.Status {
 func (s *Service) Start(req api.StartRequest) (api.Change, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.core.Running() {
+	if s.activeCore().Running() {
 		s.captureSelection()
 	}
 	_, res, cfg, err := s.build(s.prof)
@@ -1264,7 +1325,7 @@ func (s *Service) StopPreview() api.Change {
 		sm = sum(api.SumCoreStoppedProxy, "core stopped; system proxy off")
 	}
 	ch := sm.change(api.Change{DryRun: true, Revision: s.rev})
-	ch.Changed = s.core.Running() || s.st.SystemProxy
+	ch.Changed = s.activeCore().Running() || s.st.SystemProxy
 	return ch
 }
 
@@ -1276,7 +1337,7 @@ func (s *Service) Stop() (api.Change, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	ch := sum(api.SumCoreStopped, "core stopped").change(api.Change{Applied: true, Revision: s.rev})
-	ch.Changed = s.core.Running() || s.st.SystemProxy
+	ch.Changed = s.activeCore().Running() || s.st.SystemProxy
 	s.event("stop", "Linker stopped")
 	proxyOff, perr, err := s.stopCoreLocked()
 	if perr != nil {
@@ -1304,10 +1365,10 @@ func (s *Service) stopCoreLocked() (proxyOff bool, perr, err error) {
 			s.st.SystemProxy, proxyOff = false, true
 		}
 	}
-	if s.core.Running() {
+	if s.activeCore().Running() {
 		s.captureSelection()
 	}
-	err = s.core.Stop()
+	err = s.activeCore().Stop()
 	s.stopLocalForwarding()
 	s.recordNetworkRecovery()
 	s.st.Running = false
@@ -1377,7 +1438,7 @@ func (s *Service) Resume() error {
 // there and every app is offline: turn the system proxy off, and say so.
 // Callers hold s.mu.
 func (s *Service) repairDeadProxyLocked() {
-	if s.core.Running() || s.mobile() {
+	if s.activeCore().Running() || s.mobile() {
 		return
 	}
 	host, port, err := s.listenHostPort()
@@ -1470,7 +1531,7 @@ func (s *Service) SetSystemProxy(req api.SystemProxyRequest) (api.Change, error)
 			return ch, errorf(api.CodeInvalid, "", "listen address: %v", err)
 		}
 		sum(api.SumSysProxyOn, "system proxy -> %s", "addr", fmt.Sprintf("%s:%d", host, port)).set(&ch)
-		if !s.core.Running() {
+		if !s.activeCore().Running() {
 			ch.Warnings = append(ch.Warnings, "the core is not running; traffic will fail until `linker core start`")
 		}
 		if req.DryRun {
@@ -1570,6 +1631,12 @@ func (s *Service) Compiled() (json.RawMessage, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	_, _, cfg, err := s.build(s.prof)
+	if err == nil && s.prof.CoreName() == profile.CoreMihomo {
+		// The mihomo config is YAML; hand it back as a JSON string so
+		// the endpoint stays valid JSON.
+		b, _ := json.Marshal(string(cfg))
+		return b, nil
+	}
 	return cfg, err
 }
 
@@ -1895,7 +1962,7 @@ func (s *Service) RemoveNodes(req api.NamesRequest) (api.Change, error) {
 }
 
 func (s *Service) groupsLocked() ([]core.GroupState, error) {
-	running := s.core.Running()
+	running := s.activeCore().Running()
 	live, err := s.liveGroups(running)
 	return s.groupsFrom(running, live, err)
 }
@@ -1907,7 +1974,7 @@ func (s *Service) liveGroups(running bool) ([]core.GroupState, error) {
 	if !running {
 		return nil, nil
 	}
-	return s.core.Groups()
+	return s.activeCore().Groups()
 }
 
 // groupsFrom is groupsLocked with the core already asked (liveGroups).
@@ -1961,7 +2028,7 @@ func contains(list []string, v string) bool {
 
 // Groups lists policy groups (live when the core runs).
 func (s *Service) Groups() ([]core.GroupState, error) {
-	running := s.core.Running() // the core first, without s.mu (see Status)
+	running := s.activeCore().Running() // the core first, without s.mu (see Status)
 	live, liveErr := s.liveGroups(running)
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -2003,8 +2070,8 @@ func (s *Service) Select(req api.SelectRequest) (api.Change, error) {
 		ch.Changed = prev != req.Member
 		return ch, nil
 	}
-	if s.core.Running() {
-		if err := s.core.Select(req.Group, req.Member); err != nil {
+	if s.activeCore().Running() {
+		if err := s.activeCore().Select(req.Group, req.Member); err != nil {
 			return api.Change{}, errorf(api.CodeInternal, "", "%v", err)
 		}
 		// Move what is open now, too, not only new connections.
@@ -2038,7 +2105,7 @@ func (s *Service) Test(ctx context.Context, req api.TestRequest) (api.TestResult
 	if err != nil {
 		return api.TestResult{}, errorf(api.CodeInvalid, "", "%v", err)
 	}
-	if !s.core.Running() {
+	if !s.activeCore().Running() {
 		return api.TestResult{}, actFirst(errorf(api.CodeUnavailable, "run `linker core start` first", "core is not running"))
 	}
 	names := req.Names
@@ -2061,7 +2128,7 @@ func (s *Service) Test(ctx context.Context, req api.TestRequest) (api.TestResult
 	if req.TimeoutMS > 0 {
 		timeout = time.Duration(req.TimeoutMS) * time.Millisecond
 	}
-	delays, err := s.core.Test(ctx, names, testURL, timeout)
+	delays, err := s.activeCore().Test(ctx, names, testURL, timeout)
 	if err != nil {
 		return api.TestResult{}, errorf(api.CodeUnavailable, "", "%v", err)
 	}
@@ -2108,10 +2175,10 @@ func (s *Service) ProbeGroup(ctx context.Context, req api.GroupProbeRequest) (ap
 	if n, perr := strconv.Atoi(port); err != nil || host == "" || perr != nil || n < 1 || n > 65535 {
 		return api.GroupProbe{}, errorf(api.CodeBadRequest, "e.g. --dest example.com:443", "dest %q: want host:port", req.Dest)
 	}
-	if !s.core.Running() {
+	if !s.activeCore().Running() {
 		return api.GroupProbe{}, actFirst(errorf(api.CodeUnavailable, "run `linker core start` first", "core is not running"))
 	}
-	p, ok := s.core.(core.GroupProber)
+	p, ok := s.activeCore().(core.GroupProber)
 	if !ok {
 		return api.GroupProbe{}, errorf(api.CodeUnsupported, "", "this core cannot probe groups")
 	}
@@ -2436,7 +2503,7 @@ var subscriptionUA = "Linker/" + version.Version + " clash.meta"
 
 func (s *Service) fetch(ctx context.Context, sub profile.Subscription) (*subCache, error) {
 	body, hdr, err := s.downloadHeader(ctx, sub.URL, s.http)
-	if err != nil && s.core.Running() {
+	if err != nil && s.activeCore().Running() {
 		// Retry through Linker's own proxy, for providers blocked locally.
 		if host, port, perr := s.listenHostPort(); perr == nil {
 			pu := &url.URL{Scheme: "http", Host: net.JoinHostPort(host, strconv.Itoa(port))}

@@ -351,7 +351,7 @@ type webdavSetup struct {
 }
 
 func (s *Service) webdavSetupLocked() webdavSetup {
-	ws := webdavSetup{w: s.st.WebDAV, running: s.core.Running()}
+	ws := webdavSetup{w: s.st.WebDAV, running: s.activeCore().Running()}
 	if host, port, err := s.listenHostPort(); err == nil {
 		ws.proxy = net.JoinHostPort(host, fmt.Sprint(port))
 	}

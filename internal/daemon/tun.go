@@ -31,7 +31,7 @@ func (s *Service) SetTUN(req api.TUNRequest) (api.Change, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	prev := s.prof
-	wasRunning := s.core.Running()
+	wasRunning := s.activeCore().Running()
 	p := s.prof.Clone()
 	p.TUN = req.Enabled
 	sm := sum(api.SumTUNOff, "enhanced mode off: back to the system proxy")
@@ -47,7 +47,7 @@ func (s *Service) SetTUN(req api.TUNRequest) (api.Change, error) {
 		// normal mode rather than leave the computer without Linker.
 		back := prev.Clone()
 		back.TUN = false
-		if _, rerr := s.apply(back, false, sum(api.SumTUNFallback, "enhanced mode could not start; back to normal mode")); rerr == nil && wasRunning && !s.core.Running() {
+		if _, rerr := s.apply(back, false, sum(api.SumTUNFallback, "enhanced mode could not start; back to normal mode")); rerr == nil && wasRunning && !s.activeCore().Running() {
 			if _, _, cfg, berr := s.build(back); berr == nil && s.pickCore(back) == nil {
 				_ = s.startCore(cfg)
 				s.reselect()
@@ -86,7 +86,7 @@ func (s *Service) InstallHelper() error {
 	// whether Linker was connected (or meant to be), to connect again in
 	// the new Helper.
 	s.mu.Lock()
-	wasRunning := s.core.Running() || s.st.Running
+	wasRunning := s.activeCore().Running() || s.st.Running
 	s.mu.Unlock()
 	if err := s.installHelper(); err != nil {
 		switch {
@@ -123,7 +123,7 @@ func (s *Service) InstallHelper() error {
 // enhanced mode was built for the old Helper. Not connected before: it
 // stays so. Callers hold s.mu.
 func (s *Service) reconnectAfterHelperLocked(wasRunning bool) error {
-	running := s.core.Running()
+	running := s.activeCore().Running()
 	if !(wasRunning && !running) && !(s.prof.TUN && running) {
 		return nil
 	}

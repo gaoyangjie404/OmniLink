@@ -122,7 +122,7 @@ func (s *Service) applyLayers(sm summary, dry bool) (api.Change, error) {
 	}
 	s.saveState()
 	ch.Applied = true
-	if s.core.Running() {
+	if s.activeCore().Running() {
 		if err := s.reloadLocked(sm.text, true); err != nil {
 			return ch, actFirst(errorf(api.CodeUnavailable, "the change is kept; `linker core start` after fixing the cause", "reload: %v", err))
 		}
@@ -265,7 +265,7 @@ func (s *Service) RemoveTemp(req api.TempChange) (api.Change, error) {
 	reload := s.endLayers([]int{i}, false)
 	s.saveState()
 	ch.Applied = true
-	if reload && s.core.Running() {
+	if reload && s.activeCore().Running() {
 		if err := s.reloadLocked(sm.text, true); err != nil {
 			return ch, errorf(api.CodeUnavailable, "", "reload: %v", err)
 		}
@@ -284,7 +284,7 @@ func (s *Service) endLayers(idx []int, expired bool) (reload bool) {
 		l := &s.st.Layers[i]
 		group := tempGroupPrefix + l.ID
 		fb := s.layers.fallback[l.ID]
-		live := fb != "" && s.core.Running() && s.core.Select(group, fb) == nil
+		live := fb != "" && s.activeCore().Running() && s.activeCore().Select(group, fb) == nil
 		if live {
 			n := s.closeConns(func(c core.Connection) bool { return slices.Contains(c.Chain, group) })
 			s.event("rules", "%s: back to %s; closed %d of its connections", l.Text, fb, n)
@@ -326,7 +326,7 @@ func (s *Service) expireTemp() {
 	}
 	needsReload := false
 	for _, i := range idx {
-		if s.layers.fallback[s.st.Layers[i].ID] == "" || !s.core.Running() {
+		if s.layers.fallback[s.st.Layers[i].ID] == "" || !s.activeCore().Running() {
 			needsReload = true
 		}
 	}
@@ -339,7 +339,7 @@ func (s *Service) expireTemp() {
 	}
 	reload := s.endLayers(idx, true)
 	s.saveState()
-	if reload && s.core.Running() {
+	if reload && s.activeCore().Running() {
 		if err := s.reloadLocked("temporary rules ended", true); err != nil {
 			s.lastErr = err.Error()
 		}

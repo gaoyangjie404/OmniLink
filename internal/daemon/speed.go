@@ -130,7 +130,7 @@ func (s *Service) Speeds() api.SpeedPick {
 // moveGroup selects member in a speed-picked group, remembers it, and
 // moves open connections off the previous member.
 func (s *Service) moveGroup(group, member, why string) {
-	if err := s.core.Select(group, member); err != nil {
+	if err := s.activeCore().Select(group, member); err != nil {
 		s.event("select", "%s → %s failed: %v", group, member, err)
 		return
 	}
@@ -164,11 +164,11 @@ func (s *Service) PreviewSpeedPicks(ctx context.Context) (api.SpeedPick, error) 
 }
 
 func (s *Service) pickBySpeed(ctx context.Context, dry bool) (api.SpeedPick, error) {
-	dl, ok := s.core.(core.Downloader)
+	dl, ok := s.activeCore().(core.Downloader)
 	if !ok {
 		return api.SpeedPick{}, errorf(api.CodeUnsupported, "", "this core cannot measure download speed")
 	}
-	if !s.core.Running() {
+	if !s.activeCore().Running() {
 		return api.SpeedPick{}, actFirst(errorf(api.CodeUnavailable, "turn Linker on first", "Linker is off"))
 	}
 	s.mu.Lock()
@@ -193,7 +193,7 @@ func (s *Service) pickBySpeed(ctx context.Context, dry bool) (api.SpeedPick, err
 		if len(cands) == 0 {
 			continue
 		}
-		delays, err := s.core.Test(ctx, cands, testURL, 4*time.Second)
+		delays, err := s.activeCore().Test(ctx, cands, testURL, 4*time.Second)
 		if err != nil {
 			s.event("speed", "%s: latency test failed: %v", g.Name, err)
 			continue
@@ -238,7 +238,7 @@ func (s *Service) pickBySpeed(ctx context.Context, dry bool) (api.SpeedPick, err
 				best, bestBPS = d.Name, sp.BPS
 			}
 		}
-		if !s.core.Running() {
+		if !s.activeCore().Running() {
 			// The core stopped or moved (enhanced mode switching) while we
 			// measured: these failures say nothing about the lines. A new
 			// check follows the next start.
@@ -316,7 +316,7 @@ func (s *Service) PickBySpeedLoop(ctx context.Context) {
 			case <-time.After(2 * time.Second):
 			}
 		}
-		if !s.core.Running() {
+		if !s.activeCore().Running() {
 			continue
 		}
 		s.speed.mu.Lock()
