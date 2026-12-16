@@ -340,6 +340,16 @@ export default function Settings() {
               ))}
             </div>
           </Row>
+          <Row title={t("set.core")} hint={t("set.core.hint")}>
+            <Segmented
+              value={s.core ?? "sing-box"}
+              options={[
+                { value: "sing-box", label: "sing-box" },
+                { value: "mihomo", label: "mihomo" },
+              ]}
+              onChange={(v) => save({ core: v })}
+            />
+          </Row>
           {server ? (
             <Row title={t("srv.title")} hint={<span data-server-note>{t("srv.hint")}</span>}>
               <button className="btn-ghost" onClick={() => goTo("devices")}>

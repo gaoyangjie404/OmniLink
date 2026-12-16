@@ -202,6 +202,7 @@ A Clash Verge Rev override file (rules/proxies/proxy-groups sequence or Merge): 
 | A hosts entry: a name to fixed IPs or another domain | `linker dns host-set --name router.lan --value 192.168.1.1` / `dns host-remove` | `set_dns_host` / `remove_dns_host` |
 | Send one domain's DNS queries to a server of its own | `linker dns policy-add --match corp.example.com --server 10.0.0.53` / `dns policy-remove --match corp.example.com` | `set_settings` (`dns_policy`) |
 | Start / stop Linker | `linker core start --system-proxy` / `core stop` | `start` / `stop` |
+| Proxy core: list, status, switch (sing-box built in, mihomo external binary; a failed switch rolls back) | `linker core list` / `linker core status` / `linker core switch --core mihomo --dry-run` | `list_cores` / `switch_core` |
 | Close connections | `linker conn close --id ID` / `--all` | `close_connections` |
 | Save a recovery point now (to undo what comes next) | `linker profile checkpoint --reason "..."` | `save_recovery_point` |
 | Save a backup file of the configuration | `linker profile backup` | `export_profile_backup` |

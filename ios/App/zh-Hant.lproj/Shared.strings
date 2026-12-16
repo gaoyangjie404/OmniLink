@@ -8,6 +8,7 @@
 "chg.core.started_proxy" = "Linker 已開啟，位址 {listen}，已設定系統代理";
 "chg.core.stopped" = "Linker 已關閉";
 "chg.core.stopped_proxy" = "Linker 已關閉，系統代理已還原";
+"chg.core.switched" = "代理核心：{core}";
 "chg.device.follow" = "裝置 {ip} 跟隨其餘規則";
 "chg.device.route" = "裝置 {ip} 改走 {via}（新連線生效）";
 "chg.gateway.off" = "路由器模式已關：不再接管區域網路裝置";

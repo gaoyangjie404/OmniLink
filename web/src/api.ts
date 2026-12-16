@@ -539,6 +539,7 @@ export interface RequestQuery {
 }
 
 export interface Settings {
+  core?: "sing-box" | "mihomo" | string; // proxy core (OmniLink)
   tun_preserve_tailscale?: boolean;
   listen: string;
   allow_lan: boolean;

@@ -8,6 +8,7 @@
 "chg.core.started_proxy" = "Linker is on, at {listen}, and the system proxy is set";
 "chg.core.stopped" = "Linker is off";
 "chg.core.stopped_proxy" = "Linker is off, and the system proxy is restored";
+"chg.core.switched" = "Proxy core: {core}";
 "chg.device.follow" = "Device {ip} follows the other rules";
 "chg.device.route" = "Device {ip} now goes through {via} (new connections)";
 "chg.gateway.off" = "Router mode off: LAN devices are no longer taken";

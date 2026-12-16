@@ -28,6 +28,7 @@ import (
 	"github.com/chenhg5/linker/internal/cli"
 	"github.com/chenhg5/linker/internal/client"
 	"github.com/chenhg5/linker/internal/core"
+	"github.com/chenhg5/linker/internal/core/mihomo"
 	"github.com/chenhg5/linker/internal/core/singbox"
 	"github.com/chenhg5/linker/internal/daemon"
 	"github.com/chenhg5/linker/internal/elevation"
@@ -228,7 +229,8 @@ func run() error {
 	if isPreview() {
 		noUpdates = "a preview build; it is rebuilt, not updated"
 	}
-	svc, err := daemon.New(daemon.Config{Home: home, Core: cli.DaemonCore(singbox.New(), helperLabel()), AppExe: exe,
+	svc, err := daemon.New(daemon.Config{Home: home, Core: cli.DaemonCore(singbox.New(), helperLabel()),
+		Cores: map[string]func() core.Core{"mihomo": func() core.Core { return mihomo.New(home) }}, AppExe: exe,
 		InstallHelper: installHelper, HelperRegistration: helperRegistrationFunc(), OpenHelperApproval: openHelperApprovalFunc(), InstallUpdate: updateInstaller(), NoUpdates: noUpdates})
 	if err != nil {
 		return err

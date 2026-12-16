@@ -43,6 +43,19 @@ import (
 // this package does not depend on a specific core.
 var NewCore func() core.Core
 
+// NewCores creates the other selectable cores by profile name
+// ("mihomo"), given the daemon home. main sets it; nil means only the
+// embedded core is available. OmniLink.
+var NewCores func(home string) map[string]func() core.Core
+
+// coresFor is NewCores for home, or nil.
+func coresFor(home string) map[string]func() core.Core {
+	if NewCores == nil {
+		return nil
+	}
+	return NewCores(home)
+}
+
 // DaemonCore wraps the in-process core so enhanced mode can move it to the
 // privileged core: the Linker Helper's socket on macOS/Linux, or a second
 // in-process core when this Windows process is elevated (UAC).
@@ -221,6 +234,27 @@ func humanOverrideChange(w io.Writer, v any) {
 	}
 }
 
+func humanCores(w io.Writer, v any) {
+	list := v.(api.CoreList)
+	for _, c := range list.Cores {
+		mark := " "
+		if c.Selected {
+			mark = "*"
+		}
+		line := fmt.Sprintf("%s %s", mark, c.Name)
+		if c.Version != "" {
+			line += " " + c.Version
+		}
+		if c.Running {
+			line += " (running)"
+		}
+		if !c.Available {
+			line += " (unavailable: " + c.Detail + ")"
+		}
+		fmt.Fprintln(w, line)
+	}
+}
+
 func humanChange(w io.Writer, v any) {
 	var ch api.Change
 	b, _ := json.Marshal(v)
@@ -281,7 +315,7 @@ func init() {
 				if e.Bool("no-updates") {
 					noUpdates = "this Linker is updated by its package manager"
 				}
-				s, err := daemon.New(daemon.Config{Home: e.Home, Core: DaemonCore(NewCore(), e.Str("helper-label")),
+				s, err := daemon.New(daemon.Config{Home: e.Home, Core: DaemonCore(NewCore(), e.Str("helper-label")), Cores: coresFor(e.Home),
 					HelperSetup: helperSetup(e.Str("helper-label")), InstallHelper: helperInstaller(e.Str("helper-label")), NoUpdates: noUpdates, Server: e.Bool("server")})
 				if err != nil {
 					return nil, err
@@ -531,6 +565,27 @@ func init() {
 			Human: humanChange,
 		},
 		{
+			Noun: "core", Verb: "list", Summary: "list the selectable proxy cores (sing-box, mihomo), which is selected and whether each can run here",
+			Example: "linker core list",
+			Run:     get[api.CoreList]("/v1/core"),
+			Human:   humanCores,
+		},
+		{
+			Noun: "core", Verb: "status", Summary: "show the selected proxy core and whether it is running",
+			Example: "linker core status",
+			Run:     get[api.CoreList]("/v1/core"),
+			Human:   humanCores,
+		},
+		{
+			Noun: "core", Verb: "switch", Summary: "switch the proxy core (sing-box or mihomo); a running core restarts on the new one, rolling back if it fails", DryRun: true,
+			Flags:   []FlagSpec{{Name: "core", Kind: KindString, Required: true, Usage: "sing-box or mihomo", Enum: []string{"sing-box", "mihomo"}}},
+			Example: "linker core switch --core mihomo",
+			Run: func(ctx context.Context, e *Env) (any, error) {
+				return do[api.Change](ctx, e, http.MethodPost, "/v1/core/switch", api.CoreSwitchRequest{Core: e.Str("core"), DryRun: dry(e)})
+			},
+			Human: humanChange,
+		},
+		{
 			Noun: "mode", Verb: "set", Summary: "switch outbound mode", DryRun: true,
 			Flags:   []FlagSpec{{Name: "mode", Kind: KindString, Required: true, Usage: "rule, global or direct", Enum: modes}},
 			Example: "linker mode set --mode global",
@@ -746,6 +801,7 @@ func init() {
 		{
 			Noun: "settings", Verb: "set", Summary: "change everyday settings (unset flags keep their value)", DryRun: true,
 			Flags: []FlagSpec{
+				{Name: "core", Kind: KindString, Usage: "proxy core: sing-box (embedded) or mihomo (external binary beside Linker or on PATH)", Enum: []string{"sing-box", "mihomo"}},
 				{Name: "listen", Kind: KindString, Usage: "local HTTP+SOCKS proxy, e.g. 127.0.0.1:7890"},
 				{Name: "browser-listen", Kind: KindString, Usage: "the browser extension's local address, e.g. 127.0.0.1:7891 (empty: none)"},
 				{Name: "socks-listen", Kind: KindString, Usage: "an extra SOCKS5-only port, e.g. 127.0.0.1:7892 ('' turns it off; open to the LAN with --allow-lan, without a password)"},
@@ -777,6 +833,10 @@ func init() {
 				// PATCH: only what is given changes, even if something else
 				// changes the settings at the same time.
 				req := api.SettingsPatch{DryRun: dry(e)}
+				if e.Has("core") {
+					v := e.Str("core")
+					req.Core = &v
+				}
 				if e.Has("listen") {
 					v := e.Str("listen")
 					req.Listen = &v
@@ -2625,7 +2685,7 @@ func init() {
 			Human: humanChange,
 		},
 		{
-			Noun: "profile", Verb: "compile", Summary: "print the sing-box config the profile compiles to (contains secrets); load-balance groups use Linker's own outbound type linker-load-balance, which only Linker's embedded core runs",
+			Noun: "profile", Verb: "compile", Summary: "print the config the profile compiles to for the selected core (contains secrets): sing-box JSON, or mihomo YAML as a JSON string when core is mihomo",
 			Run: func(ctx context.Context, e *Env) (any, error) {
 				return do[json.RawMessage](ctx, e, http.MethodGet, "/v1/profile/compiled", nil)
 			},
