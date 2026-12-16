@@ -961,7 +961,7 @@ func (s *Service) pickCore(p *profile.Profile) error {
 		return err
 	}
 	if p.CoreName() == profile.CoreMihomo {
-		// mihomo runs as a subprocess of this daemon and does its own
+		// mihomo is embedded in this daemon and does its own
 		// TUN; it never moves into the Linker Helper. TUN then needs
 		// this process to be elevated, which mihomo reports itself.
 		return nil

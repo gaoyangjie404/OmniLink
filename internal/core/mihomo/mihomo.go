@@ -1,32 +1,28 @@
-// Package mihomo drives an external mihomo (Clash.Meta) binary as a
-// Linker proxy core: the daemon writes the compiled YAML config, runs
-// the binary as a subprocess and talks to its external-controller API.
+// Package mihomo embeds mihomo (Clash.Meta) as a library, the same way
+// core/singbox embeds sing-box: one process, no external binary. The
+// compiled YAML config is parsed and applied through mihomo's hub API;
+// the external-controller it opens on localhost is how this package
+// reads groups, delays, connections and traffic back.
 //
-// The binary is not bundled. It is found, in order, at:
-//
-//   - $LINKER_MIHOMO_BIN
-//   - mihomo (mihomo.exe on Windows) beside the Linker executable
-//   - mihomo (mihomo.exe) in the data directory given to New
-//   - mihomo on PATH
-//
-// A missing binary is a clear error naming those places; nothing is
-// downloaded automatically.
+// mihomo keeps process-global state (listeners, tunnel, DNS), so only
+// one Core can run at a time in a process; the daemon keeps one
+// instance, like it does for sing-box. Geo databases (GEOIP/GEOSITE
+// rules) and the profile cache live under <dir>/mihomo and are
+// downloaded by mihomo on first start when a config needs them.
 package mihomo
 
 import (
-	"bufio"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"regexp"
-	"runtime"
+	"runtime/debug"
 	"sort"
 	"strconv"
 	"strings"
@@ -34,31 +30,39 @@ import (
 	"time"
 
 	"github.com/chenhg5/linker/internal/core"
+	mihomoConst "github.com/metacubex/mihomo/constant"
+	"github.com/metacubex/mihomo/hub"
+	"github.com/metacubex/mihomo/hub/executor"
+	mihomoLog "github.com/metacubex/mihomo/log"
 	"gopkg.in/yaml.v3"
 )
 
-// Core is a mihomo subprocess plus its external-controller client.
+// Core is the embedded mihomo engine plus its external-controller
+// client.
 type Core struct {
-	// dir is the data directory: the config file and mihomo's own
-	// state (geo databases, cache) live under dir/mihomo.
+	// dir is the data directory: mihomo's home (config copy, geo
+	// databases, cache) is dir/mihomo.
 	dir string
-	// bin overrides binary discovery (tests).
-	bin string
 	// client talks to the external controller; tests point it at a
-	// fake controller and skip the subprocess.
+	// fake controller.
 	client *http.Client
 
 	mu      sync.Mutex
-	cmd     *exec.Cmd
-	done    chan error
+	running bool
 	ctrl    string // external-controller address of the running core
 	secret  string
-	version string
 	sink    func(core.LogLine)
 }
 
+// processMu serializes the process-global mihomo state; owner is the
+// Core currently holding it.
+var (
+	processMu sync.Mutex
+	owner     *Core
+)
+
 // New returns a mihomo core keeping its files under dir (the daemon's
-// home). The binary is looked up when the core is checked or started.
+// home).
 func New(dir string) *Core {
 	return &Core{dir: dir, client: &http.Client{Timeout: 10 * time.Second}}
 }
@@ -66,67 +70,22 @@ func New(dir string) *Core {
 // Name implements core.Core.
 func (c *Core) Name() string { return "mihomo" }
 
-// Version implements core.Core: the running binary's version, or the
-// discovered binary's when it is not running ("" when neither works).
+// Version implements core.Core: the embedded mihomo module version.
 func (c *Core) Version() string {
-	c.mu.Lock()
-	v := c.version
-	c.mu.Unlock()
-	if v != "" {
-		return v
-	}
-	if bin, err := c.binary(); err == nil {
-		if out, err := exec.Command(bin, "-v").Output(); err == nil {
-			return parseVersion(string(out))
+	if info, ok := debug.ReadBuildInfo(); ok {
+		for _, dep := range info.Deps {
+			if dep.Path == "github.com/metacubex/mihomo" {
+				if dep.Replace != nil {
+					return dep.Replace.Version
+				}
+				return dep.Version
+			}
 		}
 	}
 	return ""
 }
 
-var versionRe = regexp.MustCompile(`v?\d+\.\d+\.\d+[-+][0-9A-Za-z.-]*|v?\d+\.\d+\.\d+`)
-
-func parseVersion(out string) string {
-	return versionRe.FindString(out)
-}
-
-// binary finds the mihomo executable or explains where to put it.
-func (c *Core) binary() (string, error) {
-	if c.bin != "" {
-		return c.bin, nil
-	}
-	if v := os.Getenv("LINKER_MIHOMO_BIN"); v != "" {
-		if _, err := os.Stat(v); err == nil {
-			return v, nil
-		}
-		return "", fmt.Errorf("LINKER_MIHOMO_BIN=%s does not exist; point it at the mihomo binary or unset it", v)
-	}
-	name := "mihomo"
-	if runtime.GOOS == "windows" {
-		name = "mihomo.exe"
-	}
-	var looked []string
-	if exe, err := os.Executable(); err == nil {
-		p := filepath.Join(filepath.Dir(exe), name)
-		looked = append(looked, p)
-		if _, err := os.Stat(p); err == nil {
-			return p, nil
-		}
-	}
-	if c.dir != "" {
-		p := filepath.Join(c.dir, name)
-		looked = append(looked, p)
-		if _, err := os.Stat(p); err == nil {
-			return p, nil
-		}
-	}
-	if p, err := exec.LookPath(name); err == nil {
-		return p, nil
-	}
-	return "", fmt.Errorf("mihomo binary not found: put %s beside the Linker executable or in the data folder (%s), install it on PATH, or set LINKER_MIHOMO_BIN; download it from https://github.com/MetaCubeX/mihomo/releases",
-		name, strings.Join(looked, " or "))
-}
-
-// workDir is mihomo's home: config, geo databases and cache.
+// workDir is mihomo's home: config copy, geo databases and cache.
 func (c *Core) workDir() string {
 	if c.dir == "" {
 		return filepath.Join(os.TempDir(), "linker-mihomo")
@@ -136,8 +95,26 @@ func (c *Core) workDir() string {
 
 func (c *Core) configPath() string { return filepath.Join(c.workDir(), "config.yaml") }
 
+// prepare points mihomo's global home at workDir and stores a copy of
+// the config (mode 0600; it holds node credentials) for inspection
+// and for mihomo's own relative-path resolution.
+func (c *Core) prepare(config []byte) error {
+	dir := c.workDir()
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	mihomoConst.SetHomeDir(dir)
+	mihomoConst.SetConfig(c.configPath())
+	path := c.configPath()
+	tmp := path + ".tmp"
+	if err := os.WriteFile(tmp, config, 0o600); err != nil {
+		return err
+	}
+	return os.Rename(tmp, path)
+}
+
 // controllerOf reads external-controller and secret out of a compiled
-// config, so Start knows where to talk to the subprocess it launches.
+// config, so Start knows where the controller will listen.
 func controllerOf(config []byte) (addr, secret string, err error) {
 	var doc struct {
 		ExternalController string `yaml:"external-controller"`
@@ -149,54 +126,25 @@ func controllerOf(config []byte) (addr, secret string, err error) {
 	return doc.ExternalController, doc.Secret, nil
 }
 
-// writeConfig stores config with mode 0600 (it holds node credentials).
-func (c *Core) writeConfig(config []byte) (string, error) {
-	dir := c.workDir()
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return "", err
-	}
-	path := c.configPath()
-	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, config, 0o600); err != nil {
-		return "", err
-	}
-	if err := os.Rename(tmp, path); err != nil {
-		return "", err
-	}
-	return path, nil
-}
-
-// Check implements core.Core: mihomo -t against the config, without
-// starting it. A missing binary is reported as such.
+// Check implements core.Core: parse the config with mihomo's own
+// parser, without applying it. Parsing a config with GEOIP/GEOSITE
+// rules may download the geo databases into the work dir, exactly as
+// the first start would.
 func (c *Core) Check(config []byte) error {
-	bin, err := c.binary()
-	if err != nil {
+	processMu.Lock()
+	defer processMu.Unlock()
+	if err := c.prepare(config); err != nil {
 		return err
 	}
-	path, err := c.writeConfig(config)
-	if err != nil {
-		return err
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	out, err := exec.CommandContext(ctx, bin, "-t", "-f", path, "-d", c.workDir()).CombinedOutput()
-	if err != nil {
-		return fmt.Errorf("mihomo rejected the config: %s", lastLines(string(out), 6))
+	if _, err := executor.ParseWithBytes(config); err != nil {
+		return fmt.Errorf("mihomo rejected the config: %w", err)
 	}
 	return nil
 }
 
-func lastLines(s string, n int) string {
-	lines := strings.Split(strings.TrimSpace(s), "\n")
-	if len(lines) > n {
-		lines = lines[len(lines)-n:]
-	}
-	return strings.Join(lines, "; ")
-}
-
 // Start implements core.Core. Starting a running core replaces its
-// config: the subprocess is restarted, since mihomo's reload endpoint
-// cannot change listeners or TUN.
+// config in place (hub.ApplyConfig with force, so listeners and TUN
+// are recreated).
 func (c *Core) Start(config []byte) error {
 	addr, secret, err := controllerOf(config)
 	if err != nil {
@@ -205,141 +153,136 @@ func (c *Core) Start(config []byte) error {
 	if addr == "" {
 		return errors.New("mihomo config has no external-controller; Linker cannot drive it")
 	}
-	bin, err := c.binary()
-	if err != nil {
+	processMu.Lock()
+	defer processMu.Unlock()
+	if owner != nil && owner != c {
+		return errors.New("another embedded mihomo core is already running in this process")
+	}
+	if err := c.prepare(config); err != nil {
 		return err
 	}
-	path, err := c.writeConfig(config)
+	cfg, err := executor.ParseWithBytes(config)
 	if err != nil {
-		return err
+		return fmt.Errorf("mihomo rejected the config: %w", err)
 	}
 	c.mu.Lock()
-	defer c.mu.Unlock()
-	c.stopLocked()
-	cmd := exec.Command(bin, "-f", path, "-d", c.workDir())
-	stdout, err := cmd.StdoutPipe()
-	if err != nil {
-		return err
-	}
-	stderr, err := cmd.StderrPipe()
-	if err != nil {
-		return err
-	}
-	if err := cmd.Start(); err != nil {
-		return fmt.Errorf("starting mihomo: %w", err)
-	}
-	c.cmd, c.ctrl, c.secret = cmd, addr, secret
-	c.done = make(chan error, 1)
-	go c.pumpLogs(stdout)
-	go c.pumpLogs(stderr)
-	go func() { c.done <- cmd.Wait() }()
-	if err := c.waitReadyLocked(15 * time.Second); err != nil {
+	c.ctrl, c.secret = addr, secret
+	c.mu.Unlock()
+	hub.ApplyConfig(cfg)
+	c.mu.Lock()
+	c.running = true
+	c.mu.Unlock()
+	owner = c
+	if err := c.waitReady(15 * time.Second); err != nil {
 		c.stopLocked()
 		return err
-	}
-	if v, err := c.apiVersionLocked(); err == nil {
-		c.version = v
 	}
 	return nil
 }
 
-// waitReadyLocked polls the controller until it answers or the process
-// exits. Callers hold c.mu.
-func (c *Core) waitReadyLocked(timeout time.Duration) error {
+// waitReady polls the controller until it answers.
+func (c *Core) waitReady(timeout time.Duration) error {
 	deadline := time.Now().Add(timeout)
 	for {
-		select {
-		case err := <-c.done:
-			c.cmd = nil
-			return fmt.Errorf("mihomo exited while starting: %v (see the core log)", err)
-		default:
-		}
-		if _, err := c.apiVersionLocked(); err == nil {
+		if _, err := c.apiVersion(); err == nil {
 			return nil
 		}
 		if time.Now().After(deadline) {
-			return fmt.Errorf("mihomo did not answer its controller at %s within %s", c.ctrl, timeout)
+			c.mu.Lock()
+			ctrl := c.ctrl
+			c.mu.Unlock()
+			return fmt.Errorf("mihomo did not answer its controller at %s within %s (see the core log)", ctrl, timeout)
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
 }
 
-// Stop implements core.Core.
+// Stop implements core.Core: applying an empty config closes the
+// listeners, TUN and controller; executor.Shutdown releases the rest.
+// Stopping a stopped core is a no-op.
 func (c *Core) Stop() error {
-	c.mu.Lock()
-	defer c.mu.Unlock()
+	processMu.Lock()
+	defer processMu.Unlock()
 	c.stopLocked()
 	return nil
 }
 
+// stopLocked stops the engine. Callers hold processMu.
 func (c *Core) stopLocked() {
-	if c.cmd == nil || c.cmd.Process == nil {
-		c.cmd = nil
+	c.mu.Lock()
+	wasRunning := c.running
+	c.running = false
+	c.ctrl, c.secret = "", ""
+	c.mu.Unlock()
+	if owner == c {
+		owner = nil
+	}
+	if !wasRunning {
 		return
 	}
-	_ = c.cmd.Process.Kill()
-	select {
-	case <-c.done:
-	case <-time.After(5 * time.Second):
+	if cfg, err := executor.ParseWithBytes([]byte("mode: rule\nlog-level: warning\n")); err == nil {
+		hub.ApplyConfig(cfg)
 	}
-	c.cmd = nil
+	executor.Shutdown()
 }
 
 // Running implements core.Core.
 func (c *Core) Running() bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.cmd == nil {
-		return false
-	}
-	select {
-	case <-c.done:
-		c.cmd = nil
-		return false
-	default:
-		return true
-	}
+	return c.running
 }
 
-// SetLogSink implements core.LogSource.
+// SetLogSink implements core.LogSource. The first sink subscribes to
+// mihomo's process-global log stream for the life of the process;
+// lines are forwarded only while a sink is set. Note the stream also
+// carries lines mihomo logs while stopped (there are none in
+// practice) and is shared if the core is recreated.
 func (c *Core) SetLogSink(sink func(core.LogLine)) {
 	c.mu.Lock()
 	c.sink = sink
 	c.mu.Unlock()
+	logOnce.Do(func() {
+		sub := mihomoLog.Subscribe()
+		go func() {
+			for ev := range sub {
+				c.mu.Lock()
+				s := c.sink
+				c.mu.Unlock()
+				if s != nil {
+					s(core.LogLine{Time: time.Now(), Level: logLevel(ev.LogLevel), Text: ev.Payload})
+				}
+			}
+		}()
+	})
 }
 
-// pumpLogs forwards the subprocess output to the log sink. mihomo lines
-// look like: time="..." level=info msg="...".
-func (c *Core) pumpLogs(r io.Reader) {
-	sc := bufio.NewScanner(r)
-	sc.Buffer(make([]byte, 64*1024), 1024*1024)
-	for sc.Scan() {
-		line := parseLogLine(sc.Text())
-		c.mu.Lock()
-		sink := c.sink
-		c.mu.Unlock()
-		if sink != nil {
-			sink(line)
-		}
+var logOnce sync.Once
+
+func logLevel(l mihomoLog.LogLevel) string {
+	switch l {
+	case mihomoLog.DEBUG:
+		return "debug"
+	case mihomoLog.WARNING:
+		return "warn"
+	case mihomoLog.ERROR:
+		return "error"
+	case mihomoLog.SILENT:
+		return "info"
+	default:
+		return "info"
 	}
 }
 
-var logRe = regexp.MustCompile(`level=(\w+)\s+msg="((?:[^"\\]|\\.)*)"`)
-
-func parseLogLine(s string) core.LogLine {
-	line := core.LogLine{Time: time.Now(), Level: "info", Text: strings.TrimSpace(s)}
-	if m := logRe.FindStringSubmatch(s); m != nil {
-		line.Level = m[1]
-		if unq, err := strconv.Unquote(`"` + m[2] + `"`); err == nil {
-			line.Text = unq
-		} else {
-			line.Text = m[2]
-		}
+// MixedPortListening reports whether something accepts on addr; the
+// daemon does not use it, tests do.
+func MixedPortListening(addr string) bool {
+	conn, err := net.DialTimeout("tcp", addr, time.Second)
+	if err != nil {
+		return false
 	}
-	if line.Level == "warning" {
-		line.Level = "warn"
-	}
-	return line
+	conn.Close()
+	return true
 }
 
 // --- external-controller client ---
@@ -373,7 +316,7 @@ func (c *Core) apiLocked(ctx context.Context, method, path string, body io.Reade
 	return nil
 }
 
-func (c *Core) apiVersionLocked() (string, error) {
+func (c *Core) apiVersion() (string, error) {
 	var v struct {
 		Version string `json:"version"`
 	}
@@ -397,7 +340,7 @@ type proxy struct {
 func (c *Core) Groups() ([]core.GroupState, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.cmd == nil && c.ctrl == "" {
+	if !c.running && c.ctrl == "" {
 		return nil, core.ErrNotRunning
 	}
 	var res struct {

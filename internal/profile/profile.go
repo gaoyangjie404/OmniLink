@@ -75,8 +75,8 @@ const DefaultTestURL = "https://www.gstatic.com/generate_204"
 // Profile is the whole user configuration.
 type Profile struct {
 	// Core is the proxy core that runs this profile: "sing-box" (the
-	// embedded core, the default when empty) or "mihomo" (an external
-	// mihomo binary the daemon drives as a subprocess).
+	// embedded core, the default when empty) or "mihomo" (also
+	// embedded).
 	Core string `yaml:"core,omitempty" json:"core,omitempty"`
 	// Mode is rule, global or direct.
 	Mode string `yaml:"mode" json:"mode"`

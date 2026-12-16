@@ -7,7 +7,7 @@ import (
 )
 
 // OmniLink: the profile selects a proxy core (profile.Core): the
-// embedded sing-box core, or mihomo driven as a subprocess. Config.Core
+// embedded sing-box core, or the embedded mihomo core. Config.Core
 // is the sing-box core (wrapped for the Helper); Config.Cores supplies
 // factories for the others. The daemon keeps one instance per name and
 // s.activeCore() points at the active one; s.coreName is its profile name.
@@ -86,13 +86,6 @@ func (s *Service) Cores() api.CoreList {
 			info.Available, info.Detail = false, err.Error()
 		default:
 			info.Version = c.Version()
-			if name == profile.CoreMihomo && info.Version == "" {
-				// Version() is "" when the binary cannot be found or run;
-				// Check says exactly where to put it.
-				if err := c.Check([]byte("mixed-port: 7890\n")); err != nil {
-					info.Available, info.Detail = false, err.Error()
-				}
-			}
 		}
 		out.Cores = append(out.Cores, info)
 	}

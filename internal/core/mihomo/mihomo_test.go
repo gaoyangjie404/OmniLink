@@ -128,24 +128,80 @@ func TestClientStats(t *testing.T) {
 	}
 }
 
-func TestMissingBinaryError(t *testing.T) {
-	t.Setenv("LINKER_MIHOMO_BIN", "")
+func TestEmbeddedCheckStartStop(t *testing.T) {
 	c := New(t.TempDir())
-	c.bin = ""
-	// Point PATH at an empty dir so a system mihomo cannot be found.
-	t.Setenv("PATH", t.TempDir())
-	err := c.Check([]byte("mixed-port: 7890\n"))
-	if err == nil || !strings.Contains(err.Error(), "mihomo binary not found") {
-		t.Fatalf("Check error = %v, want the where-to-put-it error", err)
+	// A bad config is rejected by mihomo's own parser.
+	if err := c.Check([]byte("proxies:\n  - name: x\n    type: nosuchtype\n")); err == nil {
+		t.Fatal("Check accepted a bad proxy type")
 	}
-	if !strings.Contains(err.Error(), "LINKER_MIHOMO_BIN") {
-		t.Fatalf("Check error should name LINKER_MIHOMO_BIN: %v", err)
+	cfg := []byte("mixed-port: 17890\n" +
+		"external-controller: 127.0.0.1:19090\n" +
+		"secret: testsecret\n" +
+		"mode: rule\n" +
+		"proxies: []\n" +
+		"proxy-groups:\n" +
+		"  - name: Proxy\n" +
+		"    type: select\n" +
+		"    proxies: [DIRECT]\n" +
+		"rules:\n" +
+		"  - MATCH,Proxy\n")
+	if err := c.Check(cfg); err != nil {
+		t.Fatalf("Check: %v", err)
+	}
+	if err := c.Start(cfg); err != nil {
+		t.Fatalf("Start: %v", err)
+	}
+	if !c.Running() {
+		t.Fatal("Running() = false after Start")
+	}
+	if !MixedPortListening("127.0.0.1:17890") {
+		t.Fatal("mixed port not listening after Start")
+	}
+	groups, err := c.Groups()
+	if err != nil {
+		t.Fatalf("Groups: %v", err)
+	}
+	found := false
+	for _, g := range groups {
+		if g.Name == "Proxy" && g.Type == "select" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("groups = %+v, want the Proxy select group", groups)
+	}
+	// Restart with the same config replaces it in place.
+	if err := c.Start(cfg); err != nil {
+		t.Fatalf("second Start: %v", err)
+	}
+	if err := c.Stop(); err != nil {
+		t.Fatalf("Stop: %v", err)
+	}
+	if c.Running() {
+		t.Fatal("Running() = true after Stop")
+	}
+	// Listeners must be gone after Stop.
+	deadline := time.Now().Add(5 * time.Second)
+	for MixedPortListening("127.0.0.1:17890") && time.Now().Before(deadline) {
+		time.Sleep(100 * time.Millisecond)
+	}
+	if MixedPortListening("127.0.0.1:17890") {
+		t.Fatal("mixed port still listening after Stop")
+	}
+	// Stopping again is a no-op, and the core can start again.
+	if err := c.Stop(); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Start(cfg); err != nil {
+		t.Fatalf("Start after Stop: %v", err)
+	}
+	if err := c.Stop(); err != nil {
+		t.Fatal(err)
 	}
 }
 
-func TestParseLogLine(t *testing.T) {
-	line := parseLogLine(`time="2026-12-17T00:00:00+08:00" level=warning msg="[TCP] dial failed"`)
-	if line.Level != "warn" || line.Text != "[TCP] dial failed" {
-		t.Fatalf("line = %+v", line)
+func TestLogLevel(t *testing.T) {
+	if logLevel(2) == "" {
+		t.Fatal("empty level")
 	}
 }
