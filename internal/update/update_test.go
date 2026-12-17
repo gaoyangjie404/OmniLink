@@ -35,13 +35,13 @@ func TestNewer(t *testing.T) {
 }
 
 func TestAssetName(t *testing.T) {
-	if n := AssetName("v0.3.0", "darwin", "arm64"); n != "Linker_v0.3.0_macos.dmg" {
+	if n := AssetName("v0.3.0", "darwin", "arm64"); n != "OmniLink_v0.3.0_macos.dmg" {
 		t.Fatal(n)
 	}
-	if n := AssetName("v0.3.0", "windows", "arm64"); n != "Linker_v0.3.0_windows_arm64.exe" {
+	if n := AssetName("v0.3.0", "windows", "arm64"); n != "OmniLink_v0.3.0_windows_arm64.exe" {
 		t.Fatal(n)
 	}
-	if n := AssetName("v0.3.0", "windows", "amd64"); n != "Linker_v0.3.0_windows_amd64.exe" {
+	if n := AssetName("v0.3.0", "windows", "amd64"); n != "OmniLink_v0.3.0_windows_amd64.exe" {
 		t.Fatal(n)
 	}
 	t.Setenv("APPIMAGE", "")
@@ -49,7 +49,7 @@ func TestAssetName(t *testing.T) {
 		t.Fatalf(".deb install: %s", n)
 	}
 	t.Setenv("APPIMAGE", "/home/me/Applications/Linker.AppImage")
-	if n := AssetName("v0.3.0", "linux", "arm64"); n != "Linker_v0.3.0_linux_arm64.AppImage" {
+	if n := AssetName("v0.3.0", "linux", "arm64"); n != "OmniLink_v0.3.0_linux_arm64.AppImage" {
 		t.Fatal(n)
 	}
 }
@@ -57,12 +57,12 @@ func TestAssetName(t *testing.T) {
 func TestLatestChecksumDownload(t *testing.T) {
 	payload := []byte("pretend this is a dmg")
 	sum := sha256.Sum256(payload)
-	sums := hex.EncodeToString(sum[:]) + "  Linker_v0.3.0_macos.dmg\n" + "00  other\n"
+	sums := hex.EncodeToString(sum[:]) + "  OmniLink_v0.3.0_macos.dmg\n" + "00  other\n"
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/latest":
 			w.Write([]byte(`{"tag_name":"v0.3.0","html_url":"https://example/r","body":"notes","published_at":"2026-12-01T00:00:00Z",
-				"assets":[{"name":"Linker_v0.3.0_macos.dmg","browser_download_url":"` + "http://" + r.Host + `/dmg"},
+				"assets":[{"name":"OmniLink_v0.3.0_macos.dmg","browser_download_url":"` + "http://" + r.Host + `/dmg"},
 				          {"name":"SHA256SUMS","browser_download_url":"` + "http://" + r.Host + `/sums"}]}`))
 		case "/dmg":
 			w.Write(payload)
@@ -95,7 +95,7 @@ func TestLatestChecksumDownload(t *testing.T) {
 		t.Fatalf("%+v %v", r, err)
 	}
 	s, _ := get(context.Background(), r.Assets["SHA256SUMS"])
-	want, err := Checksum(s, "Linker_v0.3.0_macos.dmg")
+	want, err := Checksum(s, "OmniLink_v0.3.0_macos.dmg")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -103,7 +103,7 @@ func TestLatestChecksumDownload(t *testing.T) {
 		t.Fatal("missing file found")
 	}
 	dir := t.TempDir()
-	p, err := Download(context.Background(), http.DefaultClient, r.Assets["Linker_v0.3.0_macos.dmg"], dir, "Linker_v0.3.0_macos.dmg", want)
+	p, err := Download(context.Background(), http.DefaultClient, r.Assets["OmniLink_v0.3.0_macos.dmg"], dir, "OmniLink_v0.3.0_macos.dmg", want)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -123,13 +123,13 @@ func TestLatestChecksumDownload(t *testing.T) {
 // before (or without) the server's Content-Length.
 func TestLatestKeepsAssetSizes(t *testing.T) {
 	body := []byte(`{"tag_name":"v0.3.0","html_url":"https://example/r","published_at":"2026-12-01T00:00:00Z",
-		"assets":[{"name":"Linker_v0.3.0_macos.dmg","browser_download_url":"https://example/dmg","size":45600000},
+		"assets":[{"name":"OmniLink_v0.3.0_macos.dmg","browser_download_url":"https://example/dmg","size":45600000},
 		          {"name":"SHA256SUMS","browser_download_url":"https://example/sums"}]}`)
 	r, err := Latest(context.Background(), func(context.Context, string) ([]byte, error) { return body, nil }, "x")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := r.Sizes["Linker_v0.3.0_macos.dmg"]; got != 45600000 {
+	if got := r.Sizes["OmniLink_v0.3.0_macos.dmg"]; got != 45600000 {
 		t.Fatalf("size = %d", got)
 	}
 	if _, ok := r.Sizes["SHA256SUMS"]; ok {

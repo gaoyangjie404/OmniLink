@@ -259,7 +259,7 @@ export default function Home() {
                 </button>
               )}
             </div>
-            {!server && status.helper !== "" && status.helper !== undefined && (
+            {!server && (
               <div className="flex items-center gap-3" title={t(status.helper_setup ? "tun.hintManual" : "tun.hint")}>
                 <div>
                   <div className="text-[12.5px] font-medium">{t("tun.title")}</div>
@@ -663,7 +663,7 @@ function StatusChips({ server }: { server: boolean }) {
   const chips: { key: string; label: string; value: string; lit?: boolean; go: () => void }[] = [];
   const sp = status.system_proxy;
   if (!server && sp) chips.push({ key: "sysproxy", label: t("ov.sysproxy"), value: on(!!sp.enabled && status.running), lit: !!sp.enabled && status.running, go: () => goTo("overview", "sysproxy") });
-  if (!server && status.helper !== undefined && status.helper !== "") chips.push({ key: "enhanced", label: t("tun.title"), value: on(!!status.tun), lit: !!status.tun, go: () => goTo("settings", "enhanced") });
+  if (!server) chips.push({ key: "enhanced", label: t("tun.title"), value: on(!!status.tun), lit: !!status.tun, go: () => goTo("settings", "enhanced") });
   if (settings) {
     const dns = settings.dns_remote.map(dnsHost).filter(Boolean);
     chips.push({ key: "dns", label: t("home.st.dns"), value: dns.length ? dns[0] + (dns.length > 1 ? ` +${dns.length - 1}` : "") : t("home.st.dnsDefault"), go: () => goTo("settings", "dns") });

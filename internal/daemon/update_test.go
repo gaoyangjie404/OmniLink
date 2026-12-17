@@ -22,7 +22,7 @@ import (
 func TestUpdateCheckDownloadInstall(t *testing.T) {
 	asset := update.AssetName("v9.0.0", runtime.GOOS, runtime.GOARCH)
 	if asset == "" {
-		asset = "Linker_v9.0.0_macos.dmg" // Linux: no app asset; the flow below checks that
+		asset = "OmniLink_v9.0.0_macos.dmg" // Linux: no app asset; the flow below checks that
 	}
 	payload := []byte("new linker")
 	sum := sha256.Sum256(payload)

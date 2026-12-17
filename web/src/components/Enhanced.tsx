@@ -16,7 +16,7 @@ export function EnhancedSwitch() {
   // Where Linker cannot install the helper itself, it must be started by
   // hand first: until it answers, the switch cannot turn enhanced mode on.
   const blocked = needsManualHelper(status);
-  const available = !!status?.helper && (!blocked || !!status?.tun);
+  const available = (!!status?.helper || !!status?.admin_supported) && (!blocked || !!status?.tun);
   const apply = async (on: boolean) => {
     setBusy(on ? "on" : "off");
     try {

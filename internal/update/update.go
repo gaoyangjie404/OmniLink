@@ -22,8 +22,8 @@ import (
 	"time"
 )
 
-// DefaultAPI is the latest-release endpoint of Linker's repository.
-var DefaultAPI = "https://api.github.com/repos/chenhg5/linker/releases/latest"
+// DefaultAPI is the latest-release endpoint of OmniLink's repository.
+var DefaultAPI = "https://api.github.com/repos/gaoyangjie404/OmniLink/releases/latest"
 
 // Release is the latest published release.
 type Release struct {
@@ -113,17 +113,17 @@ func Newer(current, latest string) bool {
 func AssetName(tag, goos, goarch string) string {
 	switch goos {
 	case "darwin":
-		return "Linker_" + tag + "_macos.dmg"
+		return "OmniLink_" + tag + "_macos.dmg"
 	case "windows":
 		if goarch == "arm64" {
-			return "Linker_" + tag + "_windows_arm64.exe"
+			return "OmniLink_" + tag + "_windows_arm64.exe"
 		}
-		return "Linker_" + tag + "_windows_amd64.exe"
+		return "OmniLink_" + tag + "_windows_amd64.exe"
 	case "linux":
 		// Only an AppImage updates itself; a .deb is the package
 		// manager's to update, so there is nothing for Linker to install.
 		if os.Getenv("APPIMAGE") != "" && (goarch == "amd64" || goarch == "arm64") {
-			return "Linker_" + tag + "_linux_" + goarch + ".AppImage"
+			return "OmniLink_" + tag + "_linux_" + goarch + ".AppImage"
 		}
 	}
 	return ""

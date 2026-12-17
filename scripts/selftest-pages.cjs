@@ -89,6 +89,10 @@ async function main() {
     await page.waitForTimeout(800);
     if (!page.url().endsWith("#home")) throw new Error("brand click did not go home: " + page.url());
     console.log("PASS brand click goes home");
+    // Enhanced-mode switch stays on Home even without a helper (Windows
+    // elevation / mihomo core report no helper state).
+    if (!(await page.getByText(/增强模式|Enhanced mode/).count())) throw new Error("enhanced-mode switch missing on Home");
+    console.log("PASS home enhanced-mode switch");
     // Fastest-lines click switches the main group selection.
     const row = page.locator('[data-fastest-line="Osaka 01"]');
     if (!(await row.count())) throw new Error("fastest-lines row for Osaka 01 missing");
