@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { PlanBar, urgent } from "../components/SubPlan";
-import { ArrowDown, ArrowUp, ChevronRight, ClipboardPaste, Eye, EyeOff, FileCode2, Loader2, Power, RefreshCw, Rss, Stethoscope } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronRight, ClipboardPaste, Eye, EyeOff, FileCode2, Loader2, Power, RefreshCw, Rss, Stethoscope } from "lucide-react";
 import { api, type Diagnosis, type Probe } from "../api";
 import { goTo, useApp } from "../state";
 import { useT } from "../i18n";
@@ -342,15 +342,30 @@ export default function Home() {
   );
 }
 
-// Fastest: the quickest lines right now. Display only: switching lives on
-// the Locations page, so a stray click here cannot change the line.
+// Fastest: the quickest lines right now. Clicking a line switches the
+// main group to it, same as choosing it on the Locations page.
 function Fastest() {
-  const { status, delays, regions } = useApp();
+  const { status, delays, regions, refresh } = useApp();
   const { t, lang } = useT();
+  const toast = useToast();
+  const [switching, setSwitching] = useState<string>();
   const group = mainGroup(status);
   const lines = (group?.members ?? [])
     .filter((m) => delays[m]?.ms && !delays[m]?.error)
     .sort((a, b) => (delays[a]?.ms ?? 0) - (delays[b]?.ms ?? 0));
+  const choose = async (m: string) => {
+    if (!group || group.selected === m || switching) return;
+    setSwitching(m);
+    try {
+      await api.select(group.name, m);
+      refresh();
+      toast.ok(t("loc.switched", { place: placeOf(m, lang, regions[m]?.country, regions[m]?.city).place }));
+    } catch (e) {
+      toast.fail(e);
+    } finally {
+      setSwitching(undefined);
+    }
+  };
   return (
     <section className="card flex min-h-0 flex-col p-4">
       <div className="flex items-center justify-between text-[12px] text-muted">
@@ -364,13 +379,26 @@ function Fastest() {
         {lines.map((m) => {
           const p = placeOf(m, lang, regions[m]?.country, regions[m]?.city);
           const active = group?.selected === m;
+          const busy = switching === m;
           return (
-            <div key={m} className={`flex h-[42px] w-full items-center gap-3 rounded-xl px-2.5 ${active ? "bg-accent/[0.12]" : ""}`}>
+            <button
+              key={m}
+              onClick={() => choose(m)}
+              disabled={!!switching}
+              aria-current={active ? "true" : undefined}
+              title={active ? t("loc.current") : t("home.fastestSwitch", { place: p.place })}
+              data-fastest-line={m}
+              className={`flex h-[42px] w-full items-center gap-3 rounded-xl px-2.5 text-left transition-colors ${
+                active ? "bg-accent/[0.12] font-semibold" : "hover:bg-fg/[0.05]"
+              } ${switching && !busy ? "opacity-60" : ""}`}
+            >
               <Flag code={p.code} size={18} />
               <span className="min-w-0 flex-1 truncate text-[13px]">{status?.nicknames?.[m] || p.label}</span>
+              {active && <Check size={14} className="shrink-0 text-accent2" aria-label={t("loc.current")} />}
+              {busy && <Loader2 size={14} className="shrink-0 animate-spin text-accent2" />}
               <span className="shrink-0 text-[11.5px] text-muted">{p.place}</span>
               <span className={`w-16 shrink-0 text-right font-mono text-[12px] font-semibold tabular-nums ${(delays[m]?.ms ?? 999) < 150 ? "text-good" : (delays[m]?.ms ?? 999) < 300 ? "text-warn" : "text-bad"}`}>{delays[m]?.ms} ms</span>
-            </div>
+            </button>
           );
         })}
       </div>

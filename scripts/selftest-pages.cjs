@@ -16,7 +16,7 @@ async function main() {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "omnilink-selftest-"));
   const [apiPort, mixedPort] = await Promise.all([freePort(), freePort()]);
   fs.writeFileSync(path.join(home, "profile.yaml"),
-    `mode: rule\nlisten: 127.0.0.1:${mixedPort}\nproxies:\n  - {name: Tokyo 01, type: shadowsocks, server: 127.0.0.1, port: 9, method: aes-128-gcm, password: selftest}\ngroups:\n  - {name: Proxy, type: select, proxies: [Tokyo 01, DIRECT]}\nrules:\n  - MATCH,Proxy\n`, { mode: 0o600 });
+    `mode: rule\nlisten: 127.0.0.1:${mixedPort}\nproxies:\n  - {name: Tokyo 01, type: shadowsocks, server: 127.0.0.1, port: 9, method: aes-128-gcm, password: selftest}\n  - {name: Osaka 01, type: shadowsocks, server: 127.0.0.1, port: 9, method: aes-128-gcm, password: selftest}\ngroups:\n  - {name: Proxy, type: select, proxies: [Tokyo 01, Osaka 01, DIRECT]}\nrules:\n  - MATCH,Proxy\n`, { mode: 0o600 });
   const daemon = spawn(BIN, ["--home", home, "daemon", "run", "--addr", `127.0.0.1:${apiPort}`],
     { env: { ...process.env, LINKER_HOME: "", LINKER_SECRETS: "file" }, stdio: "ignore" });
   try {
@@ -24,6 +24,13 @@ async function main() {
     for (let i = 0; i < 100 && !fs.existsSync(epFile); i++) await sleep(100);
     const ep = JSON.parse(fs.readFileSync(epFile, "utf8"));
     const ui = http.createServer((req, res) => {
+      // Fake delays so Home's fastest-lines list has clickable rows.
+      if (req.url.startsWith("/v1/delays")) {
+        const at = new Date().toISOString();
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ delays: { "Tokyo 01": { ms: 96, at }, "Osaka 01": { ms: 120, at } } }));
+        return;
+      }
       if (req.url.startsWith("/v1/")) {
         const up = http.request({ host: "127.0.0.1", port: apiPort, path: req.url, method: req.method,
           headers: { ...req.headers, host: `127.0.0.1:${apiPort}`, authorization: `Bearer ${ep.token}` } },
@@ -75,6 +82,22 @@ async function main() {
     if (!/Apps|应用/.test(more) || !/Logs|日志/.test(more)) throw new Error("More sheet entries missing");
     console.log("PASS more sheet");
     if (process.env.SELFTEST_SHOT) await page.screenshot({ path: process.env.SELFTEST_SHOT });
+    // Brand click returns Home from another page (close the More sheet first).
+    await page.mouse.click(20, 20);
+    await page.waitForTimeout(400);
+    await page.locator("[data-brand-home]").click();
+    await page.waitForTimeout(800);
+    if (!page.url().endsWith("#home")) throw new Error("brand click did not go home: " + page.url());
+    console.log("PASS brand click goes home");
+    // Fastest-lines click switches the main group selection.
+    const row = page.locator('[data-fastest-line="Osaka 01"]');
+    if (!(await row.count())) throw new Error("fastest-lines row for Osaka 01 missing");
+    await row.click();
+    await page.waitForTimeout(1000);
+    const st = await (await fetch(`${base}/v1/status`)).json();
+    const sel = (st.groups || []).find((g) => g.name === "Proxy")?.selected;
+    if (sel !== "Osaka 01") throw new Error("fastest-lines click did not switch, selected=" + sel);
+    console.log("PASS fastest-lines click switches node");
     if (errors.length) throw new Error("page errors: " + errors.join("; "));
     await browser.close(); ui.close();
     console.log("RESULT pass");

@@ -152,14 +152,23 @@ export default function App() {
     <div className="relative flex h-full flex-col overflow-hidden bg-bg">
       {/* Slim top bar: brand and live state; the drag area on macOS. */}
       <header className={`drag flex shrink-0 items-center gap-3 px-6 pb-2 ${mac ? "pt-12" : "pt-4"}`}>
-        <Logo />
-        <div className="min-w-0">
-          <div className="text-[16px] font-semibold leading-tight">OmniLink</div>
-          <div className="mt-0.5 flex items-center gap-1.5 text-[11.5px] text-muted">
-            <span className={`h-1.5 w-1.5 rounded-full ${offline ? "bg-bad" : paused ? "bg-warn" : running ? "bg-good" : "bg-muted/50"}`} />
-            {offline ? t("state.offline") : paused ? t("home.paused") : running ? t("home.connected") : t("home.notConnected")}
-          </div>
-        </div>
+        {/* Brand doubles as Home, from any page. */}
+        <button
+          onClick={() => go("home")}
+          aria-label={t("nav.home")}
+          title={t("nav.home")}
+          data-brand-home
+          className="no-drag -m-1.5 flex min-w-0 items-center gap-3 rounded-2xl p-1.5 text-left transition-colors hover:bg-fg/[0.05]"
+        >
+          <Logo />
+          <span className="min-w-0">
+            <span className="block text-[16px] font-semibold leading-tight">OmniLink</span>
+            <span className="mt-0.5 flex items-center gap-1.5 text-[11.5px] text-muted">
+              <span className={`h-1.5 w-1.5 rounded-full ${offline ? "bg-bad" : paused ? "bg-warn" : running ? "bg-good" : "bg-muted/50"}`} />
+              {offline ? t("state.offline") : paused ? t("home.paused") : running ? t("home.connected") : t("home.notConnected")}
+            </span>
+          </span>
+        </button>
         <div className="no-drag ml-auto flex items-center gap-4">
           {running && traffic && (
             <span className="hidden font-mono text-[11px] tabular-nums text-muted sm:block">
