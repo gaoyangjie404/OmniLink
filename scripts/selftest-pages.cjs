@@ -23,7 +23,24 @@ async function main() {
     const epFile = path.join(home, "daemon.json");
     for (let i = 0; i < 100 && !fs.existsSync(epFile); i++) await sleep(100);
     const ep = JSON.parse(fs.readFileSync(epFile, "utf8"));
+    let testCalls = 0;
     const ui = http.createServer((req, res) => {
+      // Fake latency retest: count calls, flip the order (Osaka fastest).
+      if (req.url.startsWith("/v1/test") && req.method === "POST") {
+        testCalls++;
+        req.resume();
+        req.on("end", () => {
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ url: "https://example.invalid", results: [
+            { name: "Osaka 01", ms: 80 }, { name: "Tokyo 01", ms: 150 }] }));
+        });
+        return;
+      }
+      if (req.url.startsWith("/__selftest/test-calls")) {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ calls: testCalls }));
+        return;
+      }
       // Fake delays so Home's fastest-lines list has clickable rows.
       if (req.url.startsWith("/v1/delays")) {
         const at = new Date().toISOString();
@@ -134,6 +151,26 @@ async function main() {
     const sel = (st.groups || []).find((g) => g.name === "Proxy")?.selected;
     if (sel !== "Osaka 01") throw new Error("fastest-lines click did not switch, selected=" + sel);
     console.log("PASS fastest-lines click switches node");
+    // Fastest-lines refresh button: renders beside All, and clicking it
+    // retests (POST /v1/test) and re-sorts by the new delays. The button
+    // is disabled while the core is off, so start it first.
+    const refreshBtn = page.locator("[data-fastest-refresh]");
+    if (!(await refreshBtn.count())) throw new Error("fastest-lines refresh button missing");
+    await fetch(`${base}/v1/core/start`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    await page.waitForFunction(() => !document.querySelector("[data-fastest-refresh]")?.disabled, null, { timeout: 15000 });
+    if (process.env.SELFTEST_FASTEST_SHOT) {
+      const box = await refreshBtn.boundingBox();
+      await page.screenshot({ path: process.env.SELFTEST_FASTEST_SHOT });
+      fs.writeFileSync(process.env.SELFTEST_FASTEST_SHOT + ".box.json", JSON.stringify(box));
+    }
+    const before = (await (await fetch(`${base}/__selftest/test-calls`)).json()).calls;
+    await refreshBtn.click();
+    await page.waitForTimeout(1200);
+    const after = (await (await fetch(`${base}/__selftest/test-calls`)).json()).calls;
+    if (after !== before + 1) throw new Error(`refresh click did not retest once: ${before} -> ${after}`);
+    const firstRow = await page.locator("[data-fastest-line]").first().getAttribute("data-fastest-line");
+    if (firstRow !== "Osaka 01") throw new Error("fastest list did not re-sort after retest, first=" + firstRow);
+    console.log("PASS fastest-lines refresh retests and re-sorts");
     if (errors.length) throw new Error("page errors: " + errors.join("; "));
     await browser.close(); ui.close();
     console.log("RESULT pass");

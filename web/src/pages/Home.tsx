@@ -349,11 +349,13 @@ export default function Home() {
 // Fastest: the quickest lines right now. Clicking a line switches the
 // main group to it, same as choosing it on the Locations page.
 function Fastest() {
-  const { status, delays, regions, refresh } = useApp();
+  const { status, delays, regions, refresh, runTest, testing } = useApp();
   const { t, lang } = useT();
   const toast = useToast();
   const [switching, setSwitching] = useState<string>();
   const group = mainGroup(status);
+  const testNames = (group?.members ?? []).filter((m) => m !== "DIRECT" && m !== "REJECT");
+  const retesting = testNames.some((m) => testing.has(m));
   const lines = (group?.members ?? [])
     .filter((m) => delays[m]?.ms && !delays[m]?.error)
     .sort((a, b) => (delays[a]?.ms ?? 0) - (delays[b]?.ms ?? 0));
@@ -374,9 +376,21 @@ function Fastest() {
     <section className="card flex min-h-0 flex-col p-4">
       <div className="flex items-center justify-between text-[12px] text-muted">
         {t("home.fastest")}
-        <button className="flex items-center text-accent2 hover:underline" onClick={() => goTo("locations")}>
-          {t("home.all")} <ChevronRight size={14} />
-        </button>
+        <span className="flex items-center gap-3">
+          <button
+            className="flex items-center gap-1 text-accent2 hover:underline disabled:cursor-not-allowed disabled:opacity-50 disabled:no-underline"
+            disabled={!status?.running || testNames.length === 0 || retesting}
+            title={t("home.fastestRefresh")}
+            data-fastest-refresh
+            onClick={() => runTest(testNames).catch(toast.fail)}
+          >
+            <RefreshCw size={13} className={retesting ? "animate-spin" : ""} />
+            {t("home.fastestRefresh")}
+          </button>
+          <button className="flex items-center text-accent2 hover:underline" onClick={() => goTo("locations")}>
+            {t("home.all")} <ChevronRight size={14} />
+          </button>
+        </span>
       </div>
       <div className="mt-2 min-h-0 flex-1 overflow-y-auto pr-1">
         {lines.length === 0 && <p className="pt-2 text-[12px] text-muted">{t("home.fastestEmpty")}</p>}
