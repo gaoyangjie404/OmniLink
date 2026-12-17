@@ -27,9 +27,7 @@ import (
 	"github.com/chenhg5/linker/internal/autostart"
 	"github.com/chenhg5/linker/internal/cli"
 	"github.com/chenhg5/linker/internal/client"
-	"github.com/chenhg5/linker/internal/core"
-	"github.com/chenhg5/linker/internal/core/mihomo"
-	"github.com/chenhg5/linker/internal/core/singbox"
+	"github.com/chenhg5/linker/internal/core/remote"
 	"github.com/chenhg5/linker/internal/daemon"
 	"github.com/chenhg5/linker/internal/elevation"
 	"github.com/chenhg5/linker/internal/instance"
@@ -64,6 +62,12 @@ const quitDeadline = 12 * time.Second
 var instanceLock *instance.Lock
 
 func main() {
+	if desktopWorkerBuild && !remote.OrdinaryWorkerAllowed() {
+		startFailed(errors.New("this OmniLink Core Preview must run without administrator privileges"))
+		exitApp(1)
+		return
+	}
+
 	// The elevated copy consumes its own arguments before anything reads the
 	// home, the API address or the instance lock.
 	if rest, err := applyElevatedArgs(os.Args[1:]); err != nil {
@@ -73,7 +77,7 @@ func main() {
 	}
 	// Windows elevated mode runs a second core in this process: cli.DaemonCore
 	// asks NewCore for it, the same constructor the CLI's daemon uses.
-	cli.NewCore = func() core.Core { return singbox.New() }
+	setupCLICore()
 	if handled, err := dispatchHelper(os.Args[1:]); handled {
 		if err != nil {
 			log.Fatal(err)
@@ -229,8 +233,9 @@ func run() error {
 	if isPreview() {
 		noUpdates = "a preview build; it is rebuilt, not updated"
 	}
-	svc, err := daemon.New(daemon.Config{Home: home, Core: cli.DaemonCore(singbox.New(), helperLabel()),
-		Cores: map[string]func() core.Core{"mihomo": func() core.Core { return mihomo.New(home) }}, AppExe: exe,
+	localCore, optionalCores := desktopCores(home, exe)
+	svc, err := daemon.New(daemon.Config{Home: home, Core: cli.DaemonCore(localCore, helperLabel()),
+		Cores: optionalCores, AppExe: exe,
 		InstallHelper: installHelper, HelperRegistration: helperRegistrationFunc(), OpenHelperApproval: openHelperApprovalFunc(), InstallUpdate: updateInstaller(), NoUpdates: noUpdates})
 	if err != nil {
 		return err

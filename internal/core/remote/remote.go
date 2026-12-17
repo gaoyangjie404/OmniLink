@@ -368,6 +368,8 @@ func (c *Client) call(ctx context.Context, path string, in, out any) error {
 		return fmt.Errorf("Linker Helper: %w", err)
 	}
 	defer resp.Body.Close()
+	// Finish reading the frame so a worker can reuse its single private stream.
+	defer io.Copy(io.Discard, resp.Body)
 	if resp.StatusCode == http.StatusNotFound {
 		return errNoPath
 	}

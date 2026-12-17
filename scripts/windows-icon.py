@@ -4,10 +4,20 @@
 Release builds consume the committed ICO/PNG and need no SVG renderer.
 """
 from pathlib import Path
+import argparse
 import struct
 import cairosvg
 
+parser = argparse.ArgumentParser()
+parser.add_argument('--preview-tray', action='store_true',
+                    help='create a tray fallback from the existing app logo if missing')
+args = parser.parse_args()
 root = Path(__file__).resolve().parent.parent / 'cmd/linker-app/build/windows-icon'
+if args.preview_tray:
+    tray = root.parent / 'tray-template.png'
+    if not tray.exists():
+        cairosvg.svg2png(url=str(root.parent / 'logo.svg'), write_to=str(tray),
+                         output_width=32, output_height=32)
 sizes = (16, 20, 24, 32, 40, 48, 64, 256)
 frames = []
 for size in sizes:

@@ -119,3 +119,60 @@ Sources:
 - [Official Azure Action OIDC setup](https://github.com/Azure/artifact-signing-action/blob/main/docs/OIDC.md)
 - [SignPath Foundation terms](https://signpath.org/terms), [application](https://signpath.org/apply) and [GitHub Action](https://github.com/SignPath/github-action-submit-signing-request)
 - [DigiCert pricing, key storage and integrations](https://www.digicert.com/signing/code-signing-certificates)
+
+## Independent-core Windows Preview
+
+This portable experiment does not replace a normal installer. Run the build
+from a POSIX shell with Go and Make. If artwork is missing from the checkout,
+the target regenerates Windows resources from the existing SVGs. That
+fallback requires Python 3 with CairoSVG and its native Cairo dependency.
+
+```sh
+make windows-core-preview VERSION=v0.5.1-preview
+```
+
+Copy the entire `bin/cores-preview-amd64/` directory (or use
+`GOARCH=arm64` and copy `bin/cores-preview-arm64/`):
+
+```text
+OmniLink-Preview.exe
+omnilink-core-mihomo.exe
+omnilink-core-singbox.exe
+resources/README.txt
+```
+
+The custom sing-box and mihomo adapters run in their own processes. The
+UI/core RPC travels over inherited pipes, not a TCP management listener.
+The engines still use the Preview profile's normal rule database handling;
+the portable build does not install any service or bundle geographic data.
+The portable Preview refuses elevated startup and does not offer TUN; the
+existing stable build and already installed service are not changed. Stop
+the Preview before manually replacing an executable with a trusted worker
+built for the same private RPC protocol.
+
+### Optional independent update feeds
+
+Without explicitly configured feeds, the bundled workers work offline and
+do not query the internet for upgrades. Builders enable signed updates
+by passing `CORE_RELEASE_PUBKEY` (the raw Ed25519 public key, lowercase hex),
+`MIHOMO_RELEASE_FEED` and/or `SINGBOX_RELEASE_FEED` (HTTPS manifest URLs).
+Do not put the private key in the repo, application, or release assets.
+
+Each feed serves a JSON envelope with base64 `payload` and `signature`.
+Sign the exact decoded payload bytes using Ed25519. The payload is a JSON
+object with `engine` (`mihomo` or `sing-box`), `os` (`windows`), `arch`
+(`amd64` or `arm64`), `protocol` (currently 1), a strictly increasing
+`sequence`, executable `url` (HTTPS), exact byte `size`, and lowercase
+`sha256` of the **uncompressed** executable. A feed URL may use
+`{os}` and `{arch}` placeholders to publish separate manifests per platform
+and architecture (e.g. `mihomo-{arch}.json`).
+Publish the executable before its manifest and version release artifacts by
+content or release version. Use a publisher-controlled key and do not point
+the feed at arbitrary upstream releases.
+
+At launch, a download is staged in the Preview profile and cannot replace a
+running process. The next launch checks the stored signature and file digest,
+then checks worker identity, protocol, configuration and startup. It can fall
+back to its last working worker or the bundled worker. This is ordinary-user
+only; no candidate is copied to a service's protected install location.
+A failed feed request has no effect on launch or the current proxy.

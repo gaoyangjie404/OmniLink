@@ -1,0 +1,6 @@
+OmniLink Core Preview resources
+===============================
+The two engine executables are beside the application, not in this folder.
+This Preview does not install an elevated service or enable enhanced mode.
+The engines retain their normal profile data and rule database behavior.
+Keep these files together when moving the portable Preview.

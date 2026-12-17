@@ -19,7 +19,7 @@ LDFLAGS := -s -w \
 # Everything except the desktop app, which needs cgo + WebKit (macOS) to build.
 PKGS = $(shell go list ./... | grep -v /cmd/linker-app)
 
-.PHONY: helper-revision build vet test check cross clean web app preview-app windows-app windows-resource-check linux-app linux-package openwrt tun-e2e gateway-e2e server-e2e ui-smoke ios-framework ios-project ios-build ios-archive android-aar
+.PHONY: helper-revision build vet test check cross clean web app preview-app windows-app windows-core-preview windows-resource-check linux-app linux-package openwrt tun-e2e gateway-e2e server-e2e ui-smoke ios-framework ios-project ios-build ios-archive android-aar
 
 build:
 	go build -tags "$(TAGS)" -trimpath -ldflags "$(LDFLAGS)" -o bin/linker ./cmd/linker
@@ -200,6 +200,12 @@ linux-package: linux-app
 # data folder, port 9098 and login item, beside the official app.
 # Resources are regenerated for every build so VERSION cannot go stale.
 # Remove the object on success or failure; direct Go builds stay unaffected.
+windows_tag_separator := ,
+WINDOWS_EXTRA_TAGS ?=
+WINDOWS_EXTRA_LDFLAGS ?=
+CORE_RELEASE_PUBKEY ?=
+MIHOMO_RELEASE_FEED ?=
+SINGBOX_RELEASE_FEED ?=
 WINDOWS_EXE = $(if $(filter preview,$(FLAVOR)),Linker-Preview.exe,Linker.exe)
 windows-app:
 	@set -eu; \
@@ -210,8 +216,25 @@ windows-app:
 		$(GO_WINRES) make --arch "$$arch" --out cmd/linker-app/rsrc --in cmd/linker-app/build/winres.json \
 			--file-version "$(VERSION)" --product-version "$(VERSION)"; \
 		test -s "$$resource"; \
-		GOOS=windows GOARCH=$$arch CGO_ENABLED=0 go build -tags "production,$(TAGS)" -trimpath \
-			-ldflags "$(LDFLAGS) -X main.flavor=$(FLAVOR) -H windowsgui" -o bin/$(WINDOWS_EXE) ./cmd/linker-app
+		GOOS=windows GOARCH=$$arch CGO_ENABLED=0 go build -tags "production,$(TAGS)$(if $(WINDOWS_EXTRA_TAGS),$(windows_tag_separator)$(WINDOWS_EXTRA_TAGS))" -trimpath \
+			-ldflags "$(LDFLAGS) -X main.flavor=$(FLAVOR) $(WINDOWS_EXTRA_LDFLAGS) -H windowsgui" -o bin/$(WINDOWS_EXE) ./cmd/linker-app
+
+# Build a standalone Preview folder, with the two ordinary-user workers.
+windows-core-preview:
+	@set -eu; \
+		arch=$${GOARCH:-amd64}; \
+		dest=bin/cores-preview-$$arch; \
+		if ! test -f cmd/linker-app/build/tray-template.png || ! test -f cmd/linker-app/build/windows-icon/256.png || ! test -f cmd/linker-app/build/windows-icon/icon.ico; then \
+			python3 scripts/windows-icon.py --preview-tray; \
+		fi; \
+		mkdir -p "$$dest/resources"; \
+		for engine in singbox mihomo; do \
+			GOOS=windows GOARCH=$$arch CGO_ENABLED=0 go build -tags "$(TAGS)" -trimpath \
+				-ldflags "$(LDFLAGS)" -o "$$dest/omnilink-core-$$engine.exe" "./cmd/omnilink-core-$$engine"; \
+		done; \
+		cp docs/core-preview-resources.txt "$$dest/resources/README.txt"; \
+		$(MAKE) windows-app FLAVOR=preview WINDOWS_EXTRA_TAGS=coreworkers WINDOWS_EXE="cores-preview-$$arch/OmniLink-Preview.exe" \
+			WINDOWS_EXTRA_LDFLAGS="-X main.coreReleaseKey=$(CORE_RELEASE_PUBKEY) -X main.mihomoReleaseFeed=$(MIHOMO_RELEASE_FEED) -X main.singboxReleaseFeed=$(SINGBOX_RELEASE_FEED)"
 
 # Inspect the actual PE, extracted version/manifest, and every icon size.
 # Example: make windows-resource-check EXE=bin/Linker.exe KIND=gui VERSION=v1.2.3

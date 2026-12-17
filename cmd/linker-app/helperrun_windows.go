@@ -1,3 +1,5 @@
+//go:build !coreworkers
+
 package main
 
 import (

@@ -67,6 +67,10 @@ func elevatedCommandArgs(pid int, home, api string) []string {
 // the new process was launched (not when it is ready); the caller quits so
 // the new one can take the instance lock. UAC cancelled is ErrCancelled.
 func relaunchElevatedForTUN(home, api string) error {
+	if desktopWorkerBuild {
+		return errors.New("enhanced mode is not available in the ordinary-user Core Preview")
+	}
+
 	exe, err := os.Executable()
 	if err != nil {
 		return err
