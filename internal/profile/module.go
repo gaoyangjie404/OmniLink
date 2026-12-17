@@ -43,16 +43,16 @@ type ModuleSkip struct {
 // SkipReasons are the reasons a part of a module is skipped, by code, in
 // English; {key} is the skip's Key.
 var SkipReasons = map[string]string{
-	"mitm":         "MITM needs a trusted root certificate; Linker does not decrypt HTTPS",
+	"mitm":         "MITM needs a trusted root certificate; OmniLink does not decrypt HTTPS",
 	"script":       "scripts are never run",
-	"rewrite":      "rewriting needs MITM, which Linker does not do",
+	"rewrite":      "rewriting needs MITM, which OmniLink does not do",
 	"panel":        "panels run scripts, which are never run",
 	"proxy":        "a module does not add lines; use a subscription",
 	"proxy_group":  "a module does not add policy groups",
 	"section":      "section is not supported",
 	"general_dns":  "{key} changes every lookup; set DNS in Settings instead",
 	"general":      "{key} is not taken from modules",
-	"needs_mitm":   "needs MITM, which Linker does not do",
+	"needs_mitm":   "needs MITM, which OmniLink does not do",
 	"remote_list":  "names a remote rule list: subscribe to it as a rule list instead",
 	"invalid_rule": "unsupported or invalid rule",
 	"final":        "a module cannot set the final rule",
