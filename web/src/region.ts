@@ -94,7 +94,7 @@ export type Quality = "great" | "ok" | "slow" | "down" | "unknown";
 export function qualityOf(ms?: number, error?: string): Quality {
   if (error) return "down";
   if (ms === undefined) return "unknown";
-  if (ms < 200) return "great";
-  if (ms < 500) return "ok";
+  if (ms < 150) return "great";
+  if (ms < 300) return "ok";
   return "slow";
 }

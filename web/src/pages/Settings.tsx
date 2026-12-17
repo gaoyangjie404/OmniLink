@@ -83,7 +83,7 @@ function FakeIPFilter({ value, busy, save }: { value: string[]; busy: boolean; s
 // anchor: links elsewhere (Home's status) open Settings at this row.
 function Row({ title, hint, children, anchor }: { title: string; hint: React.ReactNode; children: React.ReactNode; anchor?: string }) {
   return (
-    <div className="flex items-center justify-between gap-6 border-b border-line/60 px-5 py-3.5 last:border-0" data-anchor={anchor}>
+    <div className="flex items-center justify-between gap-6 border-b border-line/50 px-6 py-4 last:border-0" data-anchor={anchor}>
       <div className="min-w-0">
         <div className="font-medium">{title}</div>
         <div className="mt-0.5 text-[12px] text-muted">{hint}</div>
@@ -306,6 +306,20 @@ export default function Settings() {
           </Row>
         </section>
         <section className="card overflow-hidden">
+          <Row title={t("set.core")} hint={t("set.core.hint")}>
+            <Segmented
+              value={s.core ?? "sing-box"}
+              options={[
+                { value: "sing-box", label: "sing-box" },
+                { value: "mihomo", label: "mihomo" },
+              ]}
+              onChange={pickCore}
+            />
+          </Row>
+          {geoPending && geo && <GeoBanner geo={geo} onDownload={() => void downloadGeo()} onCancel={() => setGeoPending(false)} />}
+          <GeoRow geo={geo} onDownload={() => void downloadGeo()} />
+        </section>
+        <section className="card overflow-hidden">
           <div className="label border-b border-line px-5 py-2.5">{t("set.general")}</div>
           <UpdateRow />
           {s.update_reminders !== undefined && (
@@ -363,18 +377,6 @@ export default function Settings() {
               ))}
             </div>
           </Row>
-          <Row title={t("set.core")} hint={t("set.core.hint")}>
-            <Segmented
-              value={s.core ?? "sing-box"}
-              options={[
-                { value: "sing-box", label: "sing-box" },
-                { value: "mihomo", label: "mihomo" },
-              ]}
-              onChange={pickCore}
-            />
-          </Row>
-          {geoPending && geo && <GeoBanner geo={geo} onDownload={() => void downloadGeo()} onCancel={() => setGeoPending(false)} />}
-          <GeoRow geo={geo} onDownload={() => void downloadGeo()} />
           {server ? (
             <Row title={t("srv.title")} hint={<span data-server-note>{t("srv.hint")}</span>}>
               <button className="btn-ghost" onClick={() => goTo("devices")}>

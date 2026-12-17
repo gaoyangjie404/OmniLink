@@ -186,8 +186,8 @@ export default function App() {
         aria-current={active ? "page" : undefined}
         onClick={() => setPage(p.id)}
         title={i !== undefined ? `${t(p.label)}  ${mac ? "⌘" : "Ctrl+"}${i + 1}` : t(p.label)}
-        className={`relative z-10 flex items-center gap-3 rounded-lg px-3 transition-colors ${compact ? "h-8 text-[13px]" : "h-9 text-[13.5px]"} ${
-          active ? "font-medium text-fg" : "text-fg/70 hover:bg-fg/[0.04] hover:text-fg"
+        className={`relative z-10 flex items-center gap-3 rounded-full px-4 transition-colors ${compact ? "h-9 text-[13px]" : "h-11 text-[14px]"} ${
+          active ? "font-semibold text-fg" : "text-fg/70 hover:bg-fg/[0.04] hover:text-fg"
         }`}
       >
         <Icon size={compact ? 15 : 16} strokeWidth={active ? 2.1 : 1.7} className={active ? "text-accent2" : ""} />
@@ -203,11 +203,11 @@ export default function App() {
     <div className="flex h-full overflow-hidden">
       {/* macOS draws its window buttons over the sidebar's top; elsewhere the
           system title bar sits above it, so no room is kept. */}
-      <aside className={`drag flex h-full min-h-0 w-[220px] shrink-0 flex-col bg-sidebar pb-4 ${mac ? "pt-12" : "pt-5"}`}>
+      <aside className={`drag flex h-full min-h-0 w-[236px] shrink-0 flex-col bg-sidebar pb-4 ${mac ? "pt-12" : "pt-5"}`}>
         <div className="mb-6 flex shrink-0 items-center gap-3 px-[22px]">
           <Logo />
           <div className="min-w-0">
-            <div className="text-[15px] font-semibold leading-tight">Linker</div>
+            <div className="text-[16px] font-semibold leading-tight">OmniLink</div>
             <div className="mt-0.5 flex items-center gap-1.5 text-[11.5px] text-muted">
               <span className={`h-1.5 w-1.5 rounded-full ${offline ? "bg-bad" : paused ? "bg-warn" : running ? "bg-good" : "bg-muted/50"}`} />
               {offline ? t("state.offline") : paused ? t("home.paused") : running ? t("home.connected") : t("home.notConnected")}
@@ -221,14 +221,14 @@ export default function App() {
           {selection && (
             <div
               aria-hidden="true"
-              className="sidebar-selection pointer-events-none absolute inset-x-0 top-0 rounded-lg bg-panel shadow-card"
+              className="sidebar-selection pointer-events-none absolute inset-x-0 top-0 rounded-full bg-accent/[0.16]"
               style={{ height: selection.height, transform: `translate3d(0, ${selection.top}px, 0)` }}
             />
           )}
           <nav className="no-drag relative flex flex-col gap-1">{main.map((p, i) => item(p, i))}</nav>
           <div className="relative mx-3 mt-5 border-t border-line/70" />
           <button
-            className="no-drag relative mt-3 flex h-8 w-full items-center rounded-lg px-3 text-[12.5px] font-medium text-muted transition-colors hover:bg-fg/[0.04] hover:text-fg"
+            className="no-drag relative mt-3 flex h-9 w-full items-center rounded-full px-4 text-[12.5px] font-medium text-muted transition-colors hover:bg-fg/[0.04] hover:text-fg"
             onClick={() => setShowAdvanced((v) => !v)}
             aria-expanded={showAdvanced}
           >
@@ -274,7 +274,7 @@ export default function App() {
 
 function Logo() {
   return (
-    <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px] bg-fg text-bg">
+    <span className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[11px] bg-accent text-bg">
       <LogoMark size={15} />
     </span>
   );

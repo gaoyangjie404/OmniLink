@@ -77,7 +77,7 @@ export function GeoRow({ geo, onDownload }: { geo?: GeoDataStatus; onDownload: (
         ? t("geo.installed", { date: geo.updated_at ? new Date(geo.updated_at).toLocaleDateString(lang) : "" })
         : t("geo.missing");
   return (
-    <div className="flex items-center justify-between gap-6 border-b border-line/60 px-5 py-3.5 last:border-0" data-geo-row>
+    <div className="flex items-center justify-between gap-6 border-b border-line/50 px-6 py-4 last:border-0" data-geo-row>
       <div className="min-w-0">
         <div className="font-medium">{t("geo.title")}</div>
         <div className="mt-0.5 text-[12px] text-muted">{hint}</div>

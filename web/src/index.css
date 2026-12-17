@@ -183,10 +183,10 @@ select,
 
 @layer components {
   .card {
-    @apply bg-panel rounded-2xl shadow-card;
+    @apply bg-panel rounded-[20px] shadow-card border border-line/60;
   }
   .btn {
-    @apply inline-flex items-center gap-1.5 rounded-lg px-3.5 h-8 text-[13px] font-medium transition-colors disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-1.5 rounded-full px-4 h-9 text-[13px] font-medium transition-all disabled:opacity-50;
   }
   .btn-primary {
     @apply btn bg-accent text-bg;
@@ -195,13 +195,13 @@ select,
     background-color: rgb(var(--accent-hover) / var(--accent-hover-alpha));
   }
   .btn-ghost {
-    @apply btn text-fg hover:bg-fg/5 border border-line bg-panel;
+    @apply btn text-fg bg-fg/[0.05] hover:bg-fg/[0.09] border border-line/70;
   }
   .btn-icon {
-    @apply inline-flex items-center justify-center rounded-md w-7 h-7 text-muted hover:text-fg hover:bg-fg/5;
+    @apply inline-flex items-center justify-center rounded-full w-8 h-8 text-muted hover:text-fg hover:bg-fg/[0.06];
   }
   .field {
-    @apply h-8 rounded-lg border border-line bg-panel px-3 text-[13px] outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 placeholder:text-muted/70;
+    @apply h-9 rounded-xl border border-line bg-panel px-3.5 text-[13px] outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 placeholder:text-muted/70;
   }
   .label {
     @apply text-[11px] font-semibold uppercase tracking-wide text-muted;

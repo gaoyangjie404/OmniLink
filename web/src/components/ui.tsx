@@ -13,23 +13,23 @@ export function Switch({ on, onChange, disabled, label }: { on: boolean; onChang
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!on)}
-      className={`relative h-[22px] w-[38px] shrink-0 rounded-full transition-colors disabled:opacity-50 ${on ? "bg-accent2" : "bg-fg/15"}`}
+      className={`relative h-[26px] w-[46px] shrink-0 rounded-full transition-colors disabled:opacity-50 ${on ? "bg-accent2" : "bg-fg/15"}`}
     >
-      <span className={`absolute top-[2px] h-[18px] w-[18px] rounded-full bg-white shadow transition-all ${on ? "left-[18px]" : "left-[2px]"}`} />
+      <span className={`absolute top-[3px] h-[20px] w-[20px] rounded-full bg-white shadow transition-all ${on ? "left-[23px]" : "left-[3px]"}`} />
     </button>
   );
 }
 
 export function Segmented<T extends string>({ value, options, onChange, compact }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; compact?: boolean }) {
   return (
-    <div className="inline-flex rounded-lg bg-fg/[0.06] p-0.5">
+    <div className="inline-flex rounded-full bg-fg/[0.06] p-1">
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           onClick={() => onChange(o.value)}
-          className={`h-7 whitespace-nowrap rounded-md ${compact ? "px-2.5" : "px-3.5"} text-[13px] font-medium transition-all ${
-            value === o.value ? "bg-panel text-fg shadow-sm" : "text-muted hover:text-fg"
+          className={`h-8 whitespace-nowrap rounded-full ${compact ? "px-3" : "px-4"} text-[13px] font-medium transition-all ${
+            value === o.value ? "bg-accent text-bg shadow-sm" : "text-muted hover:text-fg"
           }`}
         >
           {o.label}
@@ -42,8 +42,8 @@ export function Segmented<T extends string>({ value, options, onChange, compact 
 export function latencyTone(ms?: number, error?: string) {
   if (error) return "text-bad";
   if (ms === undefined) return "text-muted";
-  if (ms < 200) return "text-good";
-  if (ms < 500) return "text-warn";
+  if (ms < 150) return "text-good";
+  if (ms < 300) return "text-warn";
   return "text-bad";
 }
 
@@ -98,7 +98,7 @@ export function PageHeader({ title, subtitle, children }: { title: string; subti
   return (
     <div className="drag flex shrink-0 flex-wrap items-end justify-between gap-x-4 gap-y-3 px-10 pb-6 pt-10">
       <div className="min-w-[12rem] flex-1">
-        <h1 className="truncate text-[24px] font-semibold tracking-tight">{title}</h1>
+        <h1 className="truncate text-[26px] font-semibold tracking-tight">{title}</h1>
         {subtitle && <p className="mt-1 line-clamp-2 text-[13px] text-muted">{subtitle}</p>}
       </div>
       <div className="no-drag flex items-center gap-2">{children}</div>

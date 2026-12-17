@@ -187,22 +187,22 @@ export default function Home() {
       <div className="mx-auto flex min-h-0 w-full max-w-[1040px] flex-1 flex-col gap-3.5 px-8 pb-6">
         <HelperStaleBanner />
         {/* Connection and live traffic */}
-        <section className="card shrink-0 px-5 pb-3 pt-5">
+        <section className="card shrink-0 px-6 pb-4 pt-6">
           <div className="flex items-center gap-5">
             <div className="min-w-0 flex-1">
-              <h1 className="flex items-center gap-3 text-[22px] font-semibold tracking-tight">
+              <h1 className="flex items-center gap-3 text-[26px] font-semibold tracking-tight">
                 <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden>
                   {active && <span className="absolute inset-0 animate-ping rounded-full bg-good/40" />}
                   <span className={`relative h-2.5 w-2.5 rounded-full ${active ? "bg-good" : paused ? "bg-warn" : "bg-fg/25"}`} />
                 </span>
                 {paused ? t("home.paused") : on ? t("home.connected") : t("home.notConnected")}
                 {!on ? (
-                  <button className="btn-primary h-8 px-3.5 text-[13px] font-medium tracking-normal" onClick={toggle} disabled={busy}>
-                    {busy ? <Loader2 size={13} className="animate-spin" /> : <Power size={13} />} {t("home.turnOn")}
+                  <button className="btn-primary h-11 px-6 text-[14px] font-semibold tracking-normal shadow-card" onClick={toggle} disabled={busy}>
+                    {busy ? <Loader2 size={16} className="animate-spin" /> : <Power size={16} />} {t("home.turnOn")}
                   </button>
                 ) : (
-                  <button className="btn-ghost h-8 px-3.5 text-[13px] font-medium tracking-normal" onClick={stop} disabled={busy} data-home-stop>
-                    {busy ? <Loader2 size={13} className="animate-spin" /> : <Power size={13} />} {t("home.stop")}
+                  <button className="btn-ghost h-11 px-6 text-[14px] font-semibold tracking-normal" onClick={stop} disabled={busy} data-home-stop>
+                    {busy ? <Loader2 size={16} className="animate-spin" /> : <Power size={16} />} {t("home.stop")}
                   </button>
                 )}
               </h1>
@@ -221,7 +221,7 @@ export default function Home() {
                     ? ""
                     : t("home.tapToConnect")}
                 </span>
-                {active && !direct && <span className={`shrink-0 font-medium ${qualityTone}`}>· {qualityText}{d?.ms ? ` ${d.ms} ms` : ""}</span>}
+                {active && !direct && <span className={`shrink-0 rounded-full bg-fg/[0.05] px-2.5 py-0.5 text-[12px] font-semibold ${qualityTone}`}>{qualityText}{d?.ms ? ` · ${d.ms} ms` : ""}</span>}
                 {active && (direct || q === "down") && (
                   <button className="shrink-0 font-medium text-accent2 hover:underline" onClick={() => goTo("locations")}>
                     · {t(direct ? "home.pickLine" : "home.switchLine")}
@@ -257,7 +257,7 @@ export default function Home() {
                   <div className="flex items-center justify-end gap-1 text-[11px] text-muted">
                     {x.icon} {x.label}
                   </div>
-                  <div className="font-mono text-[18px] font-semibold tabular-nums">{on && traffic ? speed(x.v ?? 0) : "—"}</div>
+                  <div className="font-mono text-[20px] font-semibold tabular-nums">{on && traffic ? speed(x.v ?? 0) : "—"}</div>
                   <div className="font-mono text-[10.5px] tabular-nums text-muted">{traffic ? bytes(x.total ?? 0) : ""}</div>
                 </div>
               ))}
@@ -279,7 +279,7 @@ export default function Home() {
 
         {/* Location, mode, network check */}
         <div className="grid shrink-0 grid-cols-3 gap-3.5">
-          <div className="card flex flex-col p-4 transition-shadow has-[[data-line-card]:hover]:shadow-[0_0_0_1px_rgb(var(--accent2)/0.5)]">
+          <div className="card flex flex-col p-5 transition-shadow has-[[data-line-card]:hover]:shadow-[0_0_0_1px_rgb(var(--accent2)/0.5)]">
             <button onClick={() => goTo("locations")} className="flex flex-col text-left" data-line-card>
             <div className="flex items-center justify-between text-[12px] text-muted">
               {t("home.location")}
@@ -297,8 +297,8 @@ export default function Home() {
           </button>
             {active && !direct && <ExitIP ip={node ? regions[node]?.ip : undefined} />}
           </div>
-          <div className="card p-4">
-            <div className="text-[12px] text-muted">{t("home.how")}</div>
+          <div className="card p-5">
+            <div className="text-[12px] font-medium text-muted">{t("home.how")}</div>
             <div className="mt-2.5 max-w-full overflow-hidden">
               <Segmented compact value={mode.value} options={modes} onChange={setMode} />
             </div>
@@ -379,11 +379,11 @@ function Fastest() {
           const p = placeOf(m, lang, regions[m]?.country, regions[m]?.city);
           const active = group?.selected === m;
           return (
-            <div key={m} className={`flex h-[42px] w-full items-center gap-3 rounded-lg px-2 ${active ? "bg-soft/20" : ""}`}>
+            <div key={m} className={`flex h-[42px] w-full items-center gap-3 rounded-xl px-2.5 ${active ? "bg-accent/[0.12]" : ""}`}>
               <Flag code={p.code} size={18} />
               <span className="min-w-0 flex-1 truncate text-[13px]">{status?.nicknames?.[m] || p.label}</span>
               <span className="shrink-0 text-[11.5px] text-muted">{p.place}</span>
-              <span className="w-14 shrink-0 text-right font-mono text-[12px] tabular-nums">{delays[m]?.ms} ms</span>
+              <span className={`w-16 shrink-0 text-right font-mono text-[12px] font-semibold tabular-nums ${(delays[m]?.ms ?? 999) < 150 ? "text-good" : (delays[m]?.ms ?? 999) < 300 ? "text-warn" : "text-bad"}`}>{delays[m]?.ms} ms</span>
             </div>
           );
         })}

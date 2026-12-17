@@ -271,7 +271,7 @@ export function CurrentTag({ children }: { children: ReactNode }) {
 
 // currentRow: the accent bar and tint of the item in use; add `relative`.
 export const currentBar = <span className="absolute inset-y-0 left-0 w-[3px] bg-accent" aria-hidden />;
-export const currentTint = "bg-accent/[0.08]";
+export const currentTint = "bg-accent/[0.13]";
 
 // DelayCell is a latency (or why the test failed) with when it was
 // measured; a day or older is greyed out, still shown.
@@ -282,7 +282,7 @@ export function DelayCell({ d, className = "", empty, inline }: { d?: Delay; cla
   const measured = !!(d && (d.ms || d.error));
   return (
     <span
-      className={`text-right text-[12px] tabular-nums ${stale ? "text-muted/60" : fail ? "text-bad" : "text-muted"} ${className}`}
+      className={`text-right text-[12px] font-medium tabular-nums ${stale ? "text-muted/60" : fail ? "text-bad" : d?.ms && d.ms < 150 ? "text-good" : d?.ms && d.ms < 300 ? "text-warn" : d?.ms ? "text-bad" : "text-muted"} ${className}`}
       title={
         d?.at
           ? `${new Date(d.at).toLocaleString()}${stale ? ` · ${t("loc.stale")}` : ""}${fail ? ` · ${fail.cause ? `${fail.cause} — ${fail.raw}` : fail.raw}` : ""}`
