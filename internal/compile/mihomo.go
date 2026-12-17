@@ -124,10 +124,11 @@ func (c *mihomoCompiler) run() (*Result, error) {
 		cfg["sub-rules"] = c.subRules
 	}
 	if c.geoUsed {
-		// mihomo downloads geoip/geosite databases on first use.
+		// GEOIP/GEOSITE rules need mihomo's geo databases. The daemon
+		// owns downloading them (banner + settings row), so compiling
+		// stays silent instead of warning on every core switch.
 		cfg["geodata-mode"] = true
 		cfg["geo-auto-update"] = false
-		c.warn("GEOIP/GEOSITE rules need mihomo's geo databases; mihomo downloads them on first start")
 	}
 
 	if err := c.listeners(cfg); err != nil {

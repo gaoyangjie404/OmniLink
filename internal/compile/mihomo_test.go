@@ -46,8 +46,8 @@ rules:
   - GEOIP,cn,DIRECT
   - MATCH,Proxy
 `, Options{Controller: "127.0.0.1:19090", Secret: "s3cret"})
-	if len(res.Warnings) != 1 || !strings.Contains(res.Warnings[0], "geo databases") {
-		t.Fatalf("warnings = %v, want only the geo download note", res.Warnings)
+	if len(res.Warnings) != 0 {
+		t.Fatalf("warnings = %v, want none (geo databases are the daemon's job)", res.Warnings)
 	}
 	if m["mixed-port"] != 7890 || m["mode"] != "rule" {
 		t.Fatalf("mixed-port/mode = %v/%v", m["mixed-port"], m["mode"])
