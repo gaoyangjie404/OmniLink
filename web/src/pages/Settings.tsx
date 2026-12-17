@@ -11,6 +11,7 @@ import { EnhancedState, EnhancedSwitch } from "../components/Enhanced";
 import { reloadUpdate, UpdateRow } from "../components/Update";
 import { DnsHosts, DnsLookup, DnsPolicyList } from "../components/DnsSettings";
 import { GeoBanner, GeoRow, useGeoData } from "../components/GeoData";
+import { OverrideConfig } from "../components/OverrideConfig";
 import { accents, chooseAccent, getAccent, getTheme, isAccent, setTheme, type Accent, type Theme } from "../theme";
 
 // Field edits a text setting and saves it when the field loses focus or on
@@ -319,6 +320,7 @@ export default function Settings() {
           {geoPending && geo && <GeoBanner geo={geo} onDownload={() => void downloadGeo()} onCancel={() => setGeoPending(false)} />}
           <GeoRow geo={geo} onDownload={() => void downloadGeo()} />
         </section>
+        <OverrideConfig />
         <section className="card overflow-hidden">
           <div className="label border-b border-line px-5 py-2.5">{t("set.general")}</div>
           <UpdateRow />

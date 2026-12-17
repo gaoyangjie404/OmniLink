@@ -152,9 +152,12 @@ export default function Rules() {
   // An override's rule the test matched (its index in overrides).
   const [ovrHit, setOvrHit] = useState<number>();
   const [override, setOverride] = useState<string>();
+  const [query, setQuery] = useState("");
   const rowRefs = useRef<Record<string, HTMLTableRowElement | null>>({});
 
   const rules = data?.rules ?? [];
+  const q = query.trim().toLowerCase();
+  const matches = (r: Rule) => !q || `${r.type} ${r.value ?? ""} ${r.policy} ${r.line}`.toLowerCase().includes(q);
   // Rules overrides add are shown in their place, read only: they are
   // edited in their override (Subscriptions › Overrides).
   const ovr = data?.overrides ?? [];
@@ -291,7 +294,7 @@ export default function Rules() {
           setOver(undefined);
         }}
         onDoubleClick={() => openEditor({ rule: r, index: i })}
-        data-removed-by={r.removed_by}
+        data-removed-by={r.removed_by} style={matches(r) ? undefined : { display: "none" }}
         className={`group border-b border-line/60 last:border-0 ${hit === i ? "bg-accent/[0.12] shadow-[inset_3px_0_0_rgb(var(--accent))]" : r.error ? "bg-bad/[0.06]" : "hover:bg-fg/[0.02]"} ${
           drag === i ? "opacity-40" : ""
         } ${over === i && drag !== i ? (drag !== undefined && drag > i ? "shadow-[inset_0_2px_0_rgb(var(--accent))]" : "shadow-[inset_0_-2px_0_rgb(var(--accent))]") : ""}`}
@@ -359,6 +362,7 @@ export default function Rules() {
       </PageHeader>
       <div className="flex-1 overflow-y-auto px-10 pb-10">
         <RuleTest onResult={onTest} />
+        <input className="field mb-4 w-full" placeholder={t("rules.search")} value={query} onChange={(e) => setQuery(e.target.value)} spellCheck={false} />
         <TemporaryRules onChanged={reload} />
         <Modules onChanged={reload} />
 

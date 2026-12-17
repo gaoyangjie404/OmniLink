@@ -39,6 +39,7 @@ import (
 	"github.com/chenhg5/linker/internal/netaudit"
 	"github.com/chenhg5/linker/internal/netinfo"
 	"github.com/chenhg5/linker/internal/node"
+	"github.com/chenhg5/linker/internal/overridecfg"
 	"github.com/chenhg5/linker/internal/profile"
 	"github.com/chenhg5/linker/internal/route"
 	"github.com/chenhg5/linker/internal/secretstore"
@@ -728,6 +729,13 @@ func (s *Service) build(p *profile.Profile) (*profile.Resolved, *compile.Result,
 	cfg := res.JSON()
 	if p.CoreName() == profile.CoreMihomo {
 		cfg = res.YAML()
+	}
+	// Merge/Script overrides run over the generated config of either
+	// core; failures warn and keep the unmodified config.
+	if entries := overrideEntries(p); len(entries) > 0 {
+		var warns []string
+		cfg, warns = overridecfg.Apply(cfg, p.CoreName() != profile.CoreMihomo, entries)
+		res.Warnings = append(res.Warnings, warns...)
 	}
 	var names []string
 	if rc, ok := buildCore.(core.RuleChecker); ok {

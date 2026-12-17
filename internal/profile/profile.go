@@ -165,6 +165,16 @@ type Profile struct {
 	// kept apart so they survive subscription updates and imports
 	// (overrides.go).
 	Overrides []Override `yaml:"overrides,omitempty" json:"overrides,omitempty"`
+	// CustomRules are the person's own rules, ahead of Rules.
+	CustomRules []string `yaml:"custom_rules,omitempty" json:"custom_rules,omitempty"`
+	// MergeOverride is a YAML fragment merged into the generated core
+	// config (Clash Verge style); ScriptOverride is a JS function
+	// main(config) returning the config. Global ones; subscriptions may
+	// carry their own, applied after the global ones.
+	MergeOverride    string `yaml:"merge_override,omitempty" json:"merge_override,omitempty"`
+	MergeOverrideOn  *bool  `yaml:"merge_override_on,omitempty" json:"merge_override_on,omitempty"`
+	ScriptOverride   string `yaml:"script_override,omitempty" json:"script_override,omitempty"`
+	ScriptOverrideOn *bool  `yaml:"script_override_on,omitempty" json:"script_override_on,omitempty"`
 	// Extra keeps top-level keys this version does not know, so saving a
 	// profile written by a newer Linker does not drop them.
 	Extra map[string]any `yaml:",inline" json:"-"`
@@ -248,6 +258,12 @@ type Subscription struct {
 	// Flag puts the country's flag emoji before names that have none: the
 	// country the node was measured to exit in, else guessed from its name.
 	Flag bool `yaml:"flag,omitempty" json:"flag,omitempty"`
+	// Merge/Script overrides for this subscription, applied after the
+	// global ones (empty: none).
+	MergeOverride    string `yaml:"merge_override,omitempty" json:"merge_override,omitempty"`
+	MergeOverrideOn  *bool  `yaml:"merge_override_on,omitempty" json:"merge_override_on,omitempty"`
+	ScriptOverride   string `yaml:"script_override,omitempty" json:"script_override,omitempty"`
+	ScriptOverrideOn *bool  `yaml:"script_override_on,omitempty" json:"script_override_on,omitempty"`
 }
 
 // RuleSet is a remote rule list, referenced by RULE-SET rules.
@@ -881,6 +897,12 @@ func (p *Profile) ResolveWith(subs SubscriptionNodes, countryOf CountryOf) (*Res
 		return rule, true
 	}
 	var mainSubs []string
+	// Custom rules come first: they outrank subscription rules.
+	for i, line := range p.CustomRules {
+		if rule, ok := checkRule("custom_rules", i, line, false); ok {
+			r.Rules = append(r.Rules, rule)
+		}
+	}
 	for i, line := range p.Rules {
 		if rule, ok := checkRule("rules", i, line, i == len(p.Rules)-1); ok {
 			r.Rules = append(r.Rules, rule)

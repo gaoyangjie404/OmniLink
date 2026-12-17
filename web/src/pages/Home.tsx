@@ -182,9 +182,9 @@ export default function Home() {
   const mode = modes.find((m) => m.value === status.mode) ?? modes[0];
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+    <div className="page-scroll flex min-h-0 flex-1 flex-col overflow-y-auto">
       <div className="drag h-8 shrink-0" />
-      <div className="mx-auto flex min-h-0 w-full max-w-[1600px] flex-1 flex-col gap-3.5 px-8 pb-6">
+      <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-3.5 px-8 pb-6">
         <HelperStaleBanner />
         {/* Connection and live traffic */}
         <section className="card shrink-0 px-6 pb-4 pt-6">
@@ -331,7 +331,7 @@ export default function Home() {
         <Stats />
 
         {/* Fills the rest of the window; each list scrolls on its own. */}
-        <div className="grid min-h-0 flex-1 grid-cols-2 gap-3.5">
+        <div className="grid h-[320px] shrink-0 grid-cols-2 gap-3.5">
           <Fastest />
           <OnlineApps />
         </div>

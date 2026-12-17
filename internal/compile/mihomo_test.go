@@ -161,3 +161,37 @@ func TestMihomoMobileRefused(t *testing.T) {
 		t.Fatal("mihomo on iOS: want an error")
 	}
 }
+
+func TestCustomRulesFirstBothCores(t *testing.T) {
+	y := `
+listen: 127.0.0.1:7890
+proxies:
+  - uri: "ss://YWVzLTI1Ni1nY206cHc@jp.example.com:8388#JP"
+groups:
+  - {name: Proxy, type: select, proxies: [JP, DIRECT]}
+custom_rules:
+  - DOMAIN-SUFFIX,custom.example,DIRECT
+rules:
+  - MATCH,Proxy
+`
+	m, _ := buildMihomo(t, y, Options{})
+	rules := m["rules"].([]any)
+	if rules[0] != "DOMAIN-SUFFIX,custom.example,DIRECT" {
+		t.Fatalf("mihomo rules = %v", rules)
+	}
+	p, err := profile.Parse([]byte(y))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := p.Resolve(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := SingBox(r, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(res.JSON()), "custom.example") {
+		t.Fatal("sing-box config missing custom rule")
+	}
+}

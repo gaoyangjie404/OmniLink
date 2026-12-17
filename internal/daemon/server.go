@@ -103,6 +103,14 @@ func routes(s *Service) http.Handler {
 	})
 	h("GET /v1/core", func(r *http.Request) (any, error) { return s.Cores(), nil })
 	h("GET /v1/core/geo", func(r *http.Request) (any, error) { return s.GeoData(), nil })
+	h("GET /v1/override-config", func(r *http.Request) (any, error) { return s.GetOverrideConfig(), nil })
+	h("PUT /v1/override-config", func(r *http.Request) (any, error) {
+		var req OverrideConfig
+		if err := decode(r, &req); err != nil {
+			return nil, err
+		}
+		return s.PutOverrideConfig(req)
+	})
 	h("POST /v1/core/geo/download", func(r *http.Request) (any, error) { return s.DownloadGeoData(), nil })
 	h("POST /v1/core/switch", func(r *http.Request) (any, error) {
 		var req api.CoreSwitchRequest

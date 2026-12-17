@@ -977,6 +977,11 @@ export type Hotkeys = {
   warnings?: Record<string, string[]>;
 };
 
+export interface SubOverride { name: string; merge: string; merge_on: boolean; script: string; script_on: boolean }
+export interface OverrideConfig {
+  global_merge: string; global_merge_on: boolean; global_script: string; global_script_on: boolean;
+  subscriptions: SubOverride[]; custom_rules: string[]; rule_sets: { name: string; url: string; format?: string }[];
+}
 export const api = {
   // passphrase or use_saved_passphrase encrypts the file (.linker-backup.enc).
   exportBackup: (include_secrets = false, backup_id?: string, enc?: { passphrase?: string; use_saved_passphrase?: boolean }) =>
@@ -1077,6 +1082,8 @@ export const api = {
   regions: () => call<Record<string, Region>>("GET", "/v1/regions"),
   locate: (force = false) => call<Record<string, Region>>("POST", "/v1/regions/locate", { force }),
   settings: () => call<Settings>("GET", "/v1/settings"),
+  overrideConfig: () => call<OverrideConfig>("GET", "/v1/override-config"),
+  putOverrideConfig: (c: OverrideConfig) => call<Change>("PUT", "/v1/override-config", c),
   putSettings: (s: Settings) => call<Change>("PUT", "/v1/settings", s),
   patchSettings: (s: Partial<Settings>) => call<Change>("PATCH", "/v1/settings", s),
   dnsQuery: (name: string, type = "A") => call<DNSQueryResult>("POST", "/v1/dns/query", { name, type }),
