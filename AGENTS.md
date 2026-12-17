@@ -48,6 +48,26 @@ Before you finish a change, run `make vet` and `make test`.
 
 Test desktop-app changes on a Mac with `make preview-app` ("OmniLink Preview": separate data, port 9098, CLI `omnilink-preview`), not by replacing or quitting the user's official OmniLink.app. Never touch the user's real profile (`~/Library/Application Support/omnilink`) in tests; use `LINKER_HOME` and test ports.
 
+
+## Naming: OmniLink outside, linker inside
+
+OmniLink is a fork of chenhg5/linker. The boundary is deliberate:
+
+- **User-facing is always OmniLink**: app/window/tray titles, UI strings,
+  README and docs, release asset names (`OmniLink_<version>_...`), the
+  update check (gaoyangjie404/OmniLink).
+- **Internal/compatibility names stay `linker`**: the Go module path
+  (`github.com/chenhg5/linker`), `cmd/linker` and `cmd/linker-app`, the
+  `LINKER_HOME` / `LINKER_SECRETS` environment variables, the data
+  directory name, the `linker://` URL scheme, localStorage keys
+  (`linker.*`), and log prefixes. Renaming these would break existing
+  installs, scripts and deep links for no user benefit.
+- New code follows the same split: new user-visible text says OmniLink;
+  new internal identifiers may keep the `linker` prefix when they sit
+  next to existing ones. Do not rename internal identifiers in drive-by
+  refactors.
+- Upstream attribution (chenhg5/linker) and GPL-3.0-or-later notices stay.
+
 ## Rules
 
 - **Format.** `gofmt` all Go files; CI fails otherwise.

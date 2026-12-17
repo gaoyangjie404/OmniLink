@@ -1,5 +1,5 @@
 import { useNotificationToasts } from "./notifications";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Activity,
   Archive,
@@ -98,6 +98,25 @@ function initialPage(): PageId {
 export default function App() {
   const [page, setPage] = useState<PageId>(initialPage);
   const [showMore, setShowMore] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+  // More panel: Esc closes, Tab stays inside, focus returns to the dock.
+  useEffect(() => {
+    if (!showMore) return;
+    const before = document.activeElement as HTMLElement | null;
+    moreRef.current?.querySelector<HTMLElement>("button:not(:disabled)")?.focus();
+    const k = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowMore(false);
+      if (e.key === "Tab" && moreRef.current) {
+        const els = [...moreRef.current.querySelectorAll<HTMLElement>("button:not(:disabled)")];
+        if (!els.length) return;
+        const i = els.indexOf(document.activeElement as HTMLElement);
+        if (e.shiftKey && i <= 0) (e.preventDefault(), els[els.length - 1].focus());
+        else if (!e.shiftKey && i === els.length - 1) (e.preventDefault(), els[0].focus());
+      }
+    };
+    window.addEventListener("keydown", k);
+    return () => { window.removeEventListener("keydown", k); before?.focus?.(); };
+  }, [showMore]);
   const { status, offline, traffic } = useApp();
   const { t, pref } = useT();
   useNotificationToasts();
@@ -194,6 +213,8 @@ export default function App() {
       {showMore && (
         <div className="fixed inset-0 z-30 bg-black/25" onMouseDown={() => setShowMore(false)}>
           <div
+            ref={moreRef}
+            aria-modal="true"
             className="glass absolute bottom-[104px] left-1/2 max-h-[70vh] w-[min(560px,92vw)] -translate-x-1/2 overflow-y-auto rounded-[28px] p-5"
             onMouseDown={(e) => e.stopPropagation()}
             role="dialog"
