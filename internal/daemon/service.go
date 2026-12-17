@@ -258,6 +258,9 @@ type Service struct {
 	cores         map[string]core.Core
 	coreFactories map[string]func() core.Core
 	coreName      string
+	// coreStartedAt is when startCore last started the core (guarded by
+	// mu, like the rest of the run state); zero while it is off.
+	coreStartedAt time.Time
 	// coreMu guards core/coreName: background work reads the active
 	// core without s.mu, and a switch replaces it under s.mu.
 	coreMu sync.RWMutex
@@ -1196,6 +1199,16 @@ func (s *Service) Status() api.Status {
 		Revision:      s.rev, LastError: s.lastErr, Warnings: s.warnings, StartIssue: s.currentStartIssue(running),
 	}
 	st.RuleData = s.ruleDataState(running)
+	if running && !s.coreStartedAt.IsZero() {
+		started := s.coreStartedAt
+		st.StartedAt = &started
+	}
+	st.Rules = len(s.prof.Rules)
+	if len(s.prof.CheckOverrides()) == 0 {
+		if applied, _, _ := s.prof.WithOverrideRoutes(); applied != nil {
+			st.Rules = len(applied.Rules)
+		}
+	}
 	if issue := portIssue(s.lastErr, s.prof); issue != nil {
 		st.LastErrorCode, st.LastErrorArgs = api.ReasonPortBusy, map[string]string{"addr": issue.Listen}
 	}
@@ -1378,6 +1391,7 @@ func (s *Service) stopCoreLocked() (proxyOff bool, perr, err error) {
 		s.captureSelection()
 	}
 	err = s.activeCore().Stop()
+	s.coreStartedAt = time.Time{}
 	s.stopLocalForwarding()
 	s.recordNetworkRecovery()
 	s.st.Running = false

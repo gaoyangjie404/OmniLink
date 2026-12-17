@@ -1,5 +1,7 @@
 package daemon
 
+import "time"
+
 // Which layer a connection's rule belongs to (GET /v1/requests): the core
 // reports the rule a connection matched by its text; the build knows, for
 // each of the config's route rules, its text (core.RuleChecker) and the
@@ -46,6 +48,7 @@ func (s *Service) startCore(cfg []byte) error {
 	if err := s.startWithGateway(cfg); err != nil {
 		return err
 	}
+	s.coreStartedAt = time.Now()
 	s.noteGeoSets(s.builtGeo)
 	s.runPending = append([]string(nil), s.builtPending...)
 	if len(s.runPending) > 0 && s.ruleKick != nil {

@@ -1,0 +1,7 @@
+MiSans typeface
+Copyright (c) 2020-2021 Beijing Xiaomi Mobile Software Co.,Ltd. All Rights Reserved.
+
+MiSans is provided by Xiaomi free of charge for use, including in
+commercial products. The subset woff2 files in this directory are
+derived from MiSans Regular / Medium / Semibold for embedding in the
+OmniLink user interface.

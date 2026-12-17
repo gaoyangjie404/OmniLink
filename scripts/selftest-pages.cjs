@@ -93,6 +93,24 @@ async function main() {
     // elevation / mihomo core report no helper state).
     if (!(await page.getByText(/增强模式|Enhanced mode/).count())) throw new Error("enhanced-mode switch missing on Home");
     console.log("PASS home enhanced-mode switch");
+    // Core info card beside the network check, with real status data:
+    // the self-test profile has exactly one rule (MATCH,Proxy).
+    const coreInfo = page.locator("[data-core-info]");
+    if (!(await coreInfo.count())) throw new Error("core info card missing on Home");
+    const coreText = await coreInfo.innerText();
+    if (!/内核版本|Core version/.test(coreText) || !/规则数量|Rules/.test(coreText)) throw new Error("core info rows missing: " + coreText);
+    const stRules = await (await fetch(`${base}/v1/status`)).json();
+    if (stRules.rules !== 1) throw new Error("status rules should be 1, got " + stRules.rules);
+    console.log("PASS home core info card, status rules=1");
+    // Bundled MiSans subset actually loads and leads the font stack.
+    const fontOK = await page.evaluate(async () => {
+      await document.fonts.load('13px "MiSans"', "已连接");
+      await document.fonts.load('600 13px "MiSans"', "已连接");
+      return document.fonts.check('13px "MiSans"', "已连接") &&
+        getComputedStyle(document.body).fontFamily.includes("MiSans");
+    });
+    if (!fontOK) throw new Error("MiSans font did not load / not in stack");
+    console.log("PASS MiSans font loaded");
     // Fastest-lines click switches the main group selection.
     const row = page.locator('[data-fastest-line="Osaka 01"]');
     if (!(await row.count())) throw new Error("fastest-lines row for Osaka 01 missing");

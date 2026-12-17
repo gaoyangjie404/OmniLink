@@ -20,7 +20,7 @@ export default {
         bad: v("bad"),
       },
       fontFamily: {
-        sans: ["-apple-system", "BlinkMacSystemFont", "\"SF Pro Text\"", "\"Segoe UI Variable\"", "\"Segoe UI\"", "\"PingFang SC\"", "\"Microsoft YaHei\"", "sans-serif"],
+        sans: ["\"MiSans\"", "-apple-system", "BlinkMacSystemFont", "\"SF Pro Text\"", "\"Segoe UI Variable\"", "\"Segoe UI\"", "\"PingFang SC\"", "\"Microsoft YaHei\"", "\"Noto Sans SC\"", "sans-serif"],
         mono: ["\"SF Mono\"", "ui-monospace", "Menlo", "Consolas", "monospace"],
       },
       boxShadow: {

@@ -111,6 +111,10 @@ export interface Status {
   // Rule data the running core waits for (no copy yet: its rules match
   // nothing meanwhile); absent when every rule set has a copy.
   rule_data?: RuleDataState;
+  // When the running core last started; absent while off.
+  started_at?: string;
+  // Routing rules in force, overrides applied.
+  rules?: number;
 }
 
 export interface RuleDataState {

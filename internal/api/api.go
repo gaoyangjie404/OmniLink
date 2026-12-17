@@ -133,6 +133,14 @@ type Status struct {
 	// has no copy of yet (GeoIP / GeoSite, rule lists): their rules match
 	// nothing until it arrives. Absent when every set has a copy.
 	RuleData *RuleDataState `json:"rule_data,omitempty"`
+	// StartedAt is when the running core last started (a reload restarts
+	// it); absent while the core is off, or when this daemon did not
+	// start it (a core handed over in the Linker Helper).
+	StartedAt *time.Time `json:"started_at,omitempty"`
+	// Rules is how many routing rules are in force: the profile's rules
+	// with overrides applied (what GET /v1/rules lists, minus the ones
+	// an override removes, plus the ones overrides add).
+	Rules int `json:"rules"`
 }
 
 // RuleDataState is the rule data the core runs without (Status.RuleData).

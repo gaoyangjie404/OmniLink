@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { PlanBar, urgent } from "../components/SubPlan";
 import { ArrowDown, ArrowUp, Check, ChevronRight, ClipboardPaste, Eye, EyeOff, FileCode2, Loader2, Power, RefreshCw, Rss, Stethoscope } from "lucide-react";
-import { api, type Diagnosis, type Probe } from "../api";
+import { api, type Diagnosis, type Probe, type Region } from "../api";
 import { goTo, useApp } from "../state";
 import { useT } from "../i18n";
 import { bytes, speed } from "../format";
@@ -298,7 +298,7 @@ export default function Home() {
               </div>
             </div>
           </button>
-            {active && !direct && <ExitIP ip={node ? regions[node]?.ip : undefined} />}
+            {active && !direct && <ExitIP region={node ? regions[node] : undefined} />}
           </div>
           <section className="card flex flex-col p-5">
             <div className="flex items-center justify-between text-[12px] text-muted">
@@ -328,7 +328,11 @@ export default function Home() {
           </section>
         </div>
         <ElevateBanner />
-        <NetCheck on={on} lineDown={active && !direct && q === "down"} />
+        {/* Network check (left, same width as the line card) and core info */}
+        <div className="grid shrink-0 grid-cols-2 gap-3.5">
+          <NetCheck on={on} lineDown={active && !direct && q === "down"} />
+          <CoreInfo />
+        </div>
 
         <Stats />
 
@@ -516,6 +520,7 @@ let lastCheck: Diagnosis | undefined;
 // (Wi-Fi, mobile data) or from the node, so people know what to change.
 function NetCheck({ on, lineDown }: { on: boolean; lineDown?: boolean }) {
   const { t } = useT();
+  const { traffic } = useApp();
   const [d, setD] = useState<Diagnosis | undefined>(lastCheck);
   const [busy, setBusy] = useState(false);
   const run = useCallback(async () => {
@@ -577,6 +582,12 @@ function NetCheck({ on, lineDown }: { on: boolean; lineDown?: boolean }) {
         <div className="mt-1.5 space-y-0.5 text-[11.5px] text-muted">
           {stat(t("net.localShort"), d.local)}
           {stat(t("net.line"), d.line, verdict === "lineDown")}
+          {on && traffic && (
+            <div className="flex items-baseline justify-between gap-2" data-active-conns>
+              <span className="truncate">{t("net.activeConns")}</span>
+              <span className="shrink-0 tabular-nums text-fg">{traffic.connections}</span>
+            </div>
+          )}
         </div>
       ) : (
         <p className="mt-1.5 text-[11.5px] leading-snug text-muted">{t("net.body")}</p>
@@ -602,10 +613,12 @@ function storedHidden() {
 }
 
 // ExitIP: where the current line's traffic leaves the internet (its exit
-// location check), with a button that masks it for screenshots. The choice
-// is kept on this device.
-function ExitIP({ ip }: { ip?: string }) {
-  const { t } = useT();
+// location check): the address, the network operator and the place, all
+// from the measured exit region. The mask button hides all three for
+// screenshots; the choice is kept on this device. Rows the check has not
+// measured are left out rather than guessed.
+function ExitIP({ region }: { region?: Region }) {
+  const { t, lang } = useT();
   const [hidden, setHidden] = useState(storedHidden);
   const toggle = () => {
     const next = !hidden;
@@ -616,27 +629,99 @@ function ExitIP({ ip }: { ip?: string }) {
       /* fine without it: the choice lasts until the page closes */
     }
   };
+  const ip = region?.ip;
   const label = hidden ? t("home.exitIPShow") : t("home.exitIPHide");
+  // The operator as people know it: "AS906 DMIT" reads as DMIT.
+  const provider = region?.org?.replace(/^AS\d+\s+/i, "").trim() || region?.org;
+  const location = region?.country ? placeOf("", lang, region.country, region.city).place : undefined;
+  const row = (name: string, value?: string) =>
+    value ? (
+      <div className="flex items-center gap-2 text-[11.5px]">
+        <span className="shrink-0 text-muted">{name}</span>
+        <span className="min-w-0 flex-1 truncate">{hidden ? "••••" : value}</span>
+      </div>
+    ) : null;
   return (
-    <div className="mt-2.5 flex items-center gap-2 border-t border-line/70 pt-2 text-[11.5px]" data-exit-ip>
-      <span className="shrink-0 text-muted">{t("home.exitIP")}</span>
-      <span className={`min-w-0 flex-1 truncate ${ip ? "font-mono tabular-nums" : "text-muted"}`} data-exit-ip-value>
-        {ip ? (hidden ? maskIP(ip) : ip) : t("home.exitIPUnknown")}
-      </span>
-      {ip && (
-        <button
-          className="-my-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-fg/[0.06] hover:text-fg"
-          onClick={toggle}
-          title={label}
-          aria-label={label}
-          aria-pressed={hidden}
-          data-exit-ip-toggle
-        >
-          {hidden ? <EyeOff size={13} /> : <Eye size={13} />}
-        </button>
-      )}
+    <div className="mt-2.5 space-y-1 border-t border-line/70 pt-2" data-exit-ip>
+      <div className="flex items-center gap-2 text-[11.5px]">
+        <span className="shrink-0 text-muted">{t("home.exitIP")}</span>
+        <span className={`min-w-0 flex-1 truncate ${ip ? "font-mono tabular-nums" : "text-muted"}`} data-exit-ip-value>
+          {ip ? (hidden ? maskIP(ip) : ip) : t("home.exitIPUnknown")}
+        </span>
+        {ip && (
+          <button
+            className="-my-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-fg/[0.06] hover:text-fg"
+            onClick={toggle}
+            title={label}
+            aria-label={label}
+            aria-pressed={hidden}
+            data-exit-ip-toggle
+          >
+            {hidden ? <EyeOff size={13} /> : <Eye size={13} />}
+          </button>
+        )}
+      </div>
+      {row(t("home.provider"), provider)}
+      {row(t("home.exitLocation"), location)}
     </div>
   );
+}
+
+// CoreInfo: the running core at a glance, Clash-style: which core and
+// version, where the system proxy points, the mixed port, how long the
+// core has been up and how many rules are in force. Every value comes
+// from GET /v1/status; uptime ticks once a second from started_at.
+function CoreInfo() {
+  const { status } = useApp();
+  const { t } = useT();
+  const [, setTick] = useState(0);
+  const startedAt = status?.running ? status.started_at : undefined;
+  useEffect(() => {
+    if (!startedAt) return;
+    const id = setInterval(() => setTick((n) => n + 1), 1000);
+    return () => clearInterval(id);
+  }, [startedAt]);
+  if (!status) return null;
+  const coreName = status.core === "mihomo" ? "Mihomo" : status.core === "sing-box" ? "sing-box" : status.core;
+  const version = status.core_version ? `${status.core_version.startsWith("v") ? "" : "v"}${status.core_version} ${coreName}` : coreName;
+  // The address the system proxy points at; before it is set, the mixed
+  // listen address as a local app would use it.
+  const listen = status.listen || "";
+  const port = listen.split(":").pop() ?? "";
+  const sysAddr = status.system_proxy?.server || listen.replace(/^(0\.0\.0\.0|\[::\]|::):/, "127.0.0.1:");
+  const uptime = startedAt ? formatUptime(Date.now() - Date.parse(startedAt)) : "—";
+  const rows: [string, string][] = [
+    [t("home.coreVersion"), version],
+    [t("home.sysProxyAddr"), sysAddr || "—"],
+    [t("home.mixedPort"), port || "—"],
+    [t("home.uptime"), uptime],
+    [t("home.rulesCount"), status.rules !== undefined ? String(status.rules) : "—"],
+  ];
+  return (
+    <section className="card flex flex-col p-4" data-core-info>
+      <div className="text-[12px] text-muted">{t("home.coreInfo")}</div>
+      <div className="mt-1.5 text-[11.5px] text-muted">
+        {rows.map(([name, value]) => (
+          <div key={name} className="flex items-baseline justify-between gap-2 py-0.5">
+            <span className="truncate">{name}</span>
+            <span className="shrink-0 font-mono tabular-nums text-fg">{value}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+// formatUptime renders a duration as HH:MM:SS, with days when it runs
+// past a day ("2d 03:04:05").
+export function formatUptime(ms: number) {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const days = Math.floor(total / 86400);
+  const h = Math.floor((total % 86400) / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const sec = total % 60;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${days > 0 ? `${days}d ` : ""}${pad(h)}:${pad(m)}:${pad(sec)}`;
 }
 
 // The host of a DNS server address (udp://1.1.1.1, https://dns.example/x,
