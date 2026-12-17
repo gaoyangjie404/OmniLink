@@ -203,6 +203,7 @@ linux-package: linux-app
 windows_tag_separator := ,
 WINDOWS_EXTRA_TAGS ?=
 WINDOWS_EXTRA_LDFLAGS ?=
+CORE_GEO_DIR ?=
 CORE_RELEASE_PUBKEY ?=
 MIHOMO_RELEASE_FEED ?=
 SINGBOX_RELEASE_FEED ?=
@@ -233,6 +234,14 @@ windows-core-preview:
 				-ldflags "$(LDFLAGS)" -o "$$dest/omnilink-core-$$engine.exe" "./cmd/omnilink-core-$$engine"; \
 		done; \
 		cp docs/core-preview-resources.txt "$$dest/resources/README.txt"; \
+		if test -n "$(CORE_GEO_DIR)"; then \
+			for db in geoip.dat geosite.dat Country.mmdb ASN.mmdb; do \
+				test -s "$(CORE_GEO_DIR)/$$db" || { echo "missing Geo resource: $$db"; exit 1; }; \
+			done; \
+			for db in geoip.dat geosite.dat Country.mmdb ASN.mmdb; do \
+				cp "$(CORE_GEO_DIR)/$$db" "$$dest/resources/$$db"; \
+			done; \
+		fi; \
 		$(MAKE) windows-app FLAVOR=preview WINDOWS_EXTRA_TAGS=coreworkers WINDOWS_EXE="cores-preview-$$arch/OmniLink-Preview.exe" \
 			WINDOWS_EXTRA_LDFLAGS="-X main.coreReleaseKey=$(CORE_RELEASE_PUBKEY) -X main.mihomoReleaseFeed=$(MIHOMO_RELEASE_FEED) -X main.singboxReleaseFeed=$(SINGBOX_RELEASE_FEED)"
 

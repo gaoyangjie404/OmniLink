@@ -143,12 +143,30 @@ resources/README.txt
 
 The custom sing-box and mihomo adapters run in their own processes. The
 UI/core RPC travels over inherited pipes, not a TCP management listener.
-The engines still use the Preview profile's normal rule database handling;
-the portable build does not install any service or bundle geographic data.
+The portable build does not install any service.
 The portable Preview refuses elevated startup and does not offer TUN; the
 existing stable build and already installed service are not changed. Stop
 the Preview before manually replacing an executable with a trusted worker
 built for the same private RPC protocol.
+
+### Optional offline Mihomo databases
+
+Build with `CORE_GEO_DIR=/absolute/path/to/data` to include `geoip.dat`,
+`geosite.dat`, `Country.mmdb` and `ASN.mmdb` under `resources/`. This is an
+explicit, offline packaging input; the build never downloads them itself.
+Use verified publisher files and keep their notices when distributing them.
+Preview copies only missing databases into its own Mihomo profile. Existing
+or concurrently downloaded databases are preserved. The loader recognizes
+different casing of existing filenames. Without bundled files, Mihomo's
+normal download path still applies. sing-box 1.14 uses rule sets, not
+these databases.
+
+To add a routing policy, open Rules → New rule and select `IP-ASN`.
+Enter a numeric ASN (for example `13335`) and choose the policy. It compiles
+to a native rule under Mihomo; sing-box uses a downloaded per-ASN rule set.
+If sing-box has no matching data cached yet, it warns and skips the rule
+until the rule-set download completes. The bundled ASN database does not
+change any routing decisions until an explicit rule is added.
 
 ### Optional independent update feeds
 
