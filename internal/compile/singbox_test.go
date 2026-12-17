@@ -698,3 +698,33 @@ func TestTUNOptions(t *testing.T) {
 		}
 	}
 }
+
+// Linker extension groups run in the embedded core, so compiling them
+// must not warn: the warning reached the app as a red error toast on
+// every core switch.
+func TestExtensionGroupsCompileWithoutWarnings(t *testing.T) {
+	y := `proxies:
+  - uri: "trojan://pw@hk.example.com:443#HK"
+groups:
+  - {name: Proxy, type: select, proxies: [HK, DIRECT]}
+  - {name: F, type: fallback, proxies: [HK, DIRECT]}
+  - {name: L, type: load-balance, proxies: [HK, DIRECT]}
+  - {name: S, type: smart, proxies: [HK, DIRECT]}
+rules: ["MATCH,Proxy"]
+`
+	p, err := profile.Parse([]byte(y))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := p.Resolve(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := SingBox(r, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Warnings) != 0 {
+		t.Fatalf("warnings: %v", res.Warnings)
+	}
+}

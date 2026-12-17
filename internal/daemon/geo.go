@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -36,11 +37,31 @@ type geoState struct {
 
 func (s *Service) geoDir() string { return filepath.Join(s.home, "mihomo") }
 
+// geoStat stats a geo database, accepting mihomo's own capitalised
+// file names (GeoIP.dat, GeoSite.dat) as well as the lowercase names
+// this app downloads, on case-sensitive filesystems too.
+func (s *Service) geoStat(name string) (os.FileInfo, error) {
+	info, err := os.Stat(filepath.Join(s.geoDir(), name))
+	if err == nil {
+		return info, nil
+	}
+	entries, derr := os.ReadDir(s.geoDir())
+	if derr != nil {
+		return nil, err
+	}
+	for _, e := range entries {
+		if strings.EqualFold(e.Name(), name) {
+			return e.Info()
+		}
+	}
+	return nil, err
+}
+
 // GeoData is GET /v1/core/geo.
 func (s *Service) GeoData() api.GeoDataStatus {
 	out := api.GeoDataStatus{Installed: true}
 	for _, f := range geoFiles {
-		info, err := os.Stat(filepath.Join(s.geoDir(), f.name))
+		info, err := s.geoStat(f.name)
 		if err != nil || info.Size() == 0 {
 			out.Installed = false
 			continue

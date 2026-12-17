@@ -652,7 +652,6 @@ func (c *compiler) group(g profile.ResolvedGroup) obj {
 			if g.Interval != "" {
 				o["interval"] = g.Interval
 			}
-			c.warn("group %q: %s is a Linker extension to sing-box; only Linker's embedded core runs this config", g.Name, TypeLoadBalance)
 			return o
 		}
 		c.warn("group %q: the Linker Helper is too old for load balancing; using url-test until it is updated", g.Name)
@@ -666,7 +665,6 @@ func (c *compiler) group(g profile.ResolvedGroup) obj {
 			if g.Timeout > 0 {
 				o["timeout"] = fmt.Sprintf("%dms", g.Timeout)
 			}
-			c.warn("group %q: %s is a Linker extension to sing-box; only Linker's embedded core runs this config", g.Name, TypeFallback)
 			return o
 		}
 		if g.Type == profile.GroupFallback {
@@ -682,7 +680,6 @@ func (c *compiler) group(g profile.ResolvedGroup) obj {
 			if g.Timeout > 0 {
 				o["timeout"] = fmt.Sprintf("%dms", g.Timeout)
 			}
-			c.warn("group %q: %s is a Linker extension to sing-box; only Linker's embedded core runs this config", g.Name, TypeSmart)
 			return o
 		}
 		if g.Type == profile.GroupSmart {

@@ -9,7 +9,7 @@ import (
 
 func TestInstall(t *testing.T) {
 	home := t.TempDir()
-	if !strings.HasPrefix(string(Content), "---\nname: linker\n") {
+	if !strings.HasPrefix(string(Content), "---\nname: omnilink\n") {
 		t.Fatal("SKILL.md must start with frontmatter naming the skill")
 	}
 	// No agent dirs: defaults to Claude Code.
