@@ -17,8 +17,9 @@ export function OverrideConfig() {
   }, []);
   if (!cfg) return null;
   const set = (patch: Partial<Cfg>) => setCfg({ ...cfg, ...patch });
+  const subs = cfg.subscriptions ?? [];
   const setSub = (i: number, patch: Partial<Cfg["subscriptions"][number]>) =>
-    set({ subscriptions: cfg.subscriptions.map((s, k) => (k === i ? { ...s, ...patch } : s)) });
+    set({ subscriptions: subs.map((s, k) => (k === i ? { ...s, ...patch } : s)) });
   const save = async () => {
     setBusy(true);
     try {
@@ -64,7 +65,7 @@ export function OverrideConfig() {
       {block(t("ovc.global"), cfg.global_merge, cfg.global_merge_on, cfg.global_script, cfg.global_script_on,
         (v) => set({ global_merge: v }), (v) => set({ global_merge_on: v }),
         (v) => set({ global_script: v }), (v) => set({ global_script_on: v }))}
-      {cfg.subscriptions.map((s, i) =>
+      {subs.map((s, i) =>
         block(s.name, s.merge, s.merge_on, s.script, s.script_on,
           (v) => setSub(i, { merge: v }), (v) => setSub(i, { merge_on: v }),
           (v) => setSub(i, { script: v }), (v) => setSub(i, { script_on: v })),

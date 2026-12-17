@@ -56,7 +56,14 @@ func (s *Service) GetOverrideConfig() OverrideConfig {
 	out := OverrideConfig{
 		GlobalMerge: p.MergeOverride, GlobalMergeOn: on(p.MergeOverrideOn),
 		GlobalScript: p.ScriptOverride, GlobalScriptOn: on(p.ScriptOverrideOn),
-		CustomRules: p.CustomRules, RuleSets: p.RuleSets,
+		Subscriptions: []SubOverride{},
+		CustomRules:   p.CustomRules, RuleSets: p.RuleSets,
+	}
+	if out.CustomRules == nil {
+		out.CustomRules = []string{}
+	}
+	if out.RuleSets == nil {
+		out.RuleSets = []profile.RuleSet{}
 	}
 	for _, sub := range p.Subscriptions {
 		out.Subscriptions = append(out.Subscriptions, SubOverride{
