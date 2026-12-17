@@ -52,6 +52,10 @@ type Core struct {
 	ctrl    string // external-controller address of the running core
 	secret  string
 	sink    func(core.LogLine)
+	// groupOrder is the profile's proxy-group order from the running
+	// config, so Groups reports the main group first (the app picks
+	// the first select group as the location choice).
+	groupOrder []string
 }
 
 // processMu serializes the process-global mihomo state; owner is the
@@ -126,6 +130,26 @@ func controllerOf(config []byte) (addr, secret string, err error) {
 	return doc.ExternalController, doc.Secret, nil
 }
 
+// groupOrderOf reads the proxy-group names, in order, out of a
+// compiled config.
+func groupOrderOf(config []byte) []string {
+	var doc struct {
+		Groups []struct {
+			Name string `yaml:"name"`
+		} `yaml:"proxy-groups"`
+	}
+	if err := yaml.Unmarshal(config, &doc); err != nil {
+		return nil
+	}
+	names := make([]string, 0, len(doc.Groups))
+	for _, g := range doc.Groups {
+		if g.Name != "" {
+			names = append(names, g.Name)
+		}
+	}
+	return names
+}
+
 // Check implements core.Core: parse the config with mihomo's own
 // parser, without applying it. Parsing a config with GEOIP/GEOSITE
 // rules may download the geo databases into the work dir, exactly as
@@ -167,6 +191,7 @@ func (c *Core) Start(config []byte) error {
 	}
 	c.mu.Lock()
 	c.ctrl, c.secret = addr, secret
+	c.groupOrder = groupOrderOf(config)
 	c.mu.Unlock()
 	hub.ApplyConfig(cfg)
 	c.mu.Lock()
@@ -353,6 +378,12 @@ func (c *Core) Groups() ([]core.GroupState, error) {
 	}
 	var groups []core.GroupState
 	for _, p := range res.Proxies {
+		// mihomo always adds its built-in GLOBAL selector (every
+		// proxy); it is not a profile group, and offering it as one
+		// makes the app select a group the profile does not have.
+		if p.Name == "GLOBAL" {
+			continue
+		}
 		typ := groupType(p.Type)
 		if typ == "" {
 			continue
@@ -361,7 +392,21 @@ func (c *Core) Groups() ([]core.GroupState, error) {
 			Name: p.Name, Type: typ, Members: p.All, Selected: p.Now, Now: p.Now,
 		})
 	}
-	sort.Slice(groups, func(i, j int) bool { return groups[i].Name < groups[j].Name })
+	order := map[string]int{}
+	for i, name := range c.groupOrder {
+		order[name] = i
+	}
+	sort.Slice(groups, func(i, j int) bool {
+		oi, iok := order[groups[i].Name]
+		oj, jok := order[groups[j].Name]
+		if iok && jok {
+			return oi < oj
+		}
+		if iok != jok {
+			return iok
+		}
+		return groups[i].Name < groups[j].Name
+	})
 	return groups, nil
 }
 

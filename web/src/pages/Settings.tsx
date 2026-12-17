@@ -212,18 +212,9 @@ export default function Settings() {
   useEffect(() => {
     load();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!s)
-    return (
-      <>
-        <PageHeader title={t("set.title")} subtitle={t("set.subtitle")} />
-        <div className="flex-1 px-10 pb-10">
-          <PageLoad error={loadError} onRetry={load} />
-        </div>
-      </>
-    );
-
   // Every change applies at once; there is no Save button.
   const save = async (patch: Partial<S>): Promise<boolean> => {
+    if (!s) return false;
     setBusy(true);
     try {
       const body: S = { ...s, ...patch };
@@ -255,6 +246,16 @@ export default function Settings() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [geoPending, geo?.installed, geo?.downloading]);
+
+  if (!s)
+    return (
+      <>
+        <PageHeader title={t("set.title")} subtitle={t("set.subtitle")} />
+        <div className="flex-1 px-10 pb-10">
+          <PageLoad error={loadError} onRetry={load} />
+        </div>
+      </>
+    );
 
   const pickCore = (v: string) => {
     if (v === "mihomo" && geo && !geo.installed) {

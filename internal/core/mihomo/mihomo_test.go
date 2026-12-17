@@ -29,6 +29,7 @@ func fakeController(t *testing.T) (*Core, *string) {
 			"Auto":{"name":"Auto","type":"URLTest","now":"JP","all":["HK","JP"]},
 			"HK":{"name":"HK","type":"Trojan"},
 			"JP":{"name":"JP","type":"Shadowsocks"},
+			"GLOBAL":{"name":"GLOBAL","type":"Selector","now":"HK","all":["HK","JP","DIRECT"]},
 			"DIRECT":{"name":"DIRECT","type":"Direct"}
 		}}`)
 	})
@@ -78,7 +79,7 @@ func TestClientGroupsSelectTest(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(groups) != 2 {
-		t.Fatalf("groups = %+v, want Proxy and Auto only", groups)
+		t.Fatalf("groups = %+v, want Proxy and Auto only (no built-in GLOBAL)", groups)
 	}
 	// Sorted by name: Auto, Proxy.
 	if groups[0].Name != "Auto" || groups[0].Type != "url-test" || groups[0].Now != "JP" {
@@ -102,6 +103,19 @@ func TestClientGroupsSelectTest(t *testing.T) {
 	}
 	if delays[1].Error == "" {
 		t.Fatalf("JP delay = %+v, want an error", delays[1])
+	}
+	// Profile order wins over alphabetical: the app treats the first
+	// select group as the main one.
+	c.groupOrder = []string{"Proxy", "Auto"}
+	groups, err = c.Groups()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if groups[0].Name != "Proxy" || groups[1].Name != "Auto" {
+		t.Fatalf("ordered groups = %+v, want Proxy first", groups)
+	}
+	if got := groupOrderOf([]byte("proxy-groups:\n  - name: Proxy\n  - name: Auto\n")); len(got) != 2 || got[0] != "Proxy" {
+		t.Fatalf("groupOrderOf = %v", got)
 	}
 }
 

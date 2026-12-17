@@ -7,7 +7,7 @@ import { bytes } from "../format";
 export function useGeoData() {
   const [geo, setGeo] = useState<GeoDataStatus>();
   const timer = useRef<number>();
-  const load = () => api.geoData().then(setGeo, () => {});
+  const load = () => api.geoData().then((v) => setGeo(v && typeof v === "object" ? v : undefined), () => {});
   useEffect(() => {
     load();
     return () => window.clearInterval(timer.current);
@@ -16,7 +16,14 @@ export function useGeoData() {
     window.clearInterval(timer.current);
     if (geo?.downloading) timer.current = window.setInterval(load, 500);
   }, [geo?.downloading]);
-  const download = async () => setGeo(await api.downloadGeoData());
+  const download = async () => {
+    try {
+      const v = await api.downloadGeoData();
+      if (v && typeof v === "object") setGeo(v);
+    } catch {
+      load();
+    }
+  };
   return { geo, download, reload: load };
 }
 
