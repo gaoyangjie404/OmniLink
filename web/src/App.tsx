@@ -260,7 +260,7 @@ export default function App() {
         </div>
       </aside>
       <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-bg">
-        <div className="mx-auto flex w-full max-w-[1080px] min-h-0 flex-1 flex-col">
+        <div className="mx-auto flex w-full max-w-[1600px] min-h-0 flex-1 flex-col">
           <PageBoundary key={page} title={t("page.errorTitle")} body={t("page.errorBody")} retry={t("page.retry")}>
             {offline ? <Offline /> : <Page />}
           </PageBoundary>

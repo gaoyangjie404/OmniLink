@@ -280,14 +280,18 @@ func run() error {
 	}
 
 	win := &mainWindow{app: app, svc: svc, opts: application.WebviewWindowOptions{
-		Name:             "main",
-		Title:            appName(),
-		Width:            1120,
-		Height:           740,
-		MinWidth:         860,
-		MinHeight:        560,
-		URL:              "/",
-		BackgroundColour: application.NewRGB(246, 246, 248),
+		Name:                "main",
+		Title:               appName(),
+		Width:               1120,
+		Height:              740,
+		MinWidth:            860,
+		MinHeight:           560,
+		DisableResize:       false,
+		MinimiseButtonState: application.ButtonEnabled,
+		MaximiseButtonState: application.ButtonEnabled,
+		CloseButtonState:    application.ButtonEnabled,
+		URL:                 "/",
+		BackgroundColour:    application.NewRGB(246, 246, 248),
 		Mac: application.MacWindow{
 			TitleBar:                application.MacTitleBarHiddenInset,
 			InvisibleTitleBarHeight: 44,

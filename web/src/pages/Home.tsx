@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { PlanBar, urgent } from "../components/SubPlan";
 import { ArrowDown, ArrowUp, ChevronRight, ClipboardPaste, Eye, EyeOff, FileCode2, Loader2, Power, RefreshCw, Rss, Stethoscope } from "lucide-react";
 import { api, type Diagnosis, type Probe } from "../api";
@@ -184,7 +184,7 @@ export default function Home() {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <div className="drag h-8 shrink-0" />
-      <div className="mx-auto flex min-h-0 w-full max-w-[1040px] flex-1 flex-col gap-3.5 px-8 pb-6">
+      <div className="mx-auto flex min-h-0 w-full max-w-[1600px] flex-1 flex-col gap-3.5 px-8 pb-6">
         <HelperStaleBanner />
         {/* Connection and live traffic */}
         <section className="card shrink-0 px-6 pb-4 pt-6">
@@ -330,7 +330,7 @@ export default function Home() {
 
         <Stats />
 
-        {/* Fills the rest of the window: as many rows as fit, no scrolling. */}
+        {/* Fills the rest of the window; each list scrolls on its own. */}
         <div className="grid min-h-0 flex-1 grid-cols-2 gap-3.5">
           <Fastest />
           <OnlineApps />
@@ -340,31 +340,15 @@ export default function Home() {
   );
 }
 
-// useFit counts how many rows of rowHeight fit in the element.
-function useFit(rowHeight: number) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [n, setN] = useState(4);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => setN(Math.max(1, Math.floor(el.clientHeight / rowHeight))));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [rowHeight]);
-  return [ref, n] as const;
-}
-
 // Fastest: the quickest lines right now. Display only: switching lives on
 // the Locations page, so a stray click here cannot change the line.
 function Fastest() {
   const { status, delays, regions } = useApp();
   const { t, lang } = useT();
-  const [ref, fit] = useFit(42);
   const group = mainGroup(status);
   const lines = (group?.members ?? [])
     .filter((m) => delays[m]?.ms && !delays[m]?.error)
-    .sort((a, b) => (delays[a]?.ms ?? 0) - (delays[b]?.ms ?? 0))
-    .slice(0, fit);
+    .sort((a, b) => (delays[a]?.ms ?? 0) - (delays[b]?.ms ?? 0));
   return (
     <section className="card flex min-h-0 flex-col p-4">
       <div className="flex items-center justify-between text-[12px] text-muted">
@@ -373,7 +357,7 @@ function Fastest() {
           {t("home.all")} <ChevronRight size={14} />
         </button>
       </div>
-      <div ref={ref} className="mt-2 min-h-0 flex-1 overflow-hidden">
+      <div className="mt-2 min-h-0 flex-1 overflow-y-auto pr-1">
         {lines.length === 0 && <p className="pt-2 text-[12px] text-muted">{t("home.fastestEmpty")}</p>}
         {lines.map((m) => {
           const p = placeOf(m, lang, regions[m]?.country, regions[m]?.city);
@@ -396,11 +380,9 @@ function Fastest() {
 function OnlineApps() {
   const { regions } = useApp();
   const { t, lang } = useT();
-  const [ref, fit] = useFit(42);
   const apps = (usePoll(api.apps, 5000).data?.apps ?? [])
     .filter((a) => !a.background)
-    .sort((a, b) => Date.parse(b.last_seen) - Date.parse(a.last_seen))
-    .slice(0, fit);
+    .sort((a, b) => Date.parse(b.last_seen) - Date.parse(a.last_seen));
   return (
     <section className="card flex min-h-0 flex-col p-4">
       <div className="flex items-center justify-between text-[12px] text-muted">
@@ -409,7 +391,7 @@ function OnlineApps() {
           {t("home.all")} <ChevronRight size={14} />
         </button>
       </div>
-      <div ref={ref} className="mt-2 min-h-0 flex-1 overflow-hidden">
+      <div className="mt-2 min-h-0 flex-1 overflow-y-auto pr-1">
         {apps.length === 0 && <p className="pt-2 text-[12px] text-muted">{t("apps.emptyOn")}</p>}
         {apps.map((a) => {
           const p = a.via && a.via !== "DIRECT" ? placeOf(a.via, lang, regions[a.via]?.country, regions[a.via]?.city) : undefined;
