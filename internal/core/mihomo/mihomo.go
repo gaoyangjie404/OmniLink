@@ -2,7 +2,8 @@
 // core/singbox embeds sing-box: one process, no external binary. The
 // compiled YAML config is parsed and applied through mihomo's hub API;
 // the external-controller it opens on localhost is how this package
-// reads groups, delays, connections and traffic back.
+// reads groups, delays and connections back. Aggregate traffic
+// statistics are read directly from the running engine.
 //
 // mihomo keeps process-global state (listeners, tunnel, DNS), so only
 // one Core can run at a time in a process; the daemon keeps one
@@ -27,6 +28,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/chenhg5/linker/internal/core"
@@ -34,6 +36,7 @@ import (
 	"github.com/metacubex/mihomo/hub"
 	"github.com/metacubex/mihomo/hub/executor"
 	mihomoLog "github.com/metacubex/mihomo/log"
+	"github.com/metacubex/mihomo/tunnel/statistic"
 	"gopkg.in/yaml.v3"
 )
 
@@ -51,7 +54,6 @@ type Core struct {
 	running bool
 	ctrl    string // external-controller address of the running core
 	secret  string
-	sink    func(core.LogLine)
 	// groupOrder is the profile's proxy-group order from the running
 	// config, so Groups reports the main group first (the app picks
 	// the first select group as the location choice).
@@ -189,9 +191,10 @@ func (c *Core) Start(config []byte) error {
 	if err != nil {
 		return fmt.Errorf("mihomo rejected the config: %w", err)
 	}
+	groupOrder := groupOrderOf(config)
 	c.mu.Lock()
 	c.ctrl, c.secret = addr, secret
-	c.groupOrder = groupOrderOf(config)
+	c.groupOrder = groupOrder
 	c.mu.Unlock()
 	hub.ApplyConfig(cfg)
 	c.mu.Lock()
@@ -213,9 +216,7 @@ func (c *Core) waitReady(timeout time.Duration) error {
 			return nil
 		}
 		if time.Now().After(deadline) {
-			c.mu.Lock()
-			ctrl := c.ctrl
-			c.mu.Unlock()
+			ctrl := c.controller().addr
 			return fmt.Errorf("mihomo did not answer its controller at %s within %s (see the core log)", ctrl, timeout)
 		}
 		time.Sleep(100 * time.Millisecond)
@@ -264,16 +265,16 @@ func (c *Core) Running() bool {
 // carries lines mihomo logs while stopped (there are none in
 // practice) and is shared if the core is recreated.
 func (c *Core) SetLogSink(sink func(core.LogLine)) {
-	c.mu.Lock()
-	c.sink = sink
-	c.mu.Unlock()
+	processLogSink.Lock()
+	processLogSink.fn = sink
+	processLogSink.Unlock()
 	logOnce.Do(func() {
 		sub := mihomoLog.Subscribe()
 		go func() {
 			for ev := range sub {
-				c.mu.Lock()
-				s := c.sink
-				c.mu.Unlock()
+				processLogSink.RLock()
+				s := processLogSink.fn
+				processLogSink.RUnlock()
 				if s != nil {
 					s(core.LogLine{Time: time.Now(), Level: logLevel(ev.LogLevel), Text: ev.Payload})
 				}
@@ -283,6 +284,10 @@ func (c *Core) SetLogSink(sink func(core.LogLine)) {
 }
 
 var logOnce sync.Once
+var processLogSink struct {
+	sync.RWMutex
+	fn func(core.LogLine)
+}
 
 func logLevel(l mihomoLog.LogLevel) string {
 	switch l {
@@ -312,16 +317,29 @@ func MixedPortListening(addr string) bool {
 
 // --- external-controller client ---
 
-func (c *Core) apiLocked(ctx context.Context, method, path string, body io.Reader, out any) error {
-	if c.ctrl == "" {
+// controllerState is a snapshot; groupOrder is replaced, never mutated.
+type controllerState struct {
+	addr, secret string
+	running      bool
+	groupOrder   []string
+}
+
+func (c *Core) controller() controllerState {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return controllerState{addr: c.ctrl, secret: c.secret, running: c.running, groupOrder: c.groupOrder}
+}
+
+func (c *Core) api(ctx context.Context, ctrl controllerState, method, path string, body io.Reader, out any) error {
+	if ctrl.addr == "" {
 		return core.ErrNotRunning
 	}
-	req, err := http.NewRequestWithContext(ctx, method, "http://"+c.ctrl+path, body)
+	req, err := http.NewRequestWithContext(ctx, method, "http://"+ctrl.addr+path, body)
 	if err != nil {
 		return err
 	}
-	if c.secret != "" {
-		req.Header.Set("Authorization", "Bearer "+c.secret)
+	if ctrl.secret != "" {
+		req.Header.Set("Authorization", "Bearer "+ctrl.secret)
 	}
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
@@ -347,7 +365,7 @@ func (c *Core) apiVersion() (string, error) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	if err := c.apiLocked(ctx, http.MethodGet, "/version", nil, &v); err != nil {
+	if err := c.api(ctx, c.controller(), http.MethodGet, "/version", nil, &v); err != nil {
 		return "", err
 	}
 	return v.Version, nil
@@ -363,9 +381,8 @@ type proxy struct {
 
 // Groups implements core.Core.
 func (c *Core) Groups() ([]core.GroupState, error) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if !c.running && c.ctrl == "" {
+	ctrl := c.controller()
+	if !ctrl.running && ctrl.addr == "" {
 		return nil, core.ErrNotRunning
 	}
 	var res struct {
@@ -373,7 +390,7 @@ func (c *Core) Groups() ([]core.GroupState, error) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	if err := c.apiLocked(ctx, http.MethodGet, "/proxies", nil, &res); err != nil {
+	if err := c.api(ctx, ctrl, http.MethodGet, "/proxies", nil, &res); err != nil {
 		return nil, err
 	}
 	var groups []core.GroupState
@@ -393,7 +410,7 @@ func (c *Core) Groups() ([]core.GroupState, error) {
 		})
 	}
 	order := map[string]int{}
-	for i, name := range c.groupOrder {
+	for i, name := range ctrl.groupOrder {
 		order[name] = i
 	}
 	sort.Slice(groups, func(i, j int) bool {
@@ -428,15 +445,16 @@ func groupType(t string) string {
 
 // Select implements core.Core.
 func (c *Core) Select(group, member string) error {
-	c.mu.Lock()
-	defer c.mu.Unlock()
 	body, _ := json.Marshal(map[string]string{"name": member})
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	return c.apiLocked(ctx, http.MethodPut, "/proxies/"+url.PathEscape(group), strings.NewReader(string(body)), nil)
+	return c.api(ctx, c.controller(), http.MethodPut, "/proxies/"+url.PathEscape(group), strings.NewReader(string(body)), nil)
 }
 
-// Test implements core.Core: one delay request per name, in parallel.
+// maxDelayProbes bounds parallel controller requests in each test batch.
+const maxDelayProbes = 32
+
+// Test implements core.Core. Workers write results in input order.
 func (c *Core) Test(ctx context.Context, names []string, testURL string, timeout time.Duration) ([]core.Delay, error) {
 	if testURL == "" {
 		testURL = "https://www.gstatic.com/generate_204"
@@ -446,34 +464,41 @@ func (c *Core) Test(ctx context.Context, names []string, testURL string, timeout
 	}
 	out := make([]core.Delay, len(names))
 	var wg sync.WaitGroup
-	for i, name := range names {
-		wg.Add(1)
-		go func(i int, name string) {
-			defer wg.Done()
-			out[i] = c.testOne(ctx, name, testURL, timeout)
-		}(i, name)
+	ctrl := c.controller()
+	var next atomic.Int64
+	for range min(len(names), maxDelayProbes) {
+		wg.Go(func() {
+			for {
+				i := int(next.Add(1) - 1)
+				if i >= len(names) {
+					return
+				}
+				if err := ctx.Err(); err != nil {
+					out[i] = core.Delay{Name: names[i], Error: err.Error()}
+					continue
+				}
+				out[i] = c.testOne(ctx, ctrl, names[i], testURL, timeout)
+			}
+		})
 	}
 	wg.Wait()
 	return out, nil
 }
 
-func (c *Core) testOne(ctx context.Context, name, testURL string, timeout time.Duration) core.Delay {
+func (c *Core) testOne(ctx context.Context, ctrl controllerState, name, testURL string, timeout time.Duration) core.Delay {
 	q := url.Values{"url": {testURL}, "timeout": {strconv.Itoa(int(timeout.Milliseconds()))}}
-	c.mu.Lock()
-	ctrl, secret := c.ctrl, c.secret
-	c.mu.Unlock()
-	if ctrl == "" {
+	if ctrl.addr == "" {
 		return core.Delay{Name: name, Error: core.ErrNotRunning.Error()}
 	}
 	ctx, cancel := context.WithTimeout(ctx, timeout+5*time.Second)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet,
-		"http://"+ctrl+"/proxies/"+url.PathEscape(name)+"/delay?"+q.Encode(), nil)
+		"http://"+ctrl.addr+"/proxies/"+url.PathEscape(name)+"/delay?"+q.Encode(), nil)
 	if err != nil {
 		return core.Delay{Name: name, Error: err.Error()}
 	}
-	if secret != "" {
-		req.Header.Set("Authorization", "Bearer "+secret)
+	if ctrl.secret != "" {
+		req.Header.Set("Authorization", "Bearer "+ctrl.secret)
 	}
 	resp, err := c.client.Do(req)
 	if err != nil {
@@ -526,15 +551,10 @@ type connections struct {
 }
 
 func (c *Core) fetchConnections() (*connections, error) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if c.ctrl == "" {
-		return nil, core.ErrNotRunning
-	}
 	var res connections
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	if err := c.apiLocked(ctx, http.MethodGet, "/connections", nil, &res); err != nil {
+	if err := c.api(ctx, c.controller(), http.MethodGet, "/connections", nil, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -542,6 +562,15 @@ func (c *Core) fetchConnections() (*connections, error) {
 
 // Totals implements core.Stats.
 func (c *Core) Totals() (up, down int64, err error) {
+	// Read only the two atomic counters: Snapshot would still allocate
+	// per-connection data. A fake HTTP controller never marks c.running.
+	c.mu.Lock()
+	if c.running {
+		up, down = statistic.DefaultManager.Total()
+		c.mu.Unlock()
+		return up, down, nil
+	}
+	c.mu.Unlock()
 	res, err := c.fetchConnections()
 	if err != nil {
 		return 0, 0, err
@@ -580,6 +609,17 @@ func (c *Core) Connections() ([]core.Connection, error) {
 
 // ConnectionCount implements core.ConnCounter.
 func (c *Core) ConnectionCount() (int, error) {
+	c.mu.Lock()
+	if c.running {
+		n := 0
+		statistic.DefaultManager.Range(func(statistic.Tracker) bool {
+			n++
+			return true
+		})
+		c.mu.Unlock()
+		return n, nil
+	}
+	c.mu.Unlock()
 	res, err := c.fetchConnections()
 	if err != nil {
 		return 0, err
@@ -589,15 +629,13 @@ func (c *Core) ConnectionCount() (int, error) {
 
 // CloseConnection implements core.Stats.
 func (c *Core) CloseConnection(id string) error {
-	c.mu.Lock()
-	defer c.mu.Unlock()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	path := "/connections"
 	if id != "" {
 		path += "/" + url.PathEscape(id)
 	}
-	return c.apiLocked(ctx, http.MethodDelete, path, nil, nil)
+	return c.api(ctx, c.controller(), http.MethodDelete, path, nil, nil)
 }
 
 var (

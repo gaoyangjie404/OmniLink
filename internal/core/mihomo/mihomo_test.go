@@ -7,8 +7,13 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/chenhg5/linker/internal/core"
+	mihomoLog "github.com/metacubex/mihomo/log"
+	"github.com/metacubex/mihomo/tunnel/statistic"
 )
 
 // fakeController is a stand-in mihomo external-controller.
@@ -184,6 +189,18 @@ func TestEmbeddedCheckStartStop(t *testing.T) {
 	if !found {
 		t.Fatalf("groups = %+v, want the Proxy select group", groups)
 	}
+	client := c.client
+	c.client = &http.Client{Transport: refuseController{}}
+	wantUp, wantDown := statistic.DefaultManager.Total()
+	up, down, totalsErr := c.Totals()
+	count, countErr := c.ConnectionCount()
+	c.client = client
+	if totalsErr != nil || up != wantUp || down != wantDown {
+		t.Errorf("in-memory totals = %d/%d, %v; want %d/%d", up, down, totalsErr, wantUp, wantDown)
+	}
+	if countErr != nil || count != 0 {
+		t.Errorf("in-memory connection count = %d, %v; want 0", count, countErr)
+	}
 	// Restart with the same config replaces it in place.
 	if err := c.Start(cfg); err != nil {
 		t.Fatalf("second Start: %v", err)
@@ -218,4 +235,114 @@ func TestLogLevel(t *testing.T) {
 	if logLevel(2) == "" {
 		t.Fatal("empty level")
 	}
+}
+
+func TestControllerRequestsDoNotHoldStateLock(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		call func(*Core)
+	}{
+		{"groups", func(c *Core) { _, _ = c.Groups() }},
+		{"select", func(c *Core) { _ = c.Select("Proxy", "DIRECT") }},
+		{"connections", func(c *Core) { _, _ = c.Connections() }},
+		{"close", func(c *Core) { _ = c.CloseConnection("c1") }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			entered, release := make(chan struct{}), make(chan struct{})
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				close(entered)
+				<-release
+				w.WriteHeader(http.StatusNoContent)
+			}))
+			defer srv.Close()
+			defer close(release)
+			c := New(t.TempDir())
+			c.ctrl = strings.TrimPrefix(srv.URL, "http://")
+			go tc.call(c)
+			select {
+			case <-entered:
+			case <-time.After(3 * time.Second):
+				t.Fatal("controller request did not start")
+			}
+			if !c.mu.TryLock() {
+				t.Fatal("controller request holds the state lock")
+			}
+			c.mu.Unlock()
+		})
+	}
+}
+
+func TestDelayConcurrencyAndCancellation(t *testing.T) {
+	var active, peak atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		n := active.Add(1)
+		defer active.Add(-1)
+		for p := peak.Load(); p < n && !peak.CompareAndSwap(p, n); p = peak.Load() {
+		}
+		select {
+		case <-r.Context().Done():
+		case <-time.After(100 * time.Millisecond):
+			fmt.Fprint(w, `{"delay":1}`)
+		}
+	}))
+	defer srv.Close()
+	c := New(t.TempDir())
+	c.ctrl = strings.TrimPrefix(srv.URL, "http://")
+	names := make([]string, 64)
+	for i := range names {
+		names[i] = fmt.Sprint(i)
+	}
+	delays, err := c.Test(context.Background(), names, "", time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := peak.Load(); n < 2 || n > 32 {
+		t.Errorf("peak concurrent probes = %d, want 2-32", n)
+	}
+	for i, delay := range delays {
+		if delay.Name != names[i] || delay.MS != 1 {
+			t.Fatalf("delay %d = %+v", i, delay)
+		}
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	delays, err = c.Test(ctx, names, "", time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, delay := range delays {
+		if delay.Name != names[i] || !strings.Contains(delay.Error, "context canceled") {
+			t.Fatalf("canceled delay %d = %+v", i, delay)
+		}
+	}
+}
+
+func TestLogSinkFollowsNewCore(t *testing.T) {
+	first, next := New(t.TempDir()), New(t.TempDir())
+	stale, current := make(chan core.LogLine, 1), make(chan core.LogLine, 1)
+	first.SetLogSink(func(l core.LogLine) {
+		if l.Text == "new core log test" {
+			stale <- l
+		}
+	})
+	next.SetLogSink(func(l core.LogLine) {
+		if l.Text == "new core log test" {
+			current <- l
+		}
+	})
+	defer next.SetLogSink(nil)
+	mihomoLog.Warnln("new core log test")
+	select {
+	case <-current:
+	case <-stale:
+		t.Fatal("new log delivered to the first core's sink")
+	case <-time.After(3 * time.Second):
+		t.Fatal("new log not delivered")
+	}
+}
+
+type refuseController struct{}
+
+func (refuseController) RoundTrip(*http.Request) (*http.Response, error) {
+	return nil, fmt.Errorf("unexpected controller HTTP request")
 }
