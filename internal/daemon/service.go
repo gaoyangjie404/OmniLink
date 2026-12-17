@@ -250,6 +250,7 @@ type Service struct {
 	server       bool // runs as a server's service (Config.Server)
 	updateAPI    string
 	update       updateState
+	geo          geoState
 	core         core.Core
 	// cores are the core instances by profile name; coreName is the
 	// active one's name and coreFactories creates the rest on demand.

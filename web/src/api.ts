@@ -538,6 +538,16 @@ export interface RequestQuery {
   limit?: number;
 }
 
+// mihomo GEOIP/GEOSITE databases (GET /v1/core/geo).
+export interface GeoDataStatus {
+  installed: boolean;
+  updated_at?: string;
+  downloading: boolean;
+  done?: number;
+  total?: number;
+  error?: string;
+}
+
 export interface Settings {
   core?: "sing-box" | "mihomo" | string; // proxy core (OmniLink)
   tun_preserve_tailscale?: boolean;
@@ -1110,6 +1120,8 @@ export const api = {
     return { blob: await res.blob(), filename: name };
   },
   closeConnection: (id?: string) => call<Change>("POST", "/v1/connections/close", id ? { id } : { all: true }),
+  geoData: () => call<GeoDataStatus>("GET", "/v1/core/geo"),
+  downloadGeoData: () => call<GeoDataStatus>("POST", "/v1/core/geo/download"),
   start: (systemProxy: boolean) => call<Change>("POST", "/v1/core/start", { system_proxy: systemProxy }),
   stop: () => call<Change>("POST", "/v1/core/stop"),
   setMode: (mode: string) => call<Change>("POST", "/v1/mode", { mode }),

@@ -10,6 +10,7 @@ import { PageHeader, PageLoad, Segmented, Switch, useToast } from "../components
 import { EnhancedState, EnhancedSwitch } from "../components/Enhanced";
 import { reloadUpdate, UpdateRow } from "../components/Update";
 import { DnsHosts, DnsLookup, DnsPolicyList } from "../components/DnsSettings";
+import { GeoBanner, GeoRow, useGeoData } from "../components/GeoData";
 import { accents, chooseAccent, getAccent, getTheme, isAccent, setTheme, type Accent, type Theme } from "../theme";
 
 // Field edits a text setting and saves it when the field loses focus or on
@@ -142,6 +143,11 @@ export default function Settings() {
   const [s, setS] = useState<S>();
   const [loadError, setLoadError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
+  const { geo, download: downloadGeo } = useGeoData();
+  // Switching to mihomo without geo databases waits on the banner:
+  // download first (current core keeps running), then switch.
+  const [geoPending, setGeoPending] = useState(false);
+
   const [theme, setThemeState] = useState<Theme>(getTheme);
   const [accent, setAccentState] = useState<Accent>(getAccent);
   // Linker keeps the accent: follow a change made in another window.
@@ -240,6 +246,22 @@ export default function Settings() {
     } finally {
       setBusy(false);
     }
+  };
+
+  useEffect(() => {
+    if (geoPending && geo?.installed && !geo.downloading) {
+      setGeoPending(false);
+      void save({ core: "mihomo" });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [geoPending, geo?.installed, geo?.downloading]);
+
+  const pickCore = (v: string) => {
+    if (v === "mihomo" && geo && !geo.installed) {
+      setGeoPending(true);
+      return;
+    }
+    void save({ core: v });
   };
 
   const list = (v: string[]) => v.join(", ");
@@ -347,9 +369,11 @@ export default function Settings() {
                 { value: "sing-box", label: "sing-box" },
                 { value: "mihomo", label: "mihomo" },
               ]}
-              onChange={(v) => save({ core: v })}
+              onChange={pickCore}
             />
           </Row>
+          {geoPending && geo && <GeoBanner geo={geo} onDownload={() => void downloadGeo()} onCancel={() => setGeoPending(false)} />}
+          <GeoRow geo={geo} onDownload={() => void downloadGeo()} />
           {server ? (
             <Row title={t("srv.title")} hint={<span data-server-note>{t("srv.hint")}</span>}>
               <button className="btn-ghost" onClick={() => goTo("devices")}>

@@ -259,6 +259,22 @@ type CoreSwitchRequest struct {
 	DryRun bool   `json:"dry_run,omitempty"`
 }
 
+// GeoDataStatus is GET /v1/core/geo and POST /v1/core/geo/download:
+// the mihomo GEOIP/GEOSITE databases in the data directory.
+type GeoDataStatus struct {
+	// Installed: both geoip.dat and geosite.dat are present.
+	Installed bool `json:"installed"`
+	// UpdatedAt is the older file's modification time (zero when absent).
+	UpdatedAt *time.Time `json:"updated_at,omitempty"`
+	// Downloading: a download is in flight; Done/Total are its bytes
+	// (Total is 0 when the server sent no length).
+	Downloading bool  `json:"downloading"`
+	Done        int64 `json:"done,omitempty"`
+	Total       int64 `json:"total,omitempty"`
+	// Error is the last download failure, cleared on the next attempt.
+	Error string `json:"error,omitempty"`
+}
+
 // StopRequest is POST /v1/core/stop (an empty body stops).
 type StopRequest struct {
 	DryRun bool `json:"dry_run,omitempty"`

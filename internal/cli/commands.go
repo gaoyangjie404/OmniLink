@@ -586,6 +586,17 @@ func init() {
 			Human: humanChange,
 		},
 		{
+			Noun: "core", Verb: "geo", Summary: "show mihomo geo database state; --download fetches geoip.dat and geosite.dat",
+			Flags:   []FlagSpec{{Name: "download", Kind: KindBool, Usage: "start downloading the geo databases"}},
+			Example: "linker core geo --download",
+			Run: func(ctx context.Context, e *Env) (any, error) {
+				if e.Bool("download") {
+					return do[api.GeoDataStatus](ctx, e, http.MethodPost, "/v1/core/geo/download", nil)
+				}
+				return do[api.GeoDataStatus](ctx, e, http.MethodGet, "/v1/core/geo", nil)
+			},
+		},
+		{
 			Noun: "mode", Verb: "set", Summary: "switch outbound mode", DryRun: true,
 			Flags:   []FlagSpec{{Name: "mode", Kind: KindString, Required: true, Usage: "rule, global or direct", Enum: modes}},
 			Example: "linker mode set --mode global",
@@ -801,7 +812,7 @@ func init() {
 		{
 			Noun: "settings", Verb: "set", Summary: "change everyday settings (unset flags keep their value)", DryRun: true,
 			Flags: []FlagSpec{
-				{Name: "core", Kind: KindString, Usage: "proxy core: sing-box (embedded) or mihomo (external binary beside Linker or on PATH)", Enum: []string{"sing-box", "mihomo"}},
+				{Name: "core", Kind: KindString, Usage: "proxy core: sing-box or mihomo (both embedded)", Enum: []string{"sing-box", "mihomo"}},
 				{Name: "listen", Kind: KindString, Usage: "local HTTP+SOCKS proxy, e.g. 127.0.0.1:7890"},
 				{Name: "browser-listen", Kind: KindString, Usage: "the browser extension's local address, e.g. 127.0.0.1:7891 (empty: none)"},
 				{Name: "socks-listen", Kind: KindString, Usage: "an extra SOCKS5-only port, e.g. 127.0.0.1:7892 ('' turns it off; open to the LAN with --allow-lan, without a password)"},

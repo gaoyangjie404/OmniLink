@@ -102,6 +102,8 @@ func routes(s *Service) http.Handler {
 		return s.Start(req)
 	})
 	h("GET /v1/core", func(r *http.Request) (any, error) { return s.Cores(), nil })
+	h("GET /v1/core/geo", func(r *http.Request) (any, error) { return s.GeoData(), nil })
+	h("POST /v1/core/geo/download", func(r *http.Request) (any, error) { return s.DownloadGeoData(), nil })
 	h("POST /v1/core/switch", func(r *http.Request) (any, error) {
 		var req api.CoreSwitchRequest
 		if err := decode(r, &req); err != nil {

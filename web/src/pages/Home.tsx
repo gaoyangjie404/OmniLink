@@ -108,6 +108,21 @@ export default function Home() {
     }
   };
 
+  // Stop disconnects entirely (core off, system proxy restored)
+  // without quitting the app; Turn on reconnects.
+  const stop = async () => {
+    setBusy(true);
+    try {
+      await api.stop();
+      toast.ok(t("home.stoppedToast"));
+    } catch (e) {
+      toast.fail(e);
+    } finally {
+      setBusy(false);
+      refresh();
+    }
+  };
+
   const setMode = async (m: string) => {
     try {
       await api.setMode(m);
@@ -181,9 +196,13 @@ export default function Home() {
                   <span className={`relative h-2.5 w-2.5 rounded-full ${active ? "bg-good" : paused ? "bg-warn" : "bg-fg/25"}`} />
                 </span>
                 {paused ? t("home.paused") : on ? t("home.connected") : t("home.notConnected")}
-                {!on && (
+                {!on ? (
                   <button className="btn-primary h-8 px-3.5 text-[13px] font-medium tracking-normal" onClick={toggle} disabled={busy}>
                     {busy ? <Loader2 size={13} className="animate-spin" /> : <Power size={13} />} {t("home.turnOn")}
+                  </button>
+                ) : (
+                  <button className="btn-ghost h-8 px-3.5 text-[13px] font-medium tracking-normal" onClick={stop} disabled={busy} data-home-stop>
+                    {busy ? <Loader2 size={13} className="animate-spin" /> : <Power size={13} />} {t("home.stop")}
                   </button>
                 )}
               </h1>
