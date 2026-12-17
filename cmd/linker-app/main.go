@@ -32,6 +32,7 @@ import (
 	"github.com/chenhg5/linker/internal/elevation"
 	"github.com/chenhg5/linker/internal/instance"
 	"github.com/chenhg5/linker/internal/jumplist"
+	"github.com/chenhg5/linker/internal/update"
 	"github.com/chenhg5/linker/internal/webui"
 )
 
@@ -236,6 +237,17 @@ func run() error {
 	}
 
 	exe, _ := os.Executable()
+	// A Windows update renames the old exe to <exe>.old; remove the
+	// leftover (retrying briefly: it can stay locked just after the
+	// update relaunches this process).
+	go func() {
+		for i := 0; i < 25; i++ {
+			if update.CleanupOld(exe) == nil {
+				return
+			}
+			time.Sleep(200 * time.Millisecond)
+		}
+	}()
 	noUpdates := ""
 	if isPreview() {
 		noUpdates = "a preview build; it is rebuilt, not updated"

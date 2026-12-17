@@ -231,6 +231,48 @@ func (a *alive) Read(p []byte) (int, error) {
 	return n, err
 }
 
+// WindowsInstallScript is the PowerShell body InstallWindows runs once
+// the app (pid) has quit: the running exe is renamed to <exe>.old, the
+// verified download takes its place, and with relaunch the new exe
+// starts. The rename is retried for a few seconds (the file can stay
+// locked briefly after the process exits); if the copy fails the old
+// exe is put back, so a failed update still leaves a working app.
+func WindowsInstallScript(newExe, exe string, pid int, relaunch bool) string {
+	q := func(s string) string { return "'" + strings.ReplaceAll(s, "'", "''") + "'" }
+	start := ""
+	if relaunch {
+		start = "if (Test-Path $exe) { Start-Process $exe }"
+	}
+	return fmt.Sprintf(`$exe = %s
+$new = %s
+Wait-Process -Id %d -ErrorAction SilentlyContinue
+Remove-Item "$exe.old" -Force -ErrorAction SilentlyContinue
+$moved = $false
+for ($i = 0; $i -lt 50 -and -not $moved; $i++) {
+  try { Move-Item $exe "$exe.old" -Force -ErrorAction Stop; $moved = $true }
+  catch { Start-Sleep -Milliseconds 200 }
+}
+if ($moved) {
+  try { Copy-Item $new $exe -Force -ErrorAction Stop; Remove-Item "$exe.old" -Force -ErrorAction SilentlyContinue }
+  catch { Move-Item "$exe.old" $exe -Force -ErrorAction SilentlyContinue }
+}
+%s
+`, q(exe), q(newExe), pid, start)
+}
+
+// CleanupOld removes the <exe>.old a Windows update left behind (the
+// install script removes it too; this covers it being interrupted).
+// A missing file is not an error.
+func CleanupOld(exe string) error {
+	if exe == "" {
+		return nil
+	}
+	if err := os.Remove(exe + ".old"); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	return nil
+}
+
 // counter reports the bytes written through it.
 type counter struct {
 	w           io.Writer

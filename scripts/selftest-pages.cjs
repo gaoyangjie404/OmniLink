@@ -31,6 +31,15 @@ async function main() {
         res.end(JSON.stringify({ delays: { "Tokyo 01": { ms: 96, at }, "Osaka 01": { ms: 120, at } } }));
         return;
       }
+      // Fake a newer release so the Settings version row shows the
+      // one-click "Update to vX" button (never clicked: no download).
+      if (req.url.startsWith("/v1/update") && req.method === "GET") {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ current: "v0.6.7", latest: "v9.9.9", newer: true,
+          asset: "OmniLink_v9.9.9_windows_amd64.exe", can_install: true, reminders: true,
+          url: "https://example.invalid/release" }));
+        return;
+      }
       if (req.url.startsWith("/v1/")) {
         const up = http.request({ host: "127.0.0.1", port: apiPort, path: req.url, method: req.method,
           headers: { ...req.headers, host: `127.0.0.1:${apiPort}`, authorization: `Bearer ${ep.token}` } },
@@ -65,6 +74,11 @@ async function main() {
     const body = await page.locator("body").innerText();
     if (!/Override|覆写|覆寫|Merge/.test(body)) throw new Error("override section missing on Settings: " + body.slice(-500));
     console.log("PASS settings override section");
+    const updBtn = page.locator("[data-update-now]");
+    if (!(await updBtn.count())) throw new Error("one-click update button missing on Settings");
+    const updText = await updBtn.first().innerText();
+    if (!/更新到 v9\.9\.9|Update to v9\.9\.9/.test(updText)) throw new Error("update button label wrong: " + updText);
+    console.log("PASS settings one-click update button:", updText);
     // Floating dock + More sheet: dock entries visible, More opens the
     // grouped entries, and a grouped page (Rules) is reachable from it.
     await page.getByText(/Home|首页/).first().click();

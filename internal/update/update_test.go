@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -162,5 +163,44 @@ func TestDownloadGivesUpOnStall(t *testing.T) {
 	}
 	if d := time.Since(start); d > 5*time.Second {
 		t.Fatalf("took %v", d)
+	}
+}
+
+func TestWindowsInstallScript(t *testing.T) {
+	script := WindowsInstallScript(`C:\Users\o'brien\updates\OmniLink_v0.6.7_windows_amd64.exe`, `C:\Apps\OmniLink.exe`, 4242, true)
+	for _, want := range []string{
+		"Wait-Process -Id 4242",
+		`Move-Item $exe "$exe.old"`,
+		"Copy-Item $new $exe",
+		`Move-Item "$exe.old" $exe`, // rollback on copy failure
+		"Start-Process $exe",
+		"o''brien", // single quote escaped for PowerShell
+	} {
+		if !strings.Contains(script, want) {
+			t.Errorf("script missing %q:\n%s", want, script)
+		}
+	}
+	if strings.Contains(WindowsInstallScript("new.exe", "OmniLink.exe", 1, false), "Start-Process") {
+		t.Error("relaunch=false still starts the exe")
+	}
+}
+
+func TestCleanupOld(t *testing.T) {
+	dir := t.TempDir()
+	exe := filepath.Join(dir, "OmniLink.exe")
+	if err := CleanupOld(exe); err != nil {
+		t.Fatalf("missing .old: %v", err)
+	}
+	if err := os.WriteFile(exe+".old", []byte("old"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := CleanupOld(exe); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(exe + ".old"); !os.IsNotExist(err) {
+		t.Fatalf(".old still there: %v", err)
+	}
+	if err := CleanupOld(""); err != nil {
+		t.Fatalf("empty exe: %v", err)
 	}
 }

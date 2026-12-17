@@ -105,18 +105,19 @@ function useUpdate() {
       schedule();
     }
   };
-  // download fetches the update (with progress) and stops at "restart to
-  // update": restarting drops connections for a moment, so the person
-  // picks when.
-  const download = async () => {
+  // download fetches and verifies the update (with progress), returning
+  // the state; a cancelled or failed download says so in download_error.
+  const download = async (): Promise<UpdateInfo | undefined> => {
     set({ step: "starting" });
     const req = api.downloadUpdate();
     // The download runs on; poll for its progress meanwhile.
     setTimeout(() => refresh(), 150);
     try {
-      set({ info: await req });
+      const info = await req;
+      set({ info });
+      return info;
     } catch {
-      // Cancelled, or failed: the state says which (download_error).
+      return undefined;
     } finally {
       set({ step: "idle" });
       refresh();
@@ -140,7 +141,14 @@ function useUpdate() {
       toast.fail(e);
     }
   };
-  return { ...s, check, download, cancel, restart };
+  // updateNow is the one-click path: download, verify, then install and
+  // reopen automatically. A failed download stops here (the state shows
+  // why) and nothing is installed.
+  const updateNow = async () => {
+    const info = await download();
+    if (info?.downloaded) await restart();
+  };
+  return { ...s, check, download, updateNow, cancel, restart };
 }
 
 type Phase = "disabled" | "checking" | "unreachable" | "latest" | "newer" | "downloading" | "failed" | "downloaded" | "installing" | "relaunching" | "loading";
@@ -206,7 +214,7 @@ function Progress({ u }: { u?: UpdateInfo }) {
 // line, the version on the left, the state and its action on the right.
 export function UpdateRow() {
   const { t } = useT();
-  const { info: u, step, check, download, cancel, restart } = useUpdate();
+  const { info: u, step, check, updateNow, cancel, restart } = useUpdate();
   const phase = phaseOf(u, step);
   const notesLink = u?.newer && u.notes && (
     <button className="text-[12px] text-accent2 hover:underline" onClick={openReleaseNotes} data-release-notes>
@@ -259,8 +267,8 @@ export function UpdateRow() {
           {quiet(t("upd.newVersion", { v: u?.latest ?? "" }), "font-medium text-accent2")}
           {notesLink}
           {u?.can_install ? (
-            <button className="btn-primary" onClick={download}>
-              {t("upd.update")}
+            <button className="btn-primary" onClick={updateNow} data-update-now>
+              {t("upd.updateTo", { v: u?.latest ?? "" })}
             </button>
           ) : (
             u?.url && (
@@ -289,7 +297,7 @@ export function UpdateRow() {
             {updateFailure(u ?? {}, t)}
           </span>
           {notesLink}
-          <button className="btn-primary" onClick={download}>
+          <button className="btn-primary" onClick={updateNow}>
             {t("upd.retry")}
           </button>
         </>
@@ -331,7 +339,7 @@ export function UpdateRow() {
 // Linker is out. Closing it hides that version (a later one shows again).
 export function UpdateNotice() {
   const { t } = useT();
-  const { info: u, step, download, restart } = useUpdate();
+  const { info: u, step, updateNow, restart } = useUpdate();
   const toast = useToast();
   const phase = phaseOf(u, step);
   // Reminders off (settings update_reminders): no card until a download
@@ -366,8 +374,8 @@ export function UpdateNotice() {
       {(phase === "newer" || phase === "failed" || phase === "downloaded") && (
         <span className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 whitespace-nowrap">
           {u.can_install ? (
-            <button className="btn-primary h-[26px] px-3 text-[12px]" onClick={phase === "downloaded" ? restart : download}>
-              {phase === "downloaded" ? t("upd.restart") : phase === "failed" ? t("upd.retry") : t("upd.update")}
+            <button className="btn-primary h-[26px] px-3 text-[12px]" onClick={phase === "downloaded" ? restart : updateNow}>
+              {phase === "downloaded" ? t("upd.restart") : phase === "failed" ? t("upd.retry") : t("upd.updateTo", { v: u.latest })}
             </button>
           ) : (
             <button className="btn-ghost h-[26px] px-3 text-[12px]" onClick={() => goTo("settings")}>
@@ -399,7 +407,7 @@ export function UpdateNotice() {
 // it lives at the app's root so every entry point shows the same one.
 export function ReleaseNotesDialog() {
   const { t, lang } = useT();
-  const { info: u, step, notesOpen, download, restart } = useUpdate();
+  const { info: u, step, notesOpen, updateNow, restart } = useUpdate();
   // A notification asks for it with the "whats-new" page.
   useEffect(() => {
     const open = () => openReleaseNotes();
@@ -421,8 +429,8 @@ export function ReleaseNotesDialog() {
         {pct === undefined ? t("upd.downloading", { v: u.latest }) : `${t("upd.downloading", { v: u.latest })} ${pct}%`}
       </button>
     ) : u.can_install ? (
-      <button className="btn-primary" onClick={() => (close(), download())}>
-        {t("upd.update")}
+      <button className="btn-primary" onClick={() => (close(), updateNow())}>
+        {t("upd.updateTo", { v: u.latest })}
       </button>
     ) : (
       u.url && (
