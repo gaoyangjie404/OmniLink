@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { LinkerError } from "../api";
@@ -116,15 +116,30 @@ export function Empty({ icon, title, children }: { icon: ReactNode; title: strin
   );
 }
 
+// Handle only events from this dialog. An inner popup can consume Escape
+// first, and closing one overlay never closes a dialog behind it.
+export function handleDialogKeys(e: KeyboardEvent<HTMLElement>, onClose: () => void) {
+  if (e.defaultPrevented || e.nativeEvent.isComposing || !e.currentTarget.contains(e.target as Node)) return;
+  if (e.key === "Escape") {
+    e.preventDefault();
+    e.stopPropagation();
+    onClose();
+  } else if (e.key === "Tab") {
+    const items = [...e.currentTarget.querySelectorAll<HTMLElement>(
+      "a[href], button:not(:disabled), input:not(:disabled):not([type=hidden]), select:not(:disabled), textarea:not(:disabled), [tabindex]",
+    )].filter((el) => el.tabIndex >= 0 && el.getClientRects().length > 0);
+    const i = items.indexOf(document.activeElement as HTMLElement);
+    if (!items.length || i < 0 || (e.shiftKey ? i === 0 : i === items.length - 1)) {
+      e.preventDefault();
+      (e.shiftKey ? items[items.length - 1] : items[0])?.focus();
+    }
+  }
+}
+
 export function Modal({ title, onClose, children, footer, wide }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
   const { t } = useT();
   const box = useRef<HTMLDivElement>(null);
   const foot = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", k);
-    return () => window.removeEventListener("keydown", k);
-  }, [onClose]);
   // Focus moves into the dialog when it opens and back where it was when
   // it closes, so keyboard users stay in place.
   // Taken while rendering: by the time effects run, autoFocus has moved it.
@@ -134,17 +149,9 @@ export function Modal({ title, onClose, children, footer, wide }: { title: strin
     (first ?? box.current)?.focus();
     return () => before?.focus?.();
   }, [before]);
-  const focusables = () =>
-    [...(box.current?.querySelectorAll<HTMLElement>("a[href], button:not(:disabled), input:not(:disabled):not([type=hidden]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex='-1'])") ?? [])].filter((el) => el.offsetParent !== null);
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    // Tab stays inside the dialog.
-    if (e.key === "Tab") {
-      const els = focusables();
-      if (!els.length) return;
-      const i = els.indexOf(document.activeElement as HTMLElement);
-      if (e.shiftKey && i <= 0) (e.preventDefault(), els[els.length - 1].focus());
-      else if (!e.shiftKey && i === els.length - 1) (e.preventDefault(), els[0].focus());
-    }
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    handleDialogKeys(e, onClose);
+    if (e.defaultPrevented) return;
     // Enter in a one-line field presses the dialog's main button, as in a
     // form; forms handle Enter themselves.
     const el = e.target as HTMLElement;

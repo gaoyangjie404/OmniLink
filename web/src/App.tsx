@@ -32,6 +32,7 @@ import { PageBoundary } from "./components/PageBoundary";
 import { LogoMark } from "./components/LogoMark";
 import { ReleaseNotesDialog, UpdateNotice } from "./components/Update";
 import { speed } from "./format";
+import { handleDialogKeys, useToast } from "./components/ui";
 import { syncAppTheme } from "./theme";
 import Home from "./pages/Home";
 import Locations from "./pages/Locations";
@@ -106,25 +107,17 @@ export default function App() {
     if (!showMore) return;
     const before = document.activeElement as HTMLElement | null;
     moreRef.current?.querySelector<HTMLElement>("button:not(:disabled)")?.focus();
-    const k = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setShowMore(false);
-      if (e.key === "Tab" && moreRef.current) {
-        const els = [...moreRef.current.querySelectorAll<HTMLElement>("button:not(:disabled)")];
-        if (!els.length) return;
-        const i = els.indexOf(document.activeElement as HTMLElement);
-        if (e.shiftKey && i <= 0) (e.preventDefault(), els[els.length - 1].focus());
-        else if (!e.shiftKey && i === els.length - 1) (e.preventDefault(), els[0].focus());
-      }
-    };
-    window.addEventListener("keydown", k);
-    return () => { window.removeEventListener("keydown", k); before?.focus?.(); };
+    return () => before?.focus?.();
   }, [showMore]);
   const [showCmd, setShowCmd] = useState(false);
   const [sidebar, setSidebar] = useState(() => localStorage.getItem("linker.sidebar") === "on");
   const toggleSidebar = () => setSidebar((v) => { localStorage.setItem("linker.sidebar", v ? "off" : "on"); return !v; });
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "k") { e.preventDefault(); setShowCmd((v) => !v); }
+      if (!(e.metaKey || e.ctrlKey) || e.altKey || e.key.toLowerCase() !== "k" || e.repeat || e.isComposing) return;
+      if (document.querySelector('[aria-modal="true"]:not([data-command-palette])')) return;
+      e.preventDefault();
+      setShowCmd((v) => !v);
     };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
@@ -202,7 +195,7 @@ export default function App() {
         </button>
         <div className="no-drag ml-auto flex items-center gap-4">
           {running && <LiveSpeed />}
-          <button className="btn-icon hidden min-[1100px]:flex" onClick={toggleSidebar} aria-label="Sidebar" title="Sidebar (≥1100px)">
+          <button className="btn-icon hidden min-[1100px]:flex" onClick={toggleSidebar} aria-label={t("cmd.sidebar")} title={t("cmd.sidebar")} aria-pressed={sidebar}>
             <PanelLeft size={16} />
           </button>
           <div className="w-56 max-w-[40vw]">
@@ -244,6 +237,7 @@ export default function App() {
             aria-modal="true"
             className="glass absolute bottom-[104px] left-1/2 max-h-[70vh] w-[min(560px,92vw)] -translate-x-1/2 overflow-y-auto rounded-[28px] p-5"
             onMouseDown={(e) => e.stopPropagation()}
+            onKeyDown={(e) => handleDialogKeys(e, () => setShowMore(false))}
             role="dialog"
             aria-label={t("nav.more")}
           >
@@ -294,6 +288,9 @@ export default function App() {
             running
               ? { id: "stop", label: t("cmd.stop"), run: () => api.stop().then(refresh) }
               : { id: "start", label: t("cmd.start"), run: () => api.start(true).then(refresh) },
+            ...(status?.system_proxy
+              ? [{ id: "system-proxy", label: t("hotkey.system_proxy"), run: () => api.systemProxy(!status.system_proxy?.enabled).then(refresh) }]
+              : []),
             { id: "tun", label: t("hotkey.tun"), run: () => api.setTUN(!status?.tun).then(refresh) },
             { id: "retest", label: t("cmd.retest"), run: () => runTest([...new Set((status?.groups ?? []).flatMap((g) => g.members).filter((m) => m !== "DIRECT" && m !== "REJECT"))]) },
           ]}
@@ -365,33 +362,45 @@ function CommandPalette({ pages: pageList, actions, onPage, onClose }: {
   onClose: () => void;
 }) {
   const { t } = useT();
+  const toast = useToast();
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
+  const search = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    search.current?.focus();
+    return () => before?.focus?.();
+  }, []);
   const needle = q.trim().toLowerCase();
   const items = [
     ...pageList.filter((p) => !needle || p.label.toLowerCase().includes(needle) || p.id.includes(needle)).map((p) => ({ key: "p:" + p.id, label: p.label, group: t("cmd.pages"), run: () => onPage(p.id) })),
-    ...actions.filter((a) => !needle || a.label.toLowerCase().includes(needle) || a.id.includes(needle)).map((a) => ({ key: "a:" + a.id, label: a.label, group: t("cmd.actions"), run: () => { onClose(); void Promise.resolve(a.run()).catch(() => {}); } })),
+    ...actions.filter((a) => !needle || a.label.toLowerCase().includes(needle) || a.id.includes(needle)).map((a) => ({ key: "a:" + a.id, label: a.label, group: t("cmd.actions"), run: () => { onClose(); void Promise.resolve().then(a.run).catch(toast.fail); } })),
   ];
-  useEffect(() => { setSel(0); }, [q]);
+  useEffect(() => {
+    list.current?.querySelector('[data-command-selected="true"]')?.scrollIntoView({ block: "nearest" });
+  }, [sel]);
   return (
     <div className="fixed inset-0 z-40 bg-black/30" onMouseDown={onClose}>
       <div role="dialog" aria-modal="true" aria-label={t("cmd.placeholder")} data-command-palette
         className="glass absolute left-1/2 top-[12vh] w-[min(560px,92vw)] -translate-x-1/2 overflow-hidden rounded-[24px] p-2"
-        onMouseDown={(e) => e.stopPropagation()}>
+        onMouseDown={(e) => e.stopPropagation()}
+        onKeyDown={(e) => handleDialogKeys(e, onClose)}>
         <div className="flex items-center gap-2 px-3 py-2">
           <Search size={16} className="text-muted" />
-          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("cmd.placeholder")}
+          <input ref={search} value={q} onChange={(e) => { setQ(e.target.value); setSel(0); }}
+            aria-label={t("cmd.placeholder")} placeholder={t("cmd.placeholder")}
             className="w-full bg-transparent text-[14px] outline-none placeholder:text-muted"
             onKeyDown={(e) => {
-              if (e.key === "Escape") onClose();
-              else if (e.key === "ArrowDown") { e.preventDefault(); setSel((v) => Math.min(v + 1, items.length - 1)); }
+              if (e.nativeEvent.isComposing) return;
+              if (e.key === "ArrowDown") { e.preventDefault(); setSel((v) => Math.min(v + 1, Math.max(0, items.length - 1))); }
               else if (e.key === "ArrowUp") { e.preventDefault(); setSel((v) => Math.max(v - 1, 0)); }
-              else if (e.key === "Enter") items[sel]?.run();
+              else if (e.key === "Enter") { e.preventDefault(); items[sel]?.run(); }
             }} />
         </div>
-        <div className="max-h-[50vh] overflow-y-auto">
+        <div ref={list} className="max-h-[50vh] overflow-y-auto">
           {items.map((it, i) => (
-            <button key={it.key} onMouseEnter={() => setSel(i)} onClick={it.run}
+            <button key={it.key} data-command-selected={i === sel} onMouseEnter={() => setSel(i)} onClick={it.run}
               className={`flex h-10 w-full items-center gap-3 rounded-xl px-3 text-left text-[13.5px] ${i === sel ? "bg-accent/[0.16] font-semibold" : "text-fg/80"}`}>
               <span className="flex-1 truncate">{it.label}</span>
               <span className="text-[11px] text-muted">{it.group}</span>
