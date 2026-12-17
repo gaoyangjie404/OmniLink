@@ -8,7 +8,7 @@ import (
 	"syscall"
 )
 
-// relaunchCommand starts a new Linker that outlives this one.
+// relaunchCommand starts a new OmniLink that outlives this one.
 func relaunchCommand(exe, _ string) *exec.Cmd {
 	cmd := exec.Command(exe, os.Args[1:]...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}

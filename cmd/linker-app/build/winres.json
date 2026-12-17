@@ -6,10 +6,10 @@
     "use-common-controls-v6": true
   }}},
   "RT_VERSION": {"#1": {"0000": {"info": {"0409": {
-    "ProductName": "Linker",
-    "FileDescription": "Linker",
-    "InternalName": "Linker",
-    "OriginalFilename": "Linker.exe",
+    "ProductName": "OmniLink",
+    "FileDescription": "OmniLink",
+    "InternalName": "OmniLink",
+    "OriginalFilename": "OmniLink.exe",
     "LegalCopyright": "GPL-3.0-or-later"
   }}}}}
 }

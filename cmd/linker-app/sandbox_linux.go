@@ -11,7 +11,7 @@ import (
 // unprivileged user namespaces; Ubuntu 24.04 lets only programs with an
 // AppArmor profile allowing them create one. The .deb installs that profile
 // (dev.linker.app); an AppImage cannot, and without it WebKit aborts at
-// start. There the sandbox is turned off: the window only shows Linker's
+// start. There the sandbox is turned off: the window only shows OmniLink's
 // own built-in pages, never web content from elsewhere.
 func webkitSandbox() {
 	if os.Getenv("WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS") != "" {
@@ -22,8 +22,8 @@ func webkitSandbox() {
 		return // user namespaces are not restricted
 	}
 	if cur, err := os.ReadFile("/proc/self/attr/current"); err == nil && strings.HasPrefix(string(cur), "dev.linker.app") {
-		return // running under Linker's profile, which allows them
+		return // running under OmniLink's profile, which allows them
 	}
 	_ = os.Setenv("WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS", "1")
-	log.Printf("webkit sandbox off: this system restricts user namespaces and Linker runs without its AppArmor profile (the .deb installs one)")
+	log.Printf("webkit sandbox off: this system restricts user namespaces and OmniLink runs without its AppArmor profile (the .deb installs one)")
 }

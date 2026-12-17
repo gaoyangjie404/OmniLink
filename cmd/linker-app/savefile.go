@@ -111,7 +111,7 @@ func (fs *fileSaver) reveal(w http.ResponseWriter, r *http.Request) {
 	ok := fs.saved[req.Path]
 	fs.mu.Unlock()
 	if !ok {
-		appError(w, http.StatusNotFound, "not_found", "reveal: not a file Linker saved")
+		appError(w, http.StatusNotFound, "not_found", "reveal: not a file OmniLink saved")
 		return
 	}
 	if err := revealFile(req.Path); err != nil {

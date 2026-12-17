@@ -18,7 +18,7 @@ import (
 	"github.com/chenhg5/linker/internal/i18n"
 )
 
-// helperLabel is the Linker Helper this app uses: the preview has its own,
+// helperLabel is the OmniLink Helper this app uses: the preview has its own,
 // so testing it never touches the official app's helper.
 func helperLabel() string {
 	if isPreview() {
@@ -27,9 +27,9 @@ func helperLabel() string {
 	return helper.Label
 }
 
-// installHelper installs (or upgrades) the Linker Helper with the CLI
+// installHelper installs (or upgrades) the OmniLink Helper with the CLI
 // shipped in the app bundle. macOS shows its own administrator password
-// prompt; Linker never sees the password.
+// prompt; OmniLink never sees the password.
 func installHelper() error {
 	if runtime.GOOS == "windows" {
 		// Windows enhanced mode runs in the app itself: ask for UAC and
@@ -45,7 +45,7 @@ func installHelper() error {
 	return macHelper().Install()
 }
 
-// macHelper installs the Linker Helper on macOS: the one in this app,
+// macHelper installs the OmniLink Helper on macOS: the one in this app,
 // registered with SMAppService (macOS 13+; approved once in System
 // Settings, then updated with the app, no password), else with the
 // administrator password.
@@ -90,7 +90,7 @@ func restartHelper() error {
 	return c.Restart(ctx)
 }
 
-// installHelperPassword installs (or upgrades) the Linker Helper the old
+// installHelperPassword installs (or upgrades) the OmniLink Helper the old
 // way, with the CLI in the app bundle, as root: macOS asks for the
 // administrator password.
 func installHelperPassword() error {
@@ -107,9 +107,9 @@ func installHelperPassword() error {
 	}
 	cmd := fmt.Sprintf("%s helper install --label %s --owner-uid %d", shellQuote(cli), shellQuote(helperLabel()), os.Getuid())
 	prompt := i18n.Pick(appLang(),
-		"Linker needs your password once to install its helper for enhanced mode.",
-		"Linker 需要你的密码来安装增强模式的助手（只需一次）。",
-		"Linker 需要你的密碼來安裝增強模式的輔助程式（只需要一次）。")
+		"OmniLink needs your password once to install its helper for enhanced mode.",
+		"OmniLink 需要你的密码来安装增强模式的助手（只需一次）。",
+		"OmniLink 需要你的密碼來安裝增強模式的輔助程式（只需要一次）。")
 	script := fmt.Sprintf("do shell script %s with prompt %s with administrator privileges", appleString(cmd), appleString(prompt))
 	out, err := exec.Command("/usr/bin/osascript", "-e", script).CombinedOutput()
 	if err != nil {

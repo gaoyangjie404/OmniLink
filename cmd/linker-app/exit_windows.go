@@ -10,7 +10,7 @@ import (
 // takes too long. Returning from main or os.Exit would call ExitProcess,
 // whose DLL teardown can make WebView2 call back into Go after the runtime
 // has begun exiting ("exitsyscall: syscall frame is no longer valid",
-// #213), so a quit or an update could crash or hang. Linker's own cleanup
+// #213), so a quit or an update could crash or hang. OmniLink's own cleanup
 // runs before (OnShutdown): end the process without that teardown.
 func exitApp(code int) {
 	if logOut != nil {

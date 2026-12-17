@@ -15,7 +15,7 @@ import (
 )
 
 // linkScheme is the URL scheme this app registers: the preview app has its
-// own, so links never reach the wrong Linker.
+// own, so links never reach the wrong OmniLink.
 func linkScheme() string {
 	if isPreview() {
 		return "linker-preview"
@@ -41,7 +41,7 @@ func singleInstance(home string, links *linkHandler, jumps *jumpRunner) *applica
 	}
 }
 
-// secondLaunch handles Linker opened again while it runs: by Wails'
+// secondLaunch handles OmniLink opened again while it runs: by Wails'
 // single-instance check, or by the instance lock (POST /v1/app/show).
 func secondLaunch(links *linkHandler, jumps *jumpRunner, args []string) {
 	// A jump list task (Windows taskbar) comes first and runs at once,

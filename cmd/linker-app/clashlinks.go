@@ -9,11 +9,11 @@ import (
 )
 
 // clashLinks is the Settings switch "Open clash:// links": providers'
-// one-click import buttons open clash://install-config, which Linker then
+// one-click import buttons open clash://install-config, which OmniLink then
 // reads as linker://install-config (only that action). The rules (nothing
 // claimed until it is on, the previous handler put back, the state read
 // from the system) are internal/clashlink's; clashSystem is this system's
-// registration (clashlinks_*.go). Not in Linker Preview.
+// registration (clashlinks_*.go). Not in OmniLink Preview.
 type clashLinks struct{ m *clashlink.Manager }
 
 func newClashLinks(home string) *clashLinks {

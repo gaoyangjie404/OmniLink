@@ -70,7 +70,7 @@ func (m *mainWindow) ensure(hidden bool, page string) (w *application.WebviewWin
 		o.URL = "/#" + url.PathEscape(page) // the UI opens the page in the hash
 	}
 	w = m.app.Window.NewWithOptions(o)
-	// Closing the window keeps Linker running in the tray (menu bar): it
+	// Closing the window keeps OmniLink running in the tray (menu bar): it
 	// hides, or in lightweight mode it goes, freeing its web view. A Linux
 	// desktop that shows no tray icons (plain GNOME) would leave no way
 	// back to the window, and none to quit: there, closing it quits.

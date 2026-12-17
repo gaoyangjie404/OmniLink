@@ -18,7 +18,7 @@ import (
 	"github.com/chenhg5/linker/internal/hotkey"
 )
 
-// restartedEnv marks a Linker the app started to replace itself, with the
+// restartedEnv marks a OmniLink the app started to replace itself, with the
 // old process's id: it waits for that one to quit before it opens (see
 // waitForPrevious).
 const restartedEnv = "LINKER_RESTARTED"
@@ -26,7 +26,7 @@ const restartedEnv = "LINKER_RESTARTED"
 // appRoutes are the app's own API, answered here rather than by the
 // daemon's Service so they work even when the Service is stuck: the web
 // UI asks GET /v1/app to know it runs in the app, and POST
-// /v1/app/restart restarts Linker. Other paths go to next.
+// /v1/app/restart restarts OmniLink. Other paths go to next.
 func appRoutes(svc *daemon.Service, links *linkHandler, shortcuts *hotkey.Manager, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if links.routes(w, r) || links.clash.routes(w, r) || hotkeyRoutes(shortcuts, w, r) {
@@ -102,8 +102,8 @@ func writeAppJSON(w http.ResponseWriter, code int, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
-// restartApp opens a new Linker and quits this one, the way an update
-// does: the core moves into the Linker Helper first when there is one, so
+// restartApp opens a new OmniLink and quits this one, the way an update
+// does: the core moves into the OmniLink Helper first when there is one, so
 // the proxy keeps working (daemon.PrepareRestart). A Service that does not
 // answer within a few seconds is skipped: the restart is how people get
 // out of that.
@@ -140,7 +140,7 @@ func restartApp(svc *daemon.Service) error {
 	return nil
 }
 
-// waitForPrevious: a Linker started by restartApp waits up to 15 seconds
+// waitForPrevious: a OmniLink started by restartApp waits up to 15 seconds
 // for the one it replaces to quit (its process: the single-instance lock is
 // released last; then its daemon), and otherwise says so instead of
 // competing with it for the profile and the proxy port.
@@ -154,7 +154,7 @@ func waitForPrevious(home string) error {
 	if pid, err := strconv.Atoi(v); err == nil && pid > 0 && pid != os.Getpid() {
 		for processAlive(pid) {
 			if time.Now().After(deadline) {
-				return fmt.Errorf("the previous Linker (process %d) did not quit within 15s; quit it and open Linker again", pid)
+				return fmt.Errorf("the previous OmniLink (process %d) did not quit within 15s; quit it and open OmniLink again", pid)
 			}
 			time.Sleep(200 * time.Millisecond)
 		}

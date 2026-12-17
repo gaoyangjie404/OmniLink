@@ -15,16 +15,16 @@ import (
 	"github.com/chenhg5/linker/internal/instance"
 )
 
-// claimInstance makes this the one Linker for home before anything binds
+// claimInstance makes this the one OmniLink for home before anything binds
 // a port: it takes the home's instance lock (held until this process
-// ends, see internal/instance). When another Linker holds it:
+// ends, see internal/instance). When another OmniLink holds it:
 //   - it answers: it shows its window (with this launch's links) and this
 //     one exits (exit true);
 //   - it is quitting: wait for it;
 //   - it is ours but does not answer: ask, end it, and start;
-//   - it is the CLI daemon, or not this Linker at all: say so and exit.
+//   - it is the CLI daemon, or not this OmniLink at all: say so and exit.
 //
-// Unexpected errors (a read-only folder) never stop Linker from starting:
+// Unexpected errors (a read-only folder) never stop OmniLink from starting:
 // they are logged and Wails' own single-instance check still applies.
 func claimInstance(home string, args []string) (lock *instance.Lock, exit bool) {
 	l, h, err := instance.Acquire(home)
@@ -50,7 +50,7 @@ func claimInstance(home string, args []string) (lock *instance.Lock, exit bool) 
 	switch v {
 	case instance.Forward:
 		if !shown {
-			// A Linker that answers but has no window: the CLI daemon.
+			// A OmniLink that answers but has no window: the CLI daemon.
 			nativeAlert(t.title, fmt.Sprintf(t.cliRunning, h.PID))
 		}
 		return nil, true
@@ -69,13 +69,13 @@ func claimInstance(home string, args []string) (lock *instance.Lock, exit bool) 
 		if !nativeConfirm(t.title, fmt.Sprintf(t.hung, h.PID), t.end, t.cancel) {
 			return nil, true
 		}
-		// Decide checked it is this Linker's executable; End checks the
+		// Decide checked it is this OmniLink's executable; End checks the
 		// user. Nothing else is ever ended.
 		if err := instance.End(h.PID, 3*time.Second); err != nil {
 			nativeAlert(t.title, fmt.Sprintf(t.endFailed, h.PID, err))
 			return nil, true
 		}
-		log.Printf("instance: ended unresponsive Linker (process %d)", h.PID)
+		log.Printf("instance: ended unresponsive OmniLink (process %d)", h.PID)
 		if l, err := instance.WaitFree(home, 10*time.Second); err == nil {
 			return l, false
 		}
@@ -87,7 +87,7 @@ func claimInstance(home string, args []string) (lock *instance.Lock, exit bool) 
 	return nil, true
 }
 
-// askToShow asks the Linker that serves home's API to show its window and
+// askToShow asks the OmniLink that serves home's API to show its window and
 // handle args (links). answered: something answered; shown: it is an app
 // that did.
 func askToShow(home string, args []string) (answered, shown bool) {
@@ -117,34 +117,34 @@ func instanceTexts(lang i18n.Lang) instanceText {
 	case i18n.Zh:
 		return instanceText{
 			title:      appName(),
-			hung:       "Linker 已经在运行，但没有响应（进程 %d）。要结束它并重新启动吗？",
+			hung:       "OmniLink 已经在运行，但没有响应（进程 %d）。要结束它并重新启动吗？",
 			end:        "结束并重新启动",
 			cancel:     "取消",
-			endFailed:  "无法结束没有响应的 Linker（进程 %d）：%v。请在“活动监视器”里退出它，再打开 Linker。",
-			cliRunning: "Linker 的后台已经在命令行里运行（进程 %d）。先退出它（linker daemon），再打开 Linker。",
-			foreign:    "另一个程序（进程 %d）正在使用 Linker 的数据文件夹 %s。退出它之后再打开 Linker。",
-			stillHeld:  "另一个 Linker（进程 %d）还没有退出。等它退出后再打开 Linker。",
+			endFailed:  "无法结束没有响应的 OmniLink（进程 %d）：%v。请在“活动监视器”里退出它，再打开 OmniLink。",
+			cliRunning: "OmniLink 的后台已经在命令行里运行（进程 %d）。先退出它（linker daemon），再打开 OmniLink。",
+			foreign:    "另一个程序（进程 %d）正在使用 OmniLink 的数据文件夹 %s。退出它之后再打开 OmniLink。",
+			stillHeld:  "另一个 OmniLink（进程 %d）还没有退出。等它退出后再打开 OmniLink。",
 		}
 	case i18n.ZhTW:
 		return instanceText{
 			title:      appName(),
-			hung:       "Linker 已經在執行，但沒有回應（處理程序 %d）。要結束它並重新啟動嗎？",
+			hung:       "OmniLink 已經在執行，但沒有回應（處理程序 %d）。要結束它並重新啟動嗎？",
 			end:        "結束並重新啟動",
 			cancel:     "取消",
-			endFailed:  "無法結束沒有回應的 Linker（處理程序 %d）：%v。請在「活動監視器」或「工作管理員」裡結束它，再開啟 Linker。",
-			cliRunning: "Linker 的背景程式已經在命令列裡執行（處理程序 %d）。先結束它（linker daemon），再開啟 Linker。",
-			foreign:    "另一個程式（處理程序 %d）正在使用 Linker 的資料夾 %s。結束它之後再開啟 Linker。",
-			stillHeld:  "另一個 Linker（處理程序 %d）還沒有結束。等它結束後再開啟 Linker。",
+			endFailed:  "無法結束沒有回應的 OmniLink（處理程序 %d）：%v。請在「活動監視器」或「工作管理員」裡結束它，再開啟 OmniLink。",
+			cliRunning: "OmniLink 的背景程式已經在命令列裡執行（處理程序 %d）。先結束它（linker daemon），再開啟 OmniLink。",
+			foreign:    "另一個程式（處理程序 %d）正在使用 OmniLink 的資料夾 %s。結束它之後再開啟 OmniLink。",
+			stillHeld:  "另一個 OmniLink（處理程序 %d）還沒有結束。等它結束後再開啟 OmniLink。",
 		}
 	}
 	return instanceText{
 		title:      appName(),
-		hung:       "Linker is already running but not responding (process %d). End it and start again?",
+		hung:       "OmniLink is already running but not responding (process %d). End it and start again?",
 		end:        "End and Restart",
 		cancel:     "Cancel",
-		endFailed:  "Could not end the Linker that is not responding (process %d): %v. Quit it in Activity Monitor or Task Manager, then open Linker again.",
-		cliRunning: "Linker's daemon is already running from the command line (process %d). Quit it (linker daemon) first, then open Linker.",
-		foreign:    "Another program (process %d) is using Linker's data folder %s. Quit it, then open Linker again.",
-		stillHeld:  "Another Linker (process %d) has not quit yet. Open Linker again once it has.",
+		endFailed:  "Could not end the OmniLink that is not responding (process %d): %v. Quit it in Activity Monitor or Task Manager, then open OmniLink again.",
+		cliRunning: "OmniLink's daemon is already running from the command line (process %d). Quit it (linker daemon) first, then open OmniLink.",
+		foreign:    "Another program (process %d) is using OmniLink's data folder %s. Quit it, then open OmniLink again.",
+		stillHeld:  "Another OmniLink (process %d) has not quit yet. Open OmniLink again once it has.",
 	}
 }

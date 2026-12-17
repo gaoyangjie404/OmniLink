@@ -2,6 +2,6 @@
 
 package main
 
-// updateInstaller: no app release for this system; Linker says where to
+// updateInstaller: no app release for this system; OmniLink says where to
 // download one.
 func updateInstaller() func(string) error { return nil }

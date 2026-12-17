@@ -11,16 +11,16 @@ import (
 // flavor is "" for the official app and "preview" for test builds
 // (make preview-app sets it with -ldflags "-X main.flavor=preview").
 // A preview keeps its own data, port, CLI link and login item, so testing
-// it never touches the official Linker.
+// it never touches the official OmniLink.
 var flavor string
 
 func isPreview() bool { return flavor == "preview" }
 
 func appName() string {
 	if isPreview() {
-		return "Linker Preview"
+		return "OmniLink Preview"
 	}
-	return "Linker"
+	return "OmniLink"
 }
 
 // appHome is the data directory (LINKER_HOME still wins, for tests).

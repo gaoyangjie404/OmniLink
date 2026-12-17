@@ -4,7 +4,7 @@ package main
 
 import "github.com/chenhg5/linker/internal/appshell"
 
-// smDaemon is SMAppService's Linker Helper: macOS (with cgo) only.
+// smDaemon is SMAppService's OmniLink Helper: macOS (with cgo) only.
 type smDaemon struct{}
 
 func (smDaemon) Status() string  { return appshell.HelperUnavailable }

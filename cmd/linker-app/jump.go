@@ -8,14 +8,14 @@ import (
 )
 
 // jumpRunner carries out the tasks of the Windows taskbar jump list
-// (internal/jumplist): each starts Linker's exe again with one --jump=...
+// (internal/jumplist): each starts OmniLink's exe again with one --jump=...
 // argument. In a running app that arrives as a second launch (links.go);
 // the first launch handles its own (main.go). Actions run as the tray
 // menu's do (tray.run): the same Service calls, and errors in the same
 // dialog. Actions that arrive before the daemon and the tray exist wait.
 //
 // They run without asking: the argument comes only from launching the exe
-// itself, on this computer. The linker:// handler Linker registers passes
+// itself, on this computer. The linker:// handler OmniLink registers passes
 // a link only as "%1", a single argument that starts with the scheme, so
 // a web page cannot put --jump=... on the command line.
 type jumpRunner struct {

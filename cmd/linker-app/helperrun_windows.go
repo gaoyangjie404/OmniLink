@@ -21,7 +21,7 @@ func dispatchHelper(args []string) (bool, error) {
 	default:
 		return false, nil
 	}
-	flags := flag.NewFlagSet("Linker helper", flag.ContinueOnError)
+	flags := flag.NewFlagSet("OmniLink helper", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	label := flags.String("label", helperLabel(), "helper service identity")
 	owner := flags.String("owner-sid", "", "expected installer account")

@@ -8,9 +8,9 @@ import (
 	"github.com/chenhg5/linker/internal/portowner"
 )
 
-// startFailed says why Linker could not start, before any window exists.
+// startFailed says why OmniLink could not start, before any window exists.
 // The Windows app has no console: without this a failed start (another
-// program on Linker's control port, #237) only reached app.log and the
+// program on OmniLink's control port, #237) only reached app.log and the
 // app seemed not to open at all.
 func startFailed(err error) {
 	home, _ := appHome()

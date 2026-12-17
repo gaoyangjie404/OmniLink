@@ -52,7 +52,7 @@ import (
 	"unsafe"
 )
 
-// clashSystem is clash:// in Launch Services. Linker's Info.plist does
+// clashSystem is clash:// in Launch Services. OmniLink's Info.plist does
 // not declare clash (that would offer it for clash:// links with the
 // switch off); turning it on asks Launch Services to make this bundle the
 // handler, which macOS may confirm later. A snapshot is the previous
@@ -83,8 +83,8 @@ func (clashSystem) Snapshot() (string, error) {
 func (clashSystem) TakeOver() error { return setClashHandler(bundleID()) }
 
 // Restore puts back the previous app. With none before, or when it was
-// uninstalled, Launch Services keeps Linker: the error is logged and
-// Linker ignores clash:// links with the switch off.
+// uninstalled, Launch Services keeps OmniLink: the error is logged and
+// OmniLink ignores clash:// links with the switch off.
 func (clashSystem) Restore(prev string) error {
 	if prev == "" {
 		return errors.New("no previous app to put back; Launch Services cannot unset a handler")

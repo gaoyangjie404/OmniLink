@@ -1,4 +1,4 @@
-// Command linker-app is the Linker desktop app (Wails v3). The app is the
+// Command linker-app is the OmniLink desktop app (Wails v3). The app is the
 // daemon: it runs linkerd in-process, serves the UI and its /v1 API to the
 // webview without a network port, and also listens on loopback so the
 // `linker` CLI and agents can drive the same instance.
@@ -59,7 +59,7 @@ func webviewDataPath(home string) string {
 // (the core's shutdown waits 8 s at most; this is the backstop).
 const quitDeadline = 12 * time.Second
 
-// instanceLock is this Linker's hold on its home (claimInstance), kept for
+// instanceLock is this OmniLink's hold on its home (claimInstance), kept for
 // the life of the process.
 var instanceLock *instance.Lock
 
@@ -114,11 +114,11 @@ func run() error {
 		f.Close() // SetCrashOutput keeps its own copy
 	}
 
-	// Restarted by the app itself: wait for the old Linker to quit.
+	// Restarted by the app itself: wait for the old OmniLink to quit.
 	if err := waitForPrevious(home); err != nil {
 		return err
 	}
-	// One Linker per home, held until this process ends: a Linker that is
+	// One OmniLink per home, held until this process ends: a OmniLink that is
 	// still quitting (or hung) can never leave a second one fighting it
 	// for the ports. A running one is asked to show its window instead.
 	lock, exit := claimInstance(home, os.Args[1:])
@@ -143,7 +143,7 @@ func run() error {
 			(*h).ServeHTTP(w, r)
 			return
 		}
-		http.Error(w, "Linker is starting", http.StatusServiceUnavailable)
+		http.Error(w, "OmniLink is starting", http.StatusServiceUnavailable)
 	})
 	stop := func() {}
 	stopShortcuts := func() {}
@@ -157,14 +157,14 @@ func run() error {
 		Assets:         application.AssetOptions{Handler: assets},
 		SingleInstance: singleInstance(home, links, jumps),
 		// The GTK and Wayland app id: matches dev.linker.app.desktop, so
-		// docks show Linker's name and icon for the window.
+		// docks show OmniLink's name and icon for the window.
 		// The window may close and be built again later (lightweight mode),
 		// or not exist yet (started silently): the app keeps running with
 		// no window. Without a tray, closing the window quits (window.go).
 		Linux: application.LinuxOptions{ApplicationID: autostart.Label, DisableQuitOnLastWindowClosed: true},
 		Windows: application.WindowsOptions{
 			DisableQuitOnLastWindowClosed: true,
-			// Keep WebView2's data beside this Linker's profile, not in the
+			// Keep WebView2's data beside this OmniLink's profile, not in the
 			// shared %APPDATA% folder: a new elevated copy never collides
 			// with the WebView2 of the instance it replaces.
 			WebviewUserDataPath: webviewDataPath(home),
@@ -174,8 +174,8 @@ func run() error {
 			ApplicationShouldTerminateAfterLastWindowClosed: false,
 		},
 		OnShutdown: func() {
-			// Quitting must end: a Linker stuck here would keep the ports
-			// (and, until now, let a second Linker start beside it).
+			// Quitting must end: a OmniLink stuck here would keep the ports
+			// (and, until now, let a second OmniLink start beside it).
 			time.AfterFunc(quitDeadline, func() {
 				log.Printf("quit: not done after %v; exiting", quitDeadline)
 				exitApp(0)
@@ -190,14 +190,14 @@ func run() error {
 		},
 	})
 	// This is the first launch. Started from a jump list task (Windows
-	// taskbar) while Linker was not running: Quit has nothing to quit, so
+	// taskbar) while OmniLink was not running: Quit has nothing to quit, so
 	// stop here, before the daemon, a port or the system proxy; Open is a
 	// normal start (the window shows); a mode is a normal start too, and
 	// the mode is switched once the daemon and the tray are up.
 	if a, ok := jumplist.Parse(os.Args[1:]); ok {
 		switch a.Kind {
 		case jumplist.KindQuit:
-			log.Printf("jump list: quit, but Linker was not running")
+			log.Printf("jump list: quit, but OmniLink was not running")
 			return nil
 		case jumplist.KindMode:
 			jumps.handle(a)
@@ -220,7 +220,7 @@ func run() error {
 		err := c.Do(ctx, http.MethodGet, "/v1/status", nil, &st)
 		cancel()
 		if err == nil {
-			return errors.New("another Linker daemon is already running for " + home + "; quit it (linker daemon) first")
+			return errors.New("another OmniLink daemon is already running for " + home + "; quit it (linker daemon) first")
 		}
 	}
 
@@ -240,7 +240,7 @@ func run() error {
 	if elevation.IsElevated() {
 		log.Printf("running as administrator (enhanced mode requested: %v)", elevatedTUN)
 	}
-	// A second launch that found this Linker by the instance lock.
+	// A second launch that found this OmniLink by the instance lock.
 	svc.SetAppShow(func(args []string) { secondLaunch(links, jumps, args) })
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -311,7 +311,7 @@ func run() error {
 		})
 		return hwnd
 	}
-	// Opened at login, Linker starts silently in the tray (menu bar) unless
+	// Opened at login, OmniLink starts silently in the tray (menu bar) unless
 	// the person chose to see the window. A silent start in lightweight
 	// mode builds no window at all until it is opened.
 	hidden := startHidden(os.Args[1:]) && svc.LaunchSilently()

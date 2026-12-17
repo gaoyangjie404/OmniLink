@@ -130,7 +130,7 @@ func (t *tray) frontApp() string {
 	return t.front
 }
 
-// ownBundle is this app's bundle path (".../Linker.app"), or "".
+// ownBundle is this app's bundle path (".../OmniLink.app"), or "".
 var ownBundle = sync.OnceValue(func() string {
 	exe, err := os.Executable()
 	if err != nil {
@@ -193,7 +193,7 @@ func (t *tray) draw() {
 		// Menu.Update rebuilds every native item, which redraws an open
 		// menu and its submenus and, for a large menu, keeps the UI thread
 		// busy: once a second that made menus flicker and lose the click,
-		// and could leave Linker unresponsive. Relabel in place when only
+		// and could leave OmniLink unresponsive. Relabel in place when only
 		// labels changed (the speed, a latency); rebuild when the shape
 		// did, not more often than rebuildGap unless a click asked.
 		step := traymenu.PlanDraw(t.shape, m.Shape(), force, time.Since(t.built), t.rebuildGap())
@@ -357,7 +357,7 @@ func (t *tray) run(a traymenu.Action) {
 		application.InvokeAsync(func() { t.app.Quit() })
 		return
 	}
-	// Windows: turning enhanced mode on launched an elevated Linker and this
+	// Windows: turning enhanced mode on launched an elevated OmniLink and this
 	// one is quitting; that is not a failure to report.
 	var ae *api.Error
 	if errors.As(err, &ae) && ae.ReasonCode == api.ReasonAdminRestarting {

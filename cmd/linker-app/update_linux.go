@@ -7,7 +7,7 @@ import (
 )
 
 // updateInstaller: an AppImage replaces itself; a .deb install belongs to
-// the package manager, so Linker only says a new version is out and links
+// the package manager, so OmniLink only says a new version is out and links
 // to it.
 func updateInstaller() func(string) error {
 	if os.Getenv("APPIMAGE") == "" {

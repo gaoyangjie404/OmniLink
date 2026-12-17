@@ -8,7 +8,7 @@ import (
 )
 
 // registerLinkScheme makes linker:// links open this app, for the current
-// user (Linker has no installer that could do it). It runs at every start,
+// user (OmniLink has no installer that could do it). It runs at every start,
 // so the entry follows the app when it moves. The preview app does not
 // register: links are the release app's.
 func registerLinkScheme() {

@@ -53,7 +53,7 @@ import (
 	"github.com/chenhg5/linker/internal/appshell"
 )
 
-// smDaemon is the Linker Helper bundled in this app, as SMAppService sees it.
+// smDaemon is the OmniLink Helper bundled in this app, as SMAppService sees it.
 type smDaemon struct{ plist string }
 
 func (d smDaemon) Status() string {

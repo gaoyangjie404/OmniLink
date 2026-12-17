@@ -69,7 +69,7 @@ func (clashSystem) Snapshot() (string, error) {
 
 func (s clashSystem) TakeOver() error {
 	if cur, _ := s.Current(); strings.HasPrefix(cur, "userchoice:") {
-		return errors.New("Windows sends clash:// links to the app chosen in Settings › Default apps; choose Linker there")
+		return errors.New("Windows sends clash:// links to the app chosen in Settings › Default apps; choose OmniLink there")
 	}
 	snap, err := s.Snapshot()
 	if err != nil {
@@ -80,7 +80,7 @@ func (s clashSystem) TakeOver() error {
 	}
 	exe, _ := os.Executable()
 	err = importKey(clashKey, regKey{
-		Values: []regValue{sz("", "URL:Linker"), sz("URL Protocol", "")},
+		Values: []regValue{sz("", "URL:OmniLink"), sz("URL Protocol", "")},
 		Keys: map[string]regKey{
 			"DefaultIcon": {Values: []regValue{sz("", `"`+exe+`",0`)}},
 			"shell":       {Keys: map[string]regKey{"open": {Keys: map[string]regKey{"command": {Values: []regValue{sz("", s.ID())}}}}}},

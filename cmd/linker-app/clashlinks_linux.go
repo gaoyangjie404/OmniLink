@@ -14,7 +14,7 @@ const (
 	clashMime = "x-scheme-handler/clash"
 	// clashDesktopID is a per-user .desktop file that exists only while the
 	// switch is on. The packaged dev.linker.app.desktop does not list
-	// x-scheme-handler/clash (that would offer Linker for clash:// links
+	// x-scheme-handler/clash (that would offer OmniLink for clash:// links
 	// with the switch off), and desktops may ignore a default whose
 	// .desktop file does not declare the scheme.
 	clashDesktopID = "dev.linker.app-clash.desktop"
@@ -64,7 +64,7 @@ func (clashSystem) TakeOver() error {
 	return nil
 }
 
-// Restore makes prev the default again; with none, Linker's entry is taken
+// Restore makes prev the default again; with none, OmniLink's entry is taken
 // out of mimeapps.list (xdg-mime cannot unset a default). Other apps on the
 // same line stay. The per-user .desktop file is removed.
 func (clashSystem) Restore(prev string) error {
@@ -103,7 +103,7 @@ func writeClashDesktop(create bool) error {
 			return err
 		}
 	}
-	body := "[Desktop Entry]\nType=Application\nName=Linker\nIcon=dev.linker.app\nNoDisplay=true\n" +
+	body := "[Desktop Entry]\nType=Application\nName=OmniLink\nIcon=dev.linker.app\nNoDisplay=true\n" +
 		"Exec=" + desktopQuote(exe) + " %u\nMimeType=" + clashMime + ";\n"
 	if string(old) == body {
 		return nil

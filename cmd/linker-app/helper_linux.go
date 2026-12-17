@@ -9,7 +9,7 @@ import (
 	"github.com/chenhg5/linker/internal/helper"
 )
 
-// installHelperLinux installs (or upgrades) the Linker Helper as a systemd
+// installHelperLinux installs (or upgrades) the OmniLink Helper as a systemd
 // service with the CLI shipped next to the app; polkit asks for the
 // password. An AppImage's files live on a FUSE mount only this user can
 // read, so its CLI is copied out first for root to run.

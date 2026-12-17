@@ -13,11 +13,11 @@ import (
 	"github.com/chenhg5/linker/internal/notify"
 )
 
-// notifier shows Linker's notifications (daemon.Service.Notifications) as
+// notifier shows OmniLink's notifications (daemon.Service.Notifications) as
 // system notifications while the window is not in front; in front, the
 // window shows them as toasts itself. Clicking one opens its page.
 //
-// macOS asks the person before an app may notify. Linker asks only when
+// macOS asks the person before an app may notify. OmniLink asks only when
 // they turn a kind of notification on in Settings (authorize), or when a
 // notification is about to be shown for the first time: never at launch.
 type notifier struct {

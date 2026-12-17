@@ -124,7 +124,7 @@ func relaunchElevatedForTUN(home, api string) error {
 			if callErr == windows.Errno(0) {
 				callErr = errors.New("ShellExecuteEx failed without an error code")
 			}
-			done <- fmt.Errorf("start Linker as administrator: %w", callErr)
+			done <- fmt.Errorf("start OmniLink as administrator: %w", callErr)
 			return
 		}
 		done <- nil
