@@ -102,3 +102,19 @@ omnilink settings set --accent sage    # mist, sage, mint, clay or mono
 
 MCP: `get_settings` and `set_settings` with `accent`. API: `accent` in
 `GET /v1/status` and GET/PUT/PATCH `/v1/settings` ([api.md](api.md)).
+
+## Home layout, dock and typeface
+
+The home page follows an iOS-style layout: a large connection card on top,
+current-line and live-traffic cards below it, then a compact network-health
+card beside a **core info card** (running core and version, system-proxy
+address, mixed proxy port, uptime and rule count). Navigation is a floating
+translucent glass dock centred at the bottom (Home · Nodes · Subscriptions ·
+Settings · More); glass is used only for the dock and small overlays, while
+body content stays on solid surfaces for readability. Windows 1,100 px and
+wider can switch to an optional left sidebar. Press **Cmd/Ctrl+K** for the
+command palette (page search and common actions).
+
+The interface typeface is **MiSans** (a subset is bundled with the app),
+with Simplified-Chinese-first system fallbacks, replacing the earlier
+Traditional-Chinese-first stack on Windows.

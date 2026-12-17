@@ -49,6 +49,18 @@ OmniLink embeds **two proxy cores in one app**: sing-box and mihomo. Switch betw
 - **Merge / Script overrides** — global and per-subscription YAML Merge and JavaScript Script overrides (design referenced from Clash Verge Rev), applied to both cores; a failing script falls back to the original configuration.
 - **Rules** — rule list search/filter, custom rules that take priority over subscription rules, and rule-set references, effective on both cores.
 
+### Three cores, refreshed home and in-app updates
+
+On top of the two embedded cores above, OmniLink now offers a **third core, Xray**, plus a refreshed interface:
+
+- **Xray core (external engine)** — Xray is not linked into the OmniLink executable. It runs as a separate, pinned upstream engine (`xray-engine.exe` beside the app on Windows, or the companion installed next to the app/CLI; see [Xray core](docs/xray-core.md)). It supports VLESS (Vision / REALITY / XHTTP), VMess, Shadowsocks, Trojan and SOCKS/HTTP outbounds. Switching to it in **Settings → Proxy core** rolls back automatically if it fails to start, and Settings shows why it is unavailable when the engine is missing.
+- **Xray enhanced mode** — experimental TUN support exists on **Linux only** (protected, administrator-provisioned; see [docs/xray-core.md](docs/xray-core.md)). On **Windows (and macOS) Xray has no enhanced mode**; use sing-box or mihomo for TUN there.
+- **iOS-style home with a floating glass dock** — the home page leads with a large connection card, current-line and live-traffic cards, and a floating translucent glass navigation dock (Home · Nodes · Subscriptions · Settings · More). Clicking the OmniLink brand returns home; clicking a fastest line switches to it.
+- **Core info card** — the home page shows the running core and version, system-proxy address, mixed proxy port, uptime and rule count, next to a compact network-health card with the active-connection count. The current-line card also shows the exit IP's provider and location.
+- **MiSans typeface** — the interface uses the rounded MiSans font (subset bundled with the app), with Simplified-Chinese-first fallbacks.
+- **One-click in-app update** — when a newer release exists, **Settings → Version & updates** offers “Update to vX”: OmniLink downloads it in-app with progress, verifies it against the release `SHA256SUMS`, replaces the executable and restarts automatically, rolling back on failure. Update checks point at **this repository** ([gaoyangjie404/OmniLink](https://github.com/gaoyangjie404/OmniLink/releases/latest)); release assets are named `OmniLink_<version>_windows_amd64.exe` plus `SHA256SUMS`.
+- **Command palette and wide sidebar** — press **Cmd/Ctrl+K** to search pages and actions (mode changes, latency tests, system proxy and enhanced-mode toggles). Windows 1,100 px and wider can show an optional left sidebar instead of the dock. Dialogs close with Esc and trap focus; Requests, Logs and Locations keep their filters when switching pages.
+
 ## Download
 
 Get packages and `SHA256SUMS` from **[the latest release](https://github.com/gaoyangjie404/OmniLink/releases/latest)**.
@@ -183,6 +195,7 @@ This is **best-effort session guarding, not a zero-leak firewall**. Manually ope
 | [Modules](docs/modules.md) | Rule sets you turn on and off as a whole, including Surge `.sgmodule` files. |
 | [HTTP API](docs/api.md) | Local automation contract. |
 | [Enhanced mode](docs/enhanced-mode.md) | TUN, the privileged helper and its boundaries. |
+| [Xray core](docs/xray-core.md) | The optional external Xray engine, its limits and experimental Linux TUN. |
 | [omnilink:// links](docs/links.md) | Switch modes, choose lines and open pages from Shortcuts, AppleScript, Raycast, Alfred or a script. |
 | [Tunnel and route audit (macOS)](docs/network-audit.md) | Read-only routing/DNS observations, change records and recovery limits. |
 | [Appearance](docs/appearance.md) | Light and dark, the accent colours, their contrast, and where the choice is kept. |

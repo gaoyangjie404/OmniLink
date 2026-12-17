@@ -48,6 +48,18 @@ OmniLink 在同一個應用裡內置**兩個代理內核**：sing-box 與 mihomo
 - **Merge / Script 覆寫** — 全域與每訂閱各一份 YAML Merge 與 JavaScript Script 覆寫（設計參考 Clash Verge Rev），雙內核生效；腳本出錯回退原設定。
 - **規則** — 規則列表搜尋過濾、優先於訂閱規則的自訂規則、規則集引用，雙內核生效。
 
+### 三內核、首頁煥新與應用程式內更新
+
+在上面的雙內置內核之外，OmniLink 現在還提供**第三個內核 Xray**，並更新了介面：
+
+- **Xray 內核（外置引擎）** — Xray 不編譯進 OmniLink 主程式，而是以獨立的、固定版本的上游引擎執行（Windows 上為應用程式同目錄的 `xray-engine.exe`，或其他平台安裝在應用程式/CLI 旁的配套引擎；見 [Xray 內核](docs/xray-core.md)）。支援 VLESS（Vision / REALITY / XHTTP）、VMess、Shadowsocks、Trojan 與 SOCKS/HTTP 出站。在**設定 → 代理內核**切換失敗會自動回滾；引擎缺失時設定頁會顯示不可用原因。
+- **Xray 增強模式** — 實驗性 TUN 支援**僅限 Linux**（受保護、需管理員預置；見 [docs/xray-core.md](docs/xray-core.md)）。**Windows（及 macOS）上 Xray 沒有增強模式**，需要 TUN 時請用 sing-box 或 mihomo。
+- **iOS 化首頁與懸浮玻璃底欄** — 首頁上方為連線狀態大卡片，下方為目前線路與即時流量卡片，底部置中懸浮半透明玻璃導航（首頁 · 節點 · 訂閱 · 設定 · 更多）。點擊左上角 OmniLink 品牌回首頁；點擊最快線路直接切換。
+- **內核資訊卡** — 首頁顯示目前內核與版本、系統代理位址、混合代理連接埠、運行時間和規則數量，旁邊是縮小版網路健檢卡（含活躍連線數）；目前線路卡還顯示出口 IP 的服務商與位置。
+- **MiSans 字型** — 介面使用圓潤的 MiSans 字型（子集隨應用程式打包），回退字型以中文優先。
+- **應用程式內一鍵更新** — 有新版本時，**設定 → 版本與更新**顯示「更新到 vX」：應用程式內下載帶進度，對照發布的 `SHA256SUMS` 校驗，替換程式並自動重新啟動，失敗自動回滾。更新檢查指向**本倉庫**（[gaoyangjie404/OmniLink](https://github.com/gaoyangjie404/OmniLink/releases/latest)）；發布資產命名為 `OmniLink_<version>_windows_amd64.exe` 並附 `SHA256SUMS`。
+- **命令面板與寬螢幕側邊欄** — 按 **Cmd/Ctrl+K** 搜尋頁面與常用動作（切換模式、測速、系統代理與增強模式開關）。視窗寬度 1100px 及以上可顯示選用的左側邊欄替代底欄。彈出視窗支援 Esc 關閉與焦點鎖定；請求、日誌、位置頁的篩選條件在切換頁面時保留。
+
 ## 下載
 
 從 **[最新版本頁面](https://github.com/gaoyangjie404/OmniLink/releases/latest)** 下載程式與 `SHA256SUMS` 校驗碼檔案。
@@ -161,6 +173,7 @@ stdout 不是終端機時，CLI 輸出 JSON；錯誤包含代碼、說明、建�
 | [模組](docs/modules.md) | 整體開關的規則集，支援 Surge `.sgmodule`。 |
 | [HTTP API](docs/api.md) | 本機自動化介面約定。 |
 | [增強模式](docs/enhanced-mode.md) | TUN、特權 helper 及其邊界。 |
+| [Xray 內核](docs/xray-core.md) | 選用的外置 Xray 引擎、其限制與實驗性 Linux TUN。 |
 | [隧道與路由健檢（macOS）](docs/network-audit.md) | 唯讀路由與 DNS 檢查、變更記錄及復原邊界。 |
 | [術語對照](docs/terminology.md) | 介面用詞的繁體、簡體與英文對照。 |
 | [瀏覽器擴充功能](browser-extension/README.md) | 安裝、設定與驗證啟動器。 |
