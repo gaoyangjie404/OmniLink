@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { PlanBar, urgent } from "../components/SubPlan";
 import { ArrowDown, ArrowUp, Check, ChevronRight, ClipboardPaste, Eye, EyeOff, FileCode2, Loader2, Power, RefreshCw, Rss, Stethoscope } from "lucide-react";
 import { api, type Diagnosis, type Probe, type Region } from "../api";
-import { goTo, useApp } from "../state";
+import { goTo, useApp, useTraffic } from "../state";
 import { useT } from "../i18n";
 import { bytes, speed } from "../format";
 import { placeOf, qualityOf } from "../region";
@@ -19,7 +19,8 @@ import { setGuideState, showGuide } from "../onboarding";
 import { AppIcon } from "./Apps";
 
 export default function Home() {
-  const { status, refresh, traffic, delays, regions } = useApp();
+  const { status, refresh, delays, regions } = useApp();
+  const traffic = useTraffic();
   const { t, lang } = useT();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -534,7 +535,7 @@ let lastCheck: Diagnosis | undefined;
 // (Wi-Fi, mobile data) or from the node, so people know what to change.
 function NetCheck({ on, lineDown }: { on: boolean; lineDown?: boolean }) {
   const { t } = useT();
-  const { traffic } = useApp();
+  const traffic = useTraffic();
   const [d, setD] = useState<Diagnosis | undefined>(lastCheck);
   const [busy, setBusy] = useState(false);
   const run = useCallback(async () => {

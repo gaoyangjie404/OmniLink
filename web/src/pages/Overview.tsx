@@ -2,7 +2,7 @@ import { changeText } from "../errors";
 import { useEffect, useState } from "react";
 import { ArrowDown, ArrowRight, ArrowUp, ClipboardPaste, Globe2, Loader2, Power, Rss, Search, Zap } from "lucide-react";
 import { api, type Change, type Explanation, type Traffic } from "../api";
-import { goTo, useApp } from "../state";
+import { goTo, useApp, useTraffic } from "../state";
 import { useT } from "../i18n";
 import { Spark } from "../components/Spark";
 import { speed, bytes } from "../format";
@@ -10,7 +10,8 @@ import { Latency, PageHeader, Segmented, Switch, useToast } from "../components/
 import { AddSubscriptionDialog, ImportDialog } from "../components/dialogs";
 
 export default function Overview() {
-  const { status, refresh, delays, runTest, testing, traffic } = useApp();
+  const { status, refresh, delays, runTest, testing } = useApp();
+  const traffic = useTraffic();
   const toast = useToast();
   const { t } = useT();
   const [busy, setBusy] = useState(false);

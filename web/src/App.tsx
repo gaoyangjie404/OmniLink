@@ -1,5 +1,5 @@
 import { useNotificationToasts } from "./notifications";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import {
   Activity,
   Archive,
@@ -22,7 +22,7 @@ import {
   Settings as Gear,
   Loader2,
 } from "lucide-react";
-import { useApp } from "./state";
+import { useApp, useTraffic } from "./state";
 import { api } from "./api";
 import { QuickLinkConfirm } from "./components/QuickLinkConfirm";
 import { useT } from "./i18n";
@@ -33,20 +33,20 @@ import { speed } from "./format";
 import { syncAppTheme } from "./theme";
 import Home from "./pages/Home";
 import Locations from "./pages/Locations";
-import Apps from "./pages/Apps";
-import Sites from "./pages/Sites";
-import Devices from "./pages/Devices";
-import NetworkAudit from "./pages/NetworkAudit";
-import Overview from "./pages/Overview";
-import Policies from "./pages/Policies";
-import Requests from "./pages/Requests";
-import Logs from "./pages/Logs";
-import Stats from "./pages/Stats";
-import Rules from "./pages/Rules";
-import Subscriptions from "./pages/Subscriptions";
-import Agents from "./pages/Agents";
-import Profile from "./pages/Profile";
-import Backups from "./pages/Backups";
+const Apps = lazy(() => import("./pages/Apps"));
+const Sites = lazy(() => import("./pages/Sites"));
+const Devices = lazy(() => import("./pages/Devices"));
+const NetworkAudit = lazy(() => import("./pages/NetworkAudit"));
+const Overview = lazy(() => import("./pages/Overview"));
+const Policies = lazy(() => import("./pages/Policies"));
+const Requests = lazy(() => import("./pages/Requests"));
+const Logs = lazy(() => import("./pages/Logs"));
+const Stats = lazy(() => import("./pages/Stats"));
+const Rules = lazy(() => import("./pages/Rules"));
+const Subscriptions = lazy(() => import("./pages/Subscriptions"));
+const Agents = lazy(() => import("./pages/Agents"));
+const Profile = lazy(() => import("./pages/Profile"));
+const Backups = lazy(() => import("./pages/Backups"));
 import Settings from "./pages/Settings";
 
 // Everyday pages first; what only experts and agents need sits in Advanced.
@@ -117,7 +117,8 @@ export default function App() {
     window.addEventListener("keydown", k);
     return () => { window.removeEventListener("keydown", k); before?.focus?.(); };
   }, [showMore]);
-  const { status, offline, traffic } = useApp();
+  const { status, offline } = useApp();
+  const traffic = useTraffic();
   const { t, pref } = useT();
   useNotificationToasts();
   useEffect(() => {
@@ -203,7 +204,7 @@ export default function App() {
       <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden pb-[104px]">
         <div className="mx-auto flex w-full max-w-[1600px] min-h-0 flex-1 flex-col">
           <PageBoundary key={page} title={t("page.errorTitle")} body={t("page.errorBody")} retry={t("page.retry")}>
-            {offline ? <Offline /> : <Page />}
+            {offline ? <Offline /> : (<Suspense fallback={<div className="flex flex-1 items-center justify-center text-muted"><Loader2 size={18} className="animate-spin" /></div>}><Page /></Suspense>)}
           </PageBoundary>
           {!offline && <QuickLinkConfirm />}
           {!offline && <ReleaseNotesDialog />}

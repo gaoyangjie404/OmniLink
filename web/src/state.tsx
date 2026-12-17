@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, type Delay, type Region, type Status, type Traffic } from "./api";
 import { usePoll } from "./components/ui";
 import { syncAccent } from "./theme";
@@ -6,7 +6,6 @@ import { syncAccent } from "./theme";
 // App-wide state: daemon status and traffic (polled) and the latest latency results.
 interface AppState {
   status?: Status;
-  traffic?: Traffic;
   regions: Record<string, Region>;
   offline: boolean;
   down?: { since: number; tries: number }; // while the status fails
@@ -17,6 +16,19 @@ interface AppState {
 }
 
 const Ctx = createContext<AppState | null>(null);
+// Traffic polls every second; keeping it in its own context (and its own
+// provider component) means a traffic tick re-renders only traffic
+// consumers, not every page that reads status/regions/delays.
+const TrafficCtx = createContext<Traffic | undefined>(undefined);
+
+function TrafficProvider({ children }: { children: ReactNode }) {
+  const { data: traffic } = usePoll(api.traffic, 1000);
+  return <TrafficCtx.Provider value={traffic}>{children}</TrafficCtx.Provider>;
+}
+
+export function useTraffic() {
+  return useContext(TrafficCtx);
+}
 
 export function AppStateProvider({ children }: { children: ReactNode }) {
   const { data: status, error, reload } = usePoll(api.status, 2000);
@@ -34,7 +46,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     syncAccent(status, (accent) => api.patchSettings({ accent }));
   }, [status?.accent, status?.accent_chosen]); // eslint-disable-line react-hooks/exhaustive-deps
   const offline = !!error && (!status || (!!down && (down.tries >= 3 || Date.now() - down.since > 4000)));
-  const { data: traffic } = usePoll(api.traffic, 1000);
   // Measured exit countries fill in after Linker turns on; poll gently.
   const { data: regions } = usePoll(api.regions, 10000);
   const [delays, setDelays] = useState<Record<string, Delay>>({});
@@ -111,8 +122,14 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     wasRunning.current = running;
   }, [status?.running, status?.groups, runTest, loadCached]);
 
+  const value = useMemo<AppState>(
+    () => ({ status, regions: regions ?? {}, offline, down, refresh: reload, delays, testing, runTest }),
+    [status, regions, offline, down, reload, delays, testing, runTest],
+  );
   return (
-    <Ctx.Provider value={{ status, traffic, regions: regions ?? {}, offline, down, refresh: reload, delays, testing, runTest }}>{children}</Ctx.Provider>
+    <Ctx.Provider value={value}>
+      <TrafficProvider>{children}</TrafficProvider>
+    </Ctx.Provider>
   );
 }
 
