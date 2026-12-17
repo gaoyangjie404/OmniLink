@@ -9,6 +9,8 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/chenhg5/linker/internal/api"
@@ -26,6 +28,31 @@ import (
 // once whatever the network; Linker fetches it in the background (directly,
 // then through its own proxy) and its first copy reloads the core one time.
 // A copy is used for as long as it exists (a failed update keeps it).
+
+// ruleCache owns the cache state and its local locks. Build and run
+// views continue to use Service.mu; the three cache locks protect only
+// their existing areas and are not taken as a group.
+type ruleCache struct {
+	// compiledFiles are the rule list files the last build used.
+	compiledFiles map[string]compile.LocalRuleSet
+	// geoUsed are the geo rule sets the last build used (rulesets.go).
+	geoMu   sync.Mutex
+	geoUsed []compile.GeoSet
+	// builtGeo are the geo sets of the latest build: a preview's are not
+	// recorded, only those of a build the core loads.
+	builtGeo []compile.GeoSet
+	// builtPending are the rule sets the latest build stands in for (no
+	// copy yet); runPending those of the config the core runs.
+	builtPending, runPending []string
+	// ruleKick asks the background loop to fetch pending rule data now.
+	ruleKick chan struct{}
+	// ruleBusy is set while rule data downloads.
+	ruleBusy atomic.Bool
+	// updMu lets one rule set or rule list update run at a time.
+	updMu sync.Mutex
+	// storeMu guards writing a rule set copy and its metadata.
+	storeMu sync.Mutex
+}
 
 // GeoRuleSetEvery is how often the geo data updates.
 var GeoRuleSetEvery = 72 * time.Hour
@@ -58,8 +85,8 @@ func (s *Service) geoIndexPath() string { return filepath.Join(s.home, "rulesets
 // geoIndex is every geo set the config has used (tag -> URL): their copies
 // are offered to the compiler.
 func (s *Service) geoIndex() map[string]string {
-	s.geoMu.Lock()
-	defer s.geoMu.Unlock()
+	s.rules.geoMu.Lock()
+	defer s.rules.geoMu.Unlock()
 	m := map[string]string{}
 	if b, err := os.ReadFile(s.geoIndexPath()); err == nil {
 		_ = json.Unmarshal(b, &m)
@@ -69,9 +96,9 @@ func (s *Service) geoIndex() map[string]string {
 
 // noteGeoSets records the geo sets a build used.
 func (s *Service) noteGeoSets(sets []compile.GeoSet) {
-	s.geoMu.Lock()
-	s.geoUsed = slices.Clone(sets)
-	s.geoMu.Unlock()
+	s.rules.geoMu.Lock()
+	s.rules.geoUsed = slices.Clone(sets)
+	s.rules.geoMu.Unlock()
 	idx := s.geoIndex()
 	added := false
 	for _, g := range sets {
@@ -82,8 +109,8 @@ func (s *Service) noteGeoSets(sets []compile.GeoSet) {
 	if !added {
 		return
 	}
-	s.geoMu.Lock()
-	defer s.geoMu.Unlock()
+	s.rules.geoMu.Lock()
+	defer s.rules.geoMu.Unlock()
 	b, _ := json.MarshalIndent(idx, "", "  ")
 	_ = os.MkdirAll(filepath.Dir(s.geoIndexPath()), 0o700)
 	_ = os.WriteFile(s.geoIndexPath(), b, 0o600)
@@ -92,9 +119,9 @@ func (s *Service) noteGeoSets(sets []compile.GeoSet) {
 // geoTargets are the geo sets the config uses (the last build's), else
 // every one recorded.
 func (s *Service) geoTargets() []ruleSetTarget {
-	s.geoMu.Lock()
-	used := slices.Clone(s.geoUsed)
-	s.geoMu.Unlock()
+	s.rules.geoMu.Lock()
+	used := slices.Clone(s.rules.geoUsed)
+	s.rules.geoMu.Unlock()
 	if used == nil {
 		for tag, u := range s.geoIndex() {
 			used = append(used, compile.GeoSet{Tag: tag, URL: u})
@@ -128,10 +155,10 @@ func (s *Service) ruleSetTargets(p *profile.Profile) []ruleSetTarget {
 
 // loaded is what the core uses for t now (api.RuleSetInfo.Loaded).
 func (s *Service) loaded(t ruleSetTarget) string {
-	if _, ok := s.compiledFiles[t.key]; ok {
+	if _, ok := s.rules.compiledFiles[t.key]; ok {
 		return "local"
 	}
-	if s.compiledFiles == nil { // not built yet: a copy is used once it is
+	if s.rules.compiledFiles == nil { // not built yet: a copy is used once it is
 		if _, ok := s.ruleSetFiles(s.prof)[t.key]; ok {
 			return "local"
 		}
@@ -203,7 +230,7 @@ func (s *Service) updateRuleSets(ctx context.Context, names []string, dry, expli
 		var first []string
 		for _, t := range todo {
 			out.Results = append(out.Results, api.RuleSetUpdateItem{Name: t.name})
-			if s.compiledFiles != nil && s.activeCore().Running() && s.loaded(t) != "local" {
+			if s.rules.compiledFiles != nil && s.activeCore().Running() && s.loaded(t) != "local" {
 				first = append(first, t.name)
 			}
 		}
@@ -214,10 +241,10 @@ func (s *Service) updateRuleSets(ctx context.Context, names []string, dry, expli
 		}
 		return out, nil
 	}
-	s.updMu.Lock()
-	defer s.updMu.Unlock()
-	s.ruleBusy.Store(true)
-	defer s.ruleBusy.Store(false)
+	s.rules.updMu.Lock()
+	defer s.rules.updMu.Unlock()
+	s.rules.ruleBusy.Store(true)
+	defer s.rules.ruleBusy.Store(false)
 	for _, t := range todo {
 		item := api.RuleSetUpdateItem{Name: t.name}
 		l, err := s.fetchRuleSet(ctx, t)
@@ -245,12 +272,12 @@ func (s *Service) updateRuleSets(ctx context.Context, names []string, dry, expli
 	defer s.mu.Unlock()
 	cur := s.ruleSetFiles(s.prof)
 	// A core that is not running loads the copies when it starts.
-	if s.compiledFiles == nil || !s.activeCore().Running() || sameFiles(s.compiledFiles, cur) {
+	if s.rules.compiledFiles == nil || !s.activeCore().Running() || sameFiles(s.rules.compiledFiles, cur) {
 		return out, nil
 	}
 	var first []string
 	for _, t := range all {
-		if a, b := s.compiledFiles[t.key], cur[t.key]; a != b && b.Path != "" {
+		if a, b := s.rules.compiledFiles[t.key], cur[t.key]; a != b && b.Path != "" {
 			// A first copy replaces an empty stand-in: load it now. A geo
 			// copy in a new format waits for the next reload unless asked.
 			geo := t.kind == "geoip" || t.kind == "geosite"
@@ -302,11 +329,11 @@ func (s *Service) fetchRuleSet(ctx context.Context, t ruleSetTarget) (*ruleset.L
 // ruleDataState is Status.RuleData: the sets the running config stands in
 // for that still have no copy. Callers hold s.mu.
 func (s *Service) ruleDataState(running bool) *api.RuleDataState {
-	if !running || len(s.runPending) == 0 {
+	if !running || len(s.rules.runPending) == 0 {
 		return nil
 	}
 	var st api.RuleDataState
-	for _, key := range s.runPending {
+	for _, key := range s.rules.runPending {
 		m := s.ruleListMeta(key)
 		if m.Format != "" {
 			continue
@@ -319,7 +346,7 @@ func (s *Service) ruleDataState(running bool) *api.RuleDataState {
 	if len(st.Pending) == 0 {
 		return nil
 	}
-	st.Downloading = s.ruleBusy.Load()
+	st.Downloading = s.rules.ruleBusy.Load()
 	return &st
 }
 
@@ -375,3 +402,10 @@ func shortDuration(d time.Duration) string {
 // sourceURL is where a rule set comes from, without anything that may be
 // a token: scheme://host/… (a path, even a file name, can be one).
 func sourceURL(raw string) string { return MaskURL(raw) }
+
+// fetchDueRuleSets downloads the rule sets that are due (see dueRuleSets).
+func (s *Service) fetchDueRuleSets(ctx context.Context) {
+	if due := s.dueRuleSets(); len(due) > 0 {
+		_, _ = s.updateRuleSets(ctx, due, false, false)
+	}
+}

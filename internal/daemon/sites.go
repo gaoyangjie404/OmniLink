@@ -522,8 +522,8 @@ func (s *Service) storeRuleList(name string, l *ruleset.List) (bool, error) {
 	if err := os.MkdirAll(filepath.Dir(base), 0o700); err != nil {
 		return false, err
 	}
-	s.storeMu.Lock()
-	defer s.storeMu.Unlock()
+	s.rules.storeMu.Lock()
+	defer s.rules.storeMu.Unlock()
 	f := ruleListFile(base, l.Format)
 	old, _ := os.ReadFile(f)
 	changed := !bytes.Equal(old, l.Data)
@@ -571,8 +571,8 @@ func writeFileSynced(f string, data []byte) error {
 // the core only when a list gets its first copy or changes format; the
 // core picks up a changed file by itself.
 func (s *Service) UpdateRuleLists(ctx context.Context, names []string) ([]api.RuleListUpdateResult, error) {
-	s.updMu.Lock()
-	defer s.updMu.Unlock()
+	s.rules.updMu.Lock()
+	defer s.rules.updMu.Unlock()
 	s.mu.Lock()
 	var todo []profile.RuleSet
 	for _, rs := range s.prof.DownloadRuleSets() {
@@ -614,7 +614,7 @@ func (s *Service) UpdateRuleLists(ctx context.Context, names []string) ([]api.Ru
 	defer s.mu.Unlock()
 	// Only the rule lists count here: new geo copies wait for the next
 	// reload (rulesets.go).
-	if s.compiledFiles != nil && !sameFiles(withoutGeo(s.compiledFiles), withoutGeo(s.ruleSetFiles(s.prof))) {
+	if s.rules.compiledFiles != nil && !sameFiles(withoutGeo(s.rules.compiledFiles), withoutGeo(s.ruleSetFiles(s.prof))) {
 		if _, err := s.apply(s.prof, false, sum(api.SumRuleListsUpdated, "rule lists downloaded")); err != nil {
 			return results, err
 		}

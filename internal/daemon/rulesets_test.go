@@ -408,7 +408,7 @@ func TestRuleDataFirstStartFallsBackToTheProxy(t *testing.T) {
 	}
 	// Start asks the background loop to fetch the data now.
 	select {
-	case <-s.ruleKick:
+	case <-s.rules.ruleKick:
 	default:
 		t.Fatal("start did not ask for the missing rule data")
 	}

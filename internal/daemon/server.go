@@ -946,7 +946,7 @@ func (s *Service) Background(ctx context.Context) {
 				return
 			case <-t.C:
 				s.AutoUpdate(ctx)
-			case <-s.ruleKick:
+			case <-s.rules.ruleKick:
 				s.fetchDueRuleSets(ctx)
 			}
 		}

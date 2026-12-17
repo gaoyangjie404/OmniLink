@@ -247,22 +247,22 @@ func (s *Service) ListBackups() (api.BackupList, error) {
 // checkRestoreLocked validates against current resources without changing
 // selections, network overlays, modules, or the core's desired selections.
 func (s *Service) checkRestoreLocked(p *profile.Profile, selected map[string]string, mods []backup.Module) error {
-	prevSel, prevOv, prevWant, prevFiles := s.st.Selected, s.netOv, s.wantSel, s.compiledFiles
+	prevSel, prevOv, prevWant, prevFiles := s.st.Selected, s.netOv, s.wantSel, s.rules.compiledFiles
 	if mods != nil {
 		prevMetas, prevMods := s.swapModules(s.restoredModules(mods))
 		defer func() { s.swapModules(prevMetas, prevMods); s.layerFixup() }()
 	}
-	s.geoMu.Lock()
-	prevGeo := s.geoUsed
-	s.geoMu.Unlock()
+	s.rules.geoMu.Lock()
+	prevGeo := s.rules.geoUsed
+	s.rules.geoMu.Unlock()
 	defer func() {
 		s.st.Selected = prevSel
 		s.netOv = prevOv
 		s.wantSel = prevWant
-		s.compiledFiles = prevFiles
-		s.geoMu.Lock()
-		s.geoUsed = prevGeo
-		s.geoMu.Unlock()
+		s.rules.compiledFiles = prevFiles
+		s.rules.geoMu.Lock()
+		s.rules.geoUsed = prevGeo
+		s.rules.geoMu.Unlock()
 	}()
 	s.st.Selected = maps.Clone(selected)
 	n, known := s.Network()

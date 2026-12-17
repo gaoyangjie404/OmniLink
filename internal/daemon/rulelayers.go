@@ -49,11 +49,11 @@ func (s *Service) startCore(cfg []byte) error {
 		return err
 	}
 	s.coreStartedAt = time.Now()
-	s.noteGeoSets(s.builtGeo)
-	s.runPending = append([]string(nil), s.builtPending...)
-	if len(s.runPending) > 0 && s.ruleKick != nil {
+	s.noteGeoSets(s.rules.builtGeo)
+	s.rules.runPending = append([]string(nil), s.rules.builtPending...)
+	if len(s.rules.runPending) > 0 && s.rules.ruleKick != nil {
 		select { // fetch the missing rule data now, not at the next tick
-		case s.ruleKick <- struct{}{}:
+		case s.rules.ruleKick <- struct{}{}:
 		default:
 		}
 	}
