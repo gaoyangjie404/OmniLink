@@ -6,7 +6,7 @@ import { useApp } from "../state";
 import { dateLocale, useT, type Key } from "../i18n";
 import { bytes } from "../format";
 import { PageHeader, Switch, usePoll, useToast } from "../components/ui";
-import { RouteControl, useRouteChoices } from "./Apps";
+import { RouteControl, useRouteChoices } from "../components/RouteControl";
 
 const load = async () => {
   const [lan, clients] = await Promise.all([api.lan(), api.devices()]);

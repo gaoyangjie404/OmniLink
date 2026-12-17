@@ -3,7 +3,7 @@ import { api, type Delay, type Region, type Status, type Traffic } from "./api";
 import { usePoll } from "./components/ui";
 import { syncAccent } from "./theme";
 
-// App-wide state: daemon status and traffic (polled) and the latest latency results.
+// App-wide state: daemon status, regions and the latest latency results.
 interface AppState {
   status?: Status;
   regions: Record<string, Region>;

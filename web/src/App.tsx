@@ -130,7 +130,6 @@ export default function App() {
     return () => window.removeEventListener("keydown", k);
   }, []);
   const { status, offline, runTest, refresh } = useApp();
-  const traffic = useTraffic();
   const { t, pref } = useT();
   useNotificationToasts();
   useEffect(() => {
@@ -202,11 +201,7 @@ export default function App() {
           </span>
         </button>
         <div className="no-drag ml-auto flex items-center gap-4">
-          {running && traffic && (
-            <span className="hidden font-mono text-[11px] tabular-nums text-muted sm:block">
-              ↓ {speed(traffic.down_bps)} · ↑ {speed(traffic.up_bps)}
-            </span>
-          )}
+          {running && <LiveSpeed />}
           <button className="btn-icon hidden min-[1100px]:flex" onClick={toggleSidebar} aria-label="Sidebar" title="Sidebar (≥1100px)">
             <PanelLeft size={16} />
           </button>
@@ -277,9 +272,7 @@ export default function App() {
                       >
                         <Icon size={16} strokeWidth={active ? 2.1 : 1.7} className={active ? "text-accent2" : ""} />
                         <span className="min-w-0 flex-1 truncate">{t(p.label)}</span>
-                        {id === "requests" && running && traffic && traffic.connections > 0 && (
-                          <span className="rounded-full bg-fg/[0.07] px-1.5 text-[10px] tabular-nums text-muted">{traffic.connections}</span>
-                        )}
+                        {id === "requests" && running && <LiveConnectionCount />}
                       </button>
                     );
                   })}
@@ -346,6 +339,23 @@ export default function App() {
   );
 }
 
+
+// Keep the app shell and current page out of the one-second traffic updates.
+function LiveSpeed() {
+  const traffic = useTraffic();
+  if (!traffic) return null;
+  return (
+    <span className="hidden font-mono text-[11px] tabular-nums text-muted sm:block">
+      ↓ {speed(traffic.down_bps)} · ↑ {speed(traffic.up_bps)}
+    </span>
+  );
+}
+
+function LiveConnectionCount() {
+  const traffic = useTraffic();
+  if (!traffic?.connections) return null;
+  return <span className="rounded-full bg-fg/[0.07] px-1.5 text-[10px] tabular-nums text-muted">{traffic.connections}</span>;
+}
 
 // Command palette (Cmd/Ctrl+K): search every page and common actions.
 function CommandPalette({ pages: pageList, actions, onPage, onClose }: {

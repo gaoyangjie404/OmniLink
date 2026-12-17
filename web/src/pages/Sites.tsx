@@ -23,7 +23,7 @@ import { changeText } from "../errors";
 import { useApp } from "../state";
 import { useT, type Lang } from "../i18n";
 import { PageHeader, PageLoad, usePoll, useToast } from "../components/ui";
-import { RouteControl, useRouteChoices, type RouteSeg } from "./Apps";
+import { RouteControl, useRouteChoices, type RouteSeg } from "../components/RouteControl";
 
 const icons: Record<string, ReactNode> = {
   ai: <Sparkles size={17} />,

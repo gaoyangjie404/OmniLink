@@ -9,7 +9,7 @@ import { age, bytes, siteOf } from "../format";
 import { Empty, PageHeader, PageLoad, usePoll, useToast } from "../components/ui";
 import { ActiveFilters, count, FilterChips, FilterPopover, FilterSection, FilterSummary, SearchToggle, useDebounced, useStored } from "../components/filters";
 import { RouteDialog } from "../components/RouteDialog";
-import { RouteControl, useRouteChoices, type RouteSeg } from "./Apps";
+import { RouteControl, useRouteChoices, type RouteSeg } from "../components/RouteControl";
 
 // A stable pastel per app name, so the same app is easy to spot in the list.
 function hue(s: string) {

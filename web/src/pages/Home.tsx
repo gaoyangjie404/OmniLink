@@ -16,7 +16,7 @@ import { AddSubscriptionDialog, ImportDialog } from "../components/dialogs";
 import { MigrationDialog } from "../components/MigrationDialog";
 import { Onboarding } from "../components/Onboarding";
 import { setGuideState, showGuide } from "../onboarding";
-import { AppIcon } from "./Apps";
+import { AppIcon } from "../components/AppIcon";
 
 export default function Home() {
   const { status, refresh, delays, regions } = useApp();
