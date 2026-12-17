@@ -21,6 +21,8 @@ import {
   Signpost,
   Settings as Gear,
   Loader2,
+  PanelLeft,
+  Search,
 } from "lucide-react";
 import { useApp, useTraffic } from "./state";
 import { api } from "./api";
@@ -117,7 +119,17 @@ export default function App() {
     window.addEventListener("keydown", k);
     return () => { window.removeEventListener("keydown", k); before?.focus?.(); };
   }, [showMore]);
-  const { status, offline } = useApp();
+  const [showCmd, setShowCmd] = useState(false);
+  const [sidebar, setSidebar] = useState(() => localStorage.getItem("linker.sidebar") === "on");
+  const toggleSidebar = () => setSidebar((v) => { localStorage.setItem("linker.sidebar", v ? "off" : "on"); return !v; });
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "k") { e.preventDefault(); setShowCmd((v) => !v); }
+    };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, []);
+  const { status, offline, runTest, refresh } = useApp();
   const traffic = useTraffic();
   const { t, pref } = useT();
   useNotificationToasts();
@@ -195,12 +207,30 @@ export default function App() {
               ↓ {speed(traffic.down_bps)} · ↑ {speed(traffic.up_bps)}
             </span>
           )}
+          <button className="btn-icon hidden min-[1100px]:flex" onClick={toggleSidebar} aria-label="Sidebar" title="Sidebar (≥1100px)">
+            <PanelLeft size={16} />
+          </button>
           <div className="w-56 max-w-[40vw]">
             <UpdateNotice />
           </div>
         </div>
       </header>
       {/* Bottom padding keeps page ends clear of the floating dock. */}
+      <div className="flex min-h-0 flex-1">
+      {sidebar && (
+        <aside className="no-drag hidden w-52 shrink-0 overflow-y-auto px-3 pb-[104px] pt-1 min-[1100px]:block" aria-label={t("nav.more")}>
+          {pages.filter((p) => offered(p.id)).map((p) => {
+            const Icon = p.icon; const active = p.id === page;
+            return (
+              <button key={p.id} onClick={() => go(p.id)} aria-current={active ? "page" : undefined}
+                className={`flex h-10 w-full items-center gap-2.5 rounded-xl px-3 text-left text-[13px] transition-colors ${active ? "bg-accent/[0.16] font-semibold text-fg" : "text-fg/70 hover:bg-fg/[0.05] hover:text-fg"}`}>
+                <Icon size={16} strokeWidth={active ? 2.1 : 1.7} className={active ? "text-accent2" : ""} />
+                <span className="truncate">{t(p.label)}</span>
+              </button>
+            );
+          })}
+        </aside>
+      )}
       <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden pb-[104px]">
         <div className="mx-auto flex w-full max-w-[1600px] min-h-0 flex-1 flex-col">
           <PageBoundary key={page} title={t("page.errorTitle")} body={t("page.errorBody")} retry={t("page.retry")}>
@@ -210,6 +240,7 @@ export default function App() {
           {!offline && <ReleaseNotesDialog />}
         </div>
       </main>
+      </div>
 
       {showMore && (
         <div className="fixed inset-0 z-30 bg-black/25" onMouseDown={() => setShowMore(false)}>
@@ -259,6 +290,25 @@ export default function App() {
         </div>
       )}
 
+
+      {showCmd && (
+        <CommandPalette
+          pages={pages.filter((p) => offered(p.id)).map((p) => ({ id: p.id, label: t(p.label) }))}
+          actions={[
+            { id: "mode-rule", label: t("home.mode.smart"), run: () => api.setMode("rule").then(refresh) },
+            { id: "mode-global", label: t("home.mode.all"), run: () => api.setMode("global").then(refresh) },
+            { id: "mode-direct", label: t("home.mode.pause"), run: () => api.setMode("direct").then(refresh) },
+            running
+              ? { id: "stop", label: t("cmd.stop"), run: () => api.stop().then(refresh) }
+              : { id: "start", label: t("cmd.start"), run: () => api.start(true).then(refresh) },
+            { id: "tun", label: t("hotkey.tun"), run: () => api.setTUN(!status?.tun).then(refresh) },
+            { id: "retest", label: t("cmd.retest"), run: () => runTest([...new Set((status?.groups ?? []).flatMap((g) => g.members).filter((m) => m !== "DIRECT" && m !== "REJECT"))]) },
+          ]}
+          onPage={(id) => { setShowCmd(false); go(id as PageId); }}
+          onClose={() => setShowCmd(false)}
+        />
+      )}
+
       {/* Floating glass dock, centred; dialogs (z-40) sit above it. */}
       <nav
         className="glass no-drag fixed bottom-5 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-full p-1.5"
@@ -292,6 +342,53 @@ export default function App() {
           {t("nav.more")}
         </button>
       </nav>
+    </div>
+  );
+}
+
+
+// Command palette (Cmd/Ctrl+K): search every page and common actions.
+function CommandPalette({ pages: pageList, actions, onPage, onClose }: {
+  pages: { id: string; label: string }[];
+  actions: { id: string; label: string; run: () => unknown }[];
+  onPage: (id: string) => void;
+  onClose: () => void;
+}) {
+  const { t } = useT();
+  const [q, setQ] = useState("");
+  const [sel, setSel] = useState(0);
+  const needle = q.trim().toLowerCase();
+  const items = [
+    ...pageList.filter((p) => !needle || p.label.toLowerCase().includes(needle) || p.id.includes(needle)).map((p) => ({ key: "p:" + p.id, label: p.label, group: t("cmd.pages"), run: () => onPage(p.id) })),
+    ...actions.filter((a) => !needle || a.label.toLowerCase().includes(needle) || a.id.includes(needle)).map((a) => ({ key: "a:" + a.id, label: a.label, group: t("cmd.actions"), run: () => { onClose(); void Promise.resolve(a.run()).catch(() => {}); } })),
+  ];
+  useEffect(() => { setSel(0); }, [q]);
+  return (
+    <div className="fixed inset-0 z-40 bg-black/30" onMouseDown={onClose}>
+      <div role="dialog" aria-modal="true" aria-label={t("cmd.placeholder")} data-command-palette
+        className="glass absolute left-1/2 top-[12vh] w-[min(560px,92vw)] -translate-x-1/2 overflow-hidden rounded-[24px] p-2"
+        onMouseDown={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-2 px-3 py-2">
+          <Search size={16} className="text-muted" />
+          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("cmd.placeholder")}
+            className="w-full bg-transparent text-[14px] outline-none placeholder:text-muted"
+            onKeyDown={(e) => {
+              if (e.key === "Escape") onClose();
+              else if (e.key === "ArrowDown") { e.preventDefault(); setSel((v) => Math.min(v + 1, items.length - 1)); }
+              else if (e.key === "ArrowUp") { e.preventDefault(); setSel((v) => Math.max(v - 1, 0)); }
+              else if (e.key === "Enter") items[sel]?.run();
+            }} />
+        </div>
+        <div className="max-h-[50vh] overflow-y-auto">
+          {items.map((it, i) => (
+            <button key={it.key} onMouseEnter={() => setSel(i)} onClick={it.run}
+              className={`flex h-10 w-full items-center gap-3 rounded-xl px-3 text-left text-[13.5px] ${i === sel ? "bg-accent/[0.16] font-semibold" : "text-fg/80"}`}>
+              <span className="flex-1 truncate">{it.label}</span>
+              <span className="text-[11px] text-muted">{it.group}</span>
+            </button>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
