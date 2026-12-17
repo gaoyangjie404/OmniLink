@@ -268,7 +268,7 @@ func (s *Service) setSettings(req api.Settings) (api.Change, error) {
 		}
 	}
 	if req.Core != nil && !slices.Contains(profile.CoreNames, *req.Core) {
-		return api.Change{}, errorf(api.CodeBadRequest, "core is sing-box or mihomo", "core %q", *req.Core)
+		return api.Change{}, errorf(api.CodeBadRequest, "core is one of: "+strings.Join(profile.CoreNames, ", "), "core %q", *req.Core)
 	}
 	if req.LogLevel != "" && !slices.Contains(LogLevels, req.LogLevel) {
 		return api.Change{}, errorf(api.CodeBadRequest, "log_level is "+strings.Join(LogLevels, ", "), "log level %q", req.LogLevel)

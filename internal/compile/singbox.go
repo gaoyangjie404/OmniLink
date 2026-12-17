@@ -350,9 +350,9 @@ func (c *compiler) run() (*Result, error) {
 		for _, w := range nc.Warnings {
 			c.warn("node %q: %s", n.Name, w)
 		}
-		if v := r.Chains[n.Name]; v != "" && !n.MissingCredentials {
-			// (A node without credentials is a block outbound, which has
-			// no detour: it goes nowhere, through nothing.)
+		if v := r.Chains[n.Name]; v != "" {
+			// A block outbound (unsupported or missing credentials) has
+			// no detour: it goes nowhere, through nothing.
 			// Proxy chain: the node's own connection goes out via v. For a
 			// node behind ShadowTLS that is the ShadowTLS layer, which dials
 			// the server; for WireGuard, the endpoint.
@@ -360,7 +360,9 @@ func (c *compiler) run() (*Result, error) {
 			case nc.Endpoint != nil:
 				nc.Endpoint["detour"] = v
 			default:
-				nc.Outbounds[len(nc.Outbounds)-1]["detour"] = v
+				if ob := nc.Outbounds[len(nc.Outbounds)-1]; ob["type"] != "block" {
+					ob["detour"] = v
+				}
 			}
 		}
 		for _, ob := range nc.Outbounds {
@@ -1393,6 +1395,11 @@ func NodeConfig(n node.Node) (*NodeObjects, error) {
 		res.Warnings = append(res.Warnings, "has no password, UUID or key (restored from a backup without them); it refuses connections until they are given")
 		return res, nil
 	}
+	if n.Transport != nil && n.Transport.Type == "xhttp" {
+		res.Outbounds = append(res.Outbounds, obj{"type": "block", "tag": n.Name})
+		res.Warnings = append(res.Warnings, "XHTTP is not supported by sing-box; this node rejects traffic until Xray or Mihomo is selected")
+		return res, nil
+	}
 	if n.TLS != nil && n.TLS.Fingerprint != "" && !contains(node.Fingerprints, n.TLS.Fingerprint) {
 		res.Warnings = append(res.Warnings, fmt.Sprintf("uTLS fingerprint %q is unknown; using chrome", n.TLS.Fingerprint))
 		t := *n.TLS
@@ -1693,6 +1700,8 @@ func echPEM(cfg string) []string {
 func transportOptions(n node.Node) (obj, error) {
 	tr := n.Transport
 	switch tr.Type {
+	case "xhttp":
+		return nil, fmt.Errorf("node %q: XHTTP is not supported by sing-box; select Xray or Mihomo", n.Name)
 	case "ws":
 		t := obj{"type": "ws"}
 		path := tr.Path

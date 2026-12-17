@@ -81,9 +81,9 @@ Nodes come from share links (`node import`, `uri:` entries), base64 subscription
 | Type | Share link | Clash `type` | Notes |
 |---|---|---|---|
 | `shadowsocks` | `ss://` (SIP002, legacy) | `ss` | all sing-box ciphers, including `2022-blake3-*` (multi-user keys `k1:k2`); plugins `obfs-local`, `v2ray-plugin`; ShadowTLS, see below |
-| `vless` | `vless://` | `vless` | `flow: xtls-rprx-vision`, REALITY, transports `ws` `grpc` `http` (h2) `httpupgrade`; `xhttp` is not supported by the core and is skipped |
-| `vmess` | `vmess://` (v2rayN JSON or URI) | `vmess` | `alter_id`, `global_padding`, `authenticated_length`, the same transports |
-| `trojan` | `trojan://` | `trojan` | the same transports |
+| `vless` | `vless://` | `vless` | `flow: xtls-rprx-vision`, REALITY, transports `ws` `grpc` `http` (h2) `httpupgrade`; `xhttp` with Xray or Mihomo (rejects traffic with a warning in sing-box) |
+| `vmess` | `vmess://` (v2rayN JSON or URI) | `vmess` | `alter_id`, `global_padding`, `authenticated_length`, the same transports except XHTTP |
+| `trojan` | `trojan://` | `trojan` | the same transports except XHTTP |
 | `hysteria2` | `hysteria2://`, `hy2://` | `hysteria2` | `obfs: salamander`, bandwidth, port hopping (below) |
 | `hysteria` | `hysteria://` | `hysteria` | Hysteria v1 over UDP (`faketcp` is not supported); `password` is the auth string, `obfs_password` the obfs key, `up_mbps`/`down_mbps` are required |
 | `tuic` | `tuic://` | `tuic` | TUIC v5 (`uuid` + `password`); `zero_rtt`, `heartbeat`; TUIC v4 (token) is not supported |
@@ -92,6 +92,11 @@ Nodes come from share links (`node import`, `uri:` entries), base64 subscription
 | `ssh` | `ssh://user:pass@host:port` | `ssh` | password or private key, `host_key` pinning |
 | `snell` | — | `snell` | versions 4, 5 and 6; v5 connects with the v4 protocol (v5 servers accept it); `obfs: http`/`tls` with `obfs_host` (v4/v5) |
 | `socks`, `http` | `socks5://`, `http(s)://` | `socks5`, `http` | |
+
+VLESS XHTTP share links and Clash `xhttp-opts` preserve `host`, `path`,
+`mode` and string headers. Keep the HTTP Host distinct from the TLS SNI.
+Unsupported advanced options, including a separate download endpoint, are
+rejected on import rather than silently dropped.
 
 Naive (`naive+https://`) is reported as not supported yet: the core needs an extra native library for it.
 

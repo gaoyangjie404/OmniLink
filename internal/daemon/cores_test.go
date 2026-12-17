@@ -1,6 +1,7 @@
 package daemon
 
 import (
+	"encoding/json"
 	"errors"
 	"strings"
 	"testing"
@@ -44,7 +45,7 @@ func TestSwitchCoreAndRollback(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if list := s.Cores(); list.Current != "sing-box" || len(list.Cores) != 2 {
+	if list := s.Cores(); list.Current != "sing-box" || len(list.Cores) != 3 {
 		t.Fatalf("cores = %+v", list)
 	}
 	if _, err := s.Start(api.StartRequest{}); err != nil {
@@ -88,7 +89,61 @@ func TestSwitchCoreAndRollback(t *testing.T) {
 		t.Fatal("dry run changed the running core")
 	}
 	// Unknown core is refused.
-	if _, err := s.SwitchCore(api.CoreSwitchRequest{Core: "xray"}); err == nil {
+	if _, err := s.SwitchCore(api.CoreSwitchRequest{Core: "unknown"}); err == nil {
 		t.Fatal("unknown core: want an error")
 	}
 }
+
+func TestXrayListedAndSwitchesOrRollsBack(t *testing.T) {
+	sing := &namedCore{name: "sing-box"}
+	mih := &namedCore{name: "mihomo"}
+	x := &namedCore{name: "xray", startErr: errors.New("xray start failed")}
+	s, err := New(Config{Home: t.TempDir(), Core: sing, SystemProxy: nopProxy{}, Cores: map[string]func() core.Core{
+		"mihomo": func() core.Core { return mih }, "xray": func() core.Core { return x },
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if list := s.Cores(); len(list.Cores) != 3 || list.Cores[2].Name != "xray" || !list.Cores[2].Available {
+		t.Fatalf("cores=%+v", list)
+	}
+	if _, err = s.Start(api.StartRequest{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.SwitchCore(api.CoreSwitchRequest{Core: "xray"}); err == nil || !strings.Contains(err.Error(), "rolled back") {
+		t.Fatalf("expected a rollback, got %v", err)
+	}
+	if !sing.on || x.on || s.Cores().Current != "sing-box" {
+		t.Fatal("failed switch did not restore sing-box")
+	}
+	x.startErr = nil
+	if _, err = s.SwitchCore(api.CoreSwitchRequest{Core: "xray"}); err != nil {
+		t.Fatal(err)
+	}
+	if sing.on || !x.on || s.Cores().Current != "xray" || !json.Valid(x.lastCfg) {
+		t.Fatal("Xray did not start with valid JSON")
+	}
+	if _, err = s.SwitchCore(api.CoreSwitchRequest{Core: "mihomo"}); err != nil {
+		t.Fatal(err)
+	}
+	if x.on || !mih.on || s.Cores().Current != "mihomo" {
+		t.Fatal("could not switch from Xray to Mihomo")
+	}
+}
+
+func TestXrayUnavailableIsListedWithDetail(t *testing.T) {
+	s, err := New(Config{Home: t.TempDir(), Core: &namedCore{name: "sing-box"}, SystemProxy: nopProxy{}, Cores: map[string]func() core.Core{
+		"xray": func() core.Core { return &unavailableXray{namedCore: namedCore{name: "xray"}} },
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	l := s.Cores()
+	if len(l.Cores) != 3 || l.Cores[2].Available || !strings.Contains(l.Cores[2].Detail, "test Xray companion missing") {
+		t.Fatalf("cores=%+v", l)
+	}
+}
+
+type unavailableXray struct{ namedCore }
+
+func (*unavailableXray) Available() error { return errors.New("test Xray companion missing") }

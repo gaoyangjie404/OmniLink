@@ -242,15 +242,14 @@ type StartRequest struct {
 // CoreInfo is one selectable proxy core (GET /v1/core).
 type CoreInfo struct {
 	Name string `json:"name"`
-	// Version is the core's version when known ("" when the mihomo
-	// binary has not been found yet).
+	// Version is empty when the runtime version is not known yet.
 	Version string `json:"version,omitempty"`
 	// Selected: the profile selects this core. Running: it is the core
 	// running now.
 	Selected bool `json:"selected"`
 	Running  bool `json:"running"`
-	// Available is false when the core cannot run here (the mihomo
-	// binary is missing); Detail says why and what to do.
+	// Available is false when this build or process cannot run the core.
+	// Detail explains missing companions and other restrictions.
 	Available bool   `json:"available"`
 	Detail    string `json:"detail,omitempty"`
 }
@@ -979,7 +978,7 @@ type CloseRequest struct {
 // Settings is GET/PUT /v1/settings: the everyday options, so a person
 // never has to edit the profile YAML for them.
 type Settings struct {
-	// Core is the selected proxy core: "sing-box" or "mihomo". GET
+	// Core is the selected proxy core: "sing-box", "mihomo" or "xray". GET
 	// always gives it; a PUT that leaves it out keeps it.
 	Core                 *string `json:"core,omitempty"`
 	TUNPreserveTailscale *bool   `json:"tun_preserve_tailscale,omitempty"`
@@ -1054,7 +1053,7 @@ type Settings struct {
 // /v1/settings replaces them all and stays for older clients). DNSHosts
 // and DNSPolicy replace those lists as a whole; an empty one clears it.
 type SettingsPatch struct {
-	Core                 *string                       `json:"core,omitempty"` // sing-box or mihomo
+	Core                 *string                       `json:"core,omitempty"` // sing-box, mihomo or xray
 	TUNPreserveTailscale *bool                         `json:"tun_preserve_tailscale,omitempty"`
 	Listen               *string                       `json:"listen,omitempty"`
 	AllowLAN             *bool                         `json:"allow_lan,omitempty"`

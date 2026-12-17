@@ -19,7 +19,7 @@ func settingsCommands() []*Command {
 		{
 			Noun: "settings", Verb: "set", Summary: "change everyday settings (unset flags keep their value)", DryRun: true,
 			Flags: []FlagSpec{
-				{Name: "core", Kind: KindString, Usage: "proxy core: sing-box or mihomo (both embedded)", Enum: []string{"sing-box", "mihomo"}},
+				{Name: "core", Kind: KindString, Usage: "proxy core: sing-box, mihomo or xray", Enum: profile.CoreNames},
 				{Name: "listen", Kind: KindString, Usage: "local HTTP+SOCKS proxy, e.g. 127.0.0.1:7890"},
 				{Name: "browser-listen", Kind: KindString, Usage: "the browser extension's local address, e.g. 127.0.0.1:7891 (empty: none)"},
 				{Name: "socks-listen", Kind: KindString, Usage: "an extra SOCKS5-only port, e.g. 127.0.0.1:7892 ('' turns it off; open to the LAN with --allow-lan, without a password)"},

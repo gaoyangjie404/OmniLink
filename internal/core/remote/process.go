@@ -61,7 +61,7 @@ type workerConn struct {
 
 func (c *workerConn) Close() error { return c.owner.Close() }
 
-// ServeProcess is the entry point shared by the two core worker executables.
+// ServeProcess is the entry point shared by the desktop core workers.
 func ServeProcess(c core.Core, r io.Reader, w io.Writer) error {
 	if !ordinaryUser() {
 		return errors.New("desktop core workers cannot run elevated")

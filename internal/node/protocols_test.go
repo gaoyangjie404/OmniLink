@@ -98,7 +98,6 @@ func TestShareLinksForEveryProtocol(t *testing.T) {
 		}
 	}
 	for link, reason := range map[string]string{
-		"vless://" + tUUID + "@v.example.com:443?type=xhttp#X":                                  "xhttp",
 		"naive+https://u:p@n.example.com:443#N":                                                 "not supported yet",
 		"hysteria://h.example.com:443?protocol=faketcp&auth=a&upmbps=1":                         "faketcp",
 		"wireguard://" + q(tWGKey) + "@1.2.3.4:51820?publickey=x&address=10.0.0.2&reserved=1,2": "three bytes",
@@ -137,10 +136,10 @@ func TestBase64SubscriptionWithNewTypes(t *testing.T) {
 	for _, n := range res.Nodes {
 		types = append(types, n.Type)
 	}
-	if strings.Join(types, " ") != "shadowsocks hysteria2 hysteria anytls wireguard ssh tuic" {
+	if strings.Join(types, " ") != "shadowsocks hysteria2 hysteria anytls wireguard ssh tuic vless" {
 		t.Fatalf("types: %v", types)
 	}
-	if len(res.Skipped) != 1 || !strings.Contains(res.Skipped[0].Reason, "xhttp") {
+	if len(res.Skipped) != 0 {
 		t.Fatalf("skipped: %+v", res.Skipped)
 	}
 }
@@ -190,14 +189,14 @@ func TestClashProxiesForEveryProtocol(t *testing.T) {
 	}
 	for name, reason := range map[string]string{
 		"SNELL3": "version 3 is not supported", "SNELL-OLD": "version 1 is not supported", "TUIC4": "TUIC v4",
-		"HY1-TCP": "faketcp", "NAIVE": "not supported yet", "XHTTP": "xhttp", "AWG": "AmneziaWG",
+		"HY1-TCP": "faketcp", "NAIVE": "not supported yet", "AWG": "AmneziaWG",
 	} {
 		if !strings.Contains(skipped[name], reason) {
 			t.Errorf("%s: skipped reason %q, want %q", name, skipped[name], reason)
 		}
 	}
-	if len(res.Nodes) != 17 {
-		t.Errorf("imported %d nodes, want 17; skipped %v", len(res.Nodes), skipped)
+	if len(res.Nodes) != 18 {
+		t.Errorf("imported %d nodes, want 18; skipped %v", len(res.Nodes), skipped)
 	}
 }
 

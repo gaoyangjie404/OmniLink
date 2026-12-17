@@ -32,10 +32,11 @@ const (
 const (
 	CoreSingBox = "sing-box"
 	CoreMihomo  = "mihomo"
+	CoreXray    = "xray"
 )
 
 // CoreNames lists the selectable cores, in display order.
-var CoreNames = []string{CoreSingBox, CoreMihomo}
+var CoreNames = []string{CoreSingBox, CoreMihomo, CoreXray}
 
 // Built-in policies.
 const (
@@ -553,9 +554,9 @@ func (p *Profile) ResolveWith(subs SubscriptionNodes, countryOf CountryOf) (*Res
 		errs = append(errs, fmt.Errorf("mode %q: want rule, global or direct", p.Mode))
 	}
 	switch p.Core {
-	case "", CoreSingBox, CoreMihomo:
+	case "", CoreSingBox, CoreMihomo, CoreXray:
 	default:
-		errs = append(errs, fmt.Errorf("core %q: want sing-box or mihomo", p.Core))
+		errs = append(errs, fmt.Errorf("core %q: want sing-box, mihomo or xray", p.Core))
 	}
 	errs = append(errs, p.checkGateway()...)
 	overrideErrs := p.checkOverrides()

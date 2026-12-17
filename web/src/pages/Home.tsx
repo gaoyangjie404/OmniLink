@@ -7,7 +7,7 @@ import { useT } from "../i18n";
 import { bytes, speed } from "../format";
 import { placeOf, qualityOf } from "../region";
 import { autoMember, currentNode, mainGroup } from "../simple";
-import { Segmented, usePoll, useToast } from "../components/ui";
+import { Segmented, Switch, usePoll, useToast } from "../components/ui";
 import { reasonText } from "../errors";
 import { ElevateBanner, EnhancedSwitch, HelperStaleBanner, needsManualHelper } from "../components/Enhanced";
 import { Spark } from "../components/Spark";
@@ -261,10 +261,12 @@ export default function Home() {
               )}
             </div>
             {!server && (
-              <div className="flex items-center gap-3" title={t(status.helper_setup ? "tun.hintManual" : "tun.hint")}>
+              <div className="flex items-center gap-3" title={t(status.core === "xray" ? "set.core.xrayHint" : status.helper_setup ? "tun.hintManual" : "tun.hint")}>
                 <div>
                   <div className="text-[12.5px] font-medium">{t("tun.title")}</div>
-                  {needsManualHelper(status) ? (
+                  {status.core === "xray" ? (
+                    <div className="text-[11px] text-muted">{t("set.core.xrayHint")}</div>
+                  ) : needsManualHelper(status) ? (
                     <button className="block max-w-full text-left text-[11px] leading-snug text-accent2 hover:underline" onClick={() => goTo("settings")}>
                       {t("tun.manualShort")}
                     </button>
@@ -272,7 +274,7 @@ export default function Home() {
                     <div className="text-[11px] text-muted">{t("tun.short")}</div>
                   )}
                 </div>
-                <EnhancedSwitch />
+                {status.core === "xray" ? <Switch label={t("tun.title")} on={false} disabled onChange={() => {}} /> : <EnhancedSwitch />}
               </div>
             )}
           </div>
@@ -328,7 +330,7 @@ export default function Home() {
             </div>
           </section>
         </div>
-        <ElevateBanner />
+        {status.core !== "xray" && <ElevateBanner />}
         {/* Network check (left, same width as the line card) and core info */}
         <div className="grid shrink-0 grid-cols-2 gap-3.5">
           <NetCheck on={on} lineDown={active && !direct && q === "down"} />
@@ -697,7 +699,7 @@ function CoreInfo() {
     return () => clearInterval(id);
   }, [startedAt]);
   if (!status) return null;
-  const coreName = status.core === "mihomo" ? "Mihomo" : status.core === "sing-box" ? "sing-box" : status.core;
+  const coreName = status.core === "mihomo" ? "Mihomo" : status.core === "xray" ? "Xray" : status.core;
   const version = status.core_version ? `${status.core_version.startsWith("v") ? "" : "v"}${status.core_version} ${coreName}` : coreName;
   // The address the system proxy points at; before it is set, the mixed
   // listen address as a local app would use it.
@@ -763,7 +765,7 @@ function StatusChips({ server }: { server: boolean }) {
   const chips: { key: string; label: string; value: string; lit?: boolean; go: () => void }[] = [];
   const sp = status.system_proxy;
   if (!server && sp) chips.push({ key: "sysproxy", label: t("ov.sysproxy"), value: on(!!sp.enabled && status.running), lit: !!sp.enabled && status.running, go: () => goTo("overview", "sysproxy") });
-  if (!server) chips.push({ key: "enhanced", label: t("tun.title"), value: on(!!status.tun), lit: !!status.tun, go: () => goTo("settings", "enhanced") });
+  if (!server && status.core !== "xray") chips.push({ key: "enhanced", label: t("tun.title"), value: on(!!status.tun), lit: !!status.tun, go: () => goTo("settings", "enhanced") });
   if (settings) {
     const dns = settings.dns_remote.map(dnsHost).filter(Boolean);
     chips.push({ key: "dns", label: t("home.st.dns"), value: dns.length ? dns[0] + (dns.length > 1 ? ` +${dns.length - 1}` : "") : t("home.st.dnsDefault"), go: () => goTo("settings", "dns") });

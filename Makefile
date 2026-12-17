@@ -19,10 +19,17 @@ LDFLAGS := -s -w \
 # Everything except the desktop app, which needs cgo + WebKit (macOS) to build.
 PKGS = $(shell go list ./... | grep -v /cmd/linker-app)
 
-.PHONY: helper-revision build vet test check cross clean web app preview-app windows-app windows-core-preview windows-resource-check linux-app linux-package openwrt tun-e2e gateway-e2e server-e2e ui-smoke ios-framework ios-project ios-build ios-archive android-aar
+.PHONY: xray-engine helper-revision build vet test check cross clean web app preview-app windows-app windows-core-preview windows-resource-check linux-app linux-package openwrt tun-e2e gateway-e2e server-e2e ui-smoke ios-framework ios-project ios-build ios-archive android-aar
 
 build:
 	go build -tags "$(TAGS)" -trimpath -ldflags "$(LDFLAGS)" -o bin/linker ./cmd/linker
+
+# Install the pinned external Xray executable and its data next to a CLI/app.
+XRAY_DEST ?= bin
+XRAY_OS ?= $(shell go env GOOS)
+XRAY_ARCH ?= $(shell go env GOARCH)
+xray-engine:
+	python3 scripts/install-xray-engine.py "$(XRAY_OS)" "$(XRAY_ARCH)" "$(XRAY_DEST)" $(if $(XRAY_ARCHIVE),--archive "$(XRAY_ARCHIVE)")
 
 vet:
 	@test -z "$$(gofmt -l cmd internal mobile)" || (echo "gofmt needed:"; gofmt -l cmd internal mobile; exit 1)
@@ -220,7 +227,7 @@ windows-app:
 		GOOS=windows GOARCH=$$arch CGO_ENABLED=0 go build -tags "production,$(TAGS)$(if $(WINDOWS_EXTRA_TAGS),$(windows_tag_separator)$(WINDOWS_EXTRA_TAGS))" -trimpath \
 			-ldflags "$(LDFLAGS) -X main.flavor=$(FLAVOR) $(WINDOWS_EXTRA_LDFLAGS) -H windowsgui" -o bin/$(WINDOWS_EXE) ./cmd/linker-app
 
-# Build a standalone Preview folder, with the two ordinary-user workers.
+# Build a standalone Preview folder with three ordinary-user workers.
 windows-core-preview:
 	@set -eu; \
 		arch=$${GOARCH:-amd64}; \
@@ -229,10 +236,11 @@ windows-core-preview:
 			python3 scripts/windows-icon.py --preview-tray; \
 		fi; \
 		mkdir -p "$$dest/resources"; \
-		for engine in singbox mihomo; do \
+		for engine in singbox mihomo xray; do \
 			GOOS=windows GOARCH=$$arch CGO_ENABLED=0 go build -tags "$(TAGS)" -trimpath \
 				-ldflags "$(LDFLAGS)" -o "$$dest/omnilink-core-$$engine.exe" "./cmd/omnilink-core-$$engine"; \
 		done; \
+		$(MAKE) xray-engine XRAY_OS=windows XRAY_ARCH=$$arch XRAY_DEST="$$dest"; \
 		cp docs/core-preview-resources.txt "$$dest/resources/README.txt"; \
 		if test -n "$(CORE_GEO_DIR)"; then \
 			for db in geoip.dat geosite.dat Country.mmdb ASN.mmdb; do \

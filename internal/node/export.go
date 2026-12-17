@@ -68,6 +68,11 @@ func (e ErrNoShareLink) Error() string {
 // the link gives the node back. Settings the link format cannot carry are
 // left out and listed in the warnings.
 func ShareURI(n Node) (string, []string, error) {
+	if tr := n.Transport; tr != nil && tr.Type == "xhttp" {
+		if err := validateXHTTP(n.Type, tr); err != nil {
+			return "", nil, err
+		}
+	}
 	var warns []string
 	lost := func(what string) { warns = append(warns, what+" cannot be written in a share link and is left out") }
 	hostPort := net.JoinHostPort(n.Server, strconv.Itoa(n.Port))
@@ -139,6 +144,18 @@ func ShareURI(n Node) (string, []string, error) {
 			return nil
 		}
 		switch tr.Type {
+		case "xhttp":
+			q.Set("type", "xhttp")
+			for k, v := range map[string]string{"host": tr.Host, "path": tr.Path, "mode": tr.Mode} {
+				if v != "" {
+					q.Set(k, v)
+				}
+			}
+			if len(tr.Headers) > 0 {
+				data, _ := json.Marshal(map[string]map[string]string{"headers": tr.Headers})
+				q.Set("extra", string(data))
+			}
+			return nil
 		case "ws", "httpupgrade", "http":
 			q.Set("type", tr.Type)
 			if tr.Host != "" {
@@ -366,6 +383,11 @@ func ShareURI(n Node) (string, []string, error) {
 // ToClash returns the node as a Clash / mihomo proxy entry, the inverse of
 // FromClash.
 func ToClash(n Node) (map[string]any, error) {
+	if tr := n.Transport; tr != nil && tr.Type == "xhttp" {
+		if err := validateXHTTP(n.Type, tr); err != nil {
+			return nil, err
+		}
+	}
 	p := map[string]any{"name": n.Name, "server": n.Server, "port": n.Port}
 	set := func(k string, v any) {
 		switch x := v.(type) {
@@ -567,6 +589,19 @@ func ToClash(n Node) (map[string]any, error) {
 
 	if tr := n.Transport; tr != nil {
 		switch tr.Type {
+		case "xhttp":
+			p["network"] = "xhttp"
+			opts := map[string]any{}
+			for k, v := range map[string]string{"host": tr.Host, "path": tr.Path, "mode": tr.Mode} {
+				if v != "" {
+					opts[k] = v
+				}
+			}
+			if len(tr.Headers) > 0 {
+				opts["headers"] = tr.Headers
+			}
+			p["xhttp-opts"] = opts
+
 		case "ws", "httpupgrade":
 			p["network"] = "ws"
 			ws := map[string]any{}

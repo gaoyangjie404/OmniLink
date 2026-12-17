@@ -117,7 +117,7 @@ func profileCommands() []*Command {
 			Human: humanChange,
 		},
 		{
-			Noun: "profile", Verb: "compile", Summary: "print the config the profile compiles to for the selected core (contains secrets): sing-box JSON, or mihomo YAML as a JSON string when core is mihomo",
+			Noun: "profile", Verb: "compile", Summary: "print the config the profile compiles to for the selected core (contains secrets): sing-box or Xray JSON, or Mihomo YAML as a JSON string when core is mihomo",
 			Run: func(ctx context.Context, e *Env) (any, error) {
 				return do[json.RawMessage](ctx, e, http.MethodGet, "/v1/profile/compiled", nil)
 			},

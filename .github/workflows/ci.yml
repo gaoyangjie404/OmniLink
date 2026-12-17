@@ -71,6 +71,32 @@ jobs:
         shell: bash
         run: make build
 
+  xray:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Install the hash-pinned Xray companion
+        run: make xray-engine XRAY_OS=linux XRAY_ARCH=amd64
+      - name: Test the real Xray runtime
+        env:
+          OMNILINK_XRAY_TEST_BIN: ${{ github.workspace }}/bin/xray-engine
+        run: go test -race -tags with_gvisor,with_quic,with_utls,with_wireguard,with_clash_api,with_dhcp ./internal/core/xray ./internal/compile -count=1
+      - name: Keep the Windows Preview GUI free of embedded engines
+        run: |
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go list -deps -tags coreworkers ./cmd/linker-app > "$RUNNER_TEMP/preview-deps.txt"
+          if grep -E '/internal/core/(singbox|mihomo|xray)$|github.com/xtls/xray-core' "$RUNNER_TEMP/preview-deps.txt"; then
+            echo "Preview GUI must launch independent core workers" >&2
+            exit 1
+          fi
+      - name: Cross-compile the Windows Xray worker
+        run: |
+          for arch in amd64 arm64; do
+            GOOS=windows GOARCH=$arch CGO_ENABLED=0 go build -o "bin/omnilink-core-xray-$arch.exe" ./cmd/omnilink-core-xray
+          done
+
   ui-smoke:
     # The built UI against a real daemon in Chromium: every page in light
     # and dark at 1100 and 860 px, plus key interactions, as in the app and

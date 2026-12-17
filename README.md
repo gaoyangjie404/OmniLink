@@ -70,6 +70,15 @@ The Linux app needs GTK 4 and WebKitGTK 6.0: Ubuntu 24.04, Debian 13, Fedora 39 
 
 Some release builds use ad-hoc signing on macOS or are unsigned on Windows. Check the release details, verify the package checksum and review your operating system's security prompts before installing. OmniLink supplies the client software; you provide your own authorized nodes or subscriptions.
 
+### Optional Xray core
+
+OmniLink can switch between sing-box, Mihomo, and [Xray](docs/xray-core.md).
+The Windows Core Preview includes Xray as a separate ordinary-user engine.
+For other desktop builds, install the pinned companion beside the app or
+CLI, then choose Xray in Settings. Xray supports normal proxy mode only;
+Enhanced Mode stays available with the other cores. An unsuccessful live
+core switch restores the previous core and profile.
+
 ### Desktop keyboard shortcuts
 
 Press **Cmd/Ctrl+K** to find a page or action. The palette supports mode changes, latency tests, the system proxy (when supported), and Enhanced Mode. Wide windows (1,100 px and up) can show an optional navigation sidebar. The Requests, Logs and Locations filters are retained when switching pages.

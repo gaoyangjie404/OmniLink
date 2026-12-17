@@ -2,8 +2,7 @@
 
 OmniLink itself is licensed under GPL-3.0-or-later (see [LICENSE](LICENSE)).
 Its Go module dependencies keep their own licences in their module
-directories. This file records components that are distributed **inside the
-built binaries** and need a notice.
+directories. This file records components distributed with OmniLink that need a notice.
 
 ## Wintun
 
@@ -105,3 +104,11 @@ Prebuilt Binaries License
    terms, release dates, APIs, ABIs, general availability, or other
    characteristics of the Software.
 ```
+
+## XTLS/Xray-core
+
+The optional Xray companion is an unmodified, separately distributed executable
+from [XTLS/Xray-core v26.11.9](https://github.com/XTLS/Xray-core/releases/tag/v26.11.9).
+The upstream source is available at that tag under the Mozilla Public License,
+Version 2.0. Its licence and release archive provenance are included under
+`resources/xray/` when OmniLink bundles the executable and upstream Geo data.

@@ -568,6 +568,9 @@ func (s *Service) build(p *profile.Profile) (*profile.Resolved, *compile.Result,
 	// Windows: enhanced mode is saved but this launch is not elevated. Start
 	// in normal mode rather than fail or prompt at login; the app offers
 	// "Restart as administrator". The profile keeps its TUN intent.
+	if p.CoreName() == profile.CoreXray && p.TUN {
+		return nil, nil, nil, errorf(api.CodeUnsupported, "turn off Enhanced Mode before switching to Xray", "Xray is available in normal proxy mode only")
+	}
 	p = s.effectiveProfile(p)
 	if c := s.ovr.owner.Clashes; len(c) > 0 {
 		var errs []error
@@ -612,9 +615,13 @@ func (s *Service) build(p *profile.Profile) (*profile.Resolved, *compile.Result,
 		return nil, nil, nil, err
 	}
 	compileFn := compile.SingBox
-	if p.CoreName() == profile.CoreMihomo {
+	switch p.CoreName() {
+	case profile.CoreMihomo:
 		compileFn = compile.Mihomo
-		ctrl = s.ctrl // mihomo never runs in the Helper
+		ctrl = s.ctrl // Mihomo never runs in the Helper.
+	case profile.CoreXray:
+		compileFn = compile.Xray
+		ctrl = "" // The Xray adapter owns its private controller.
 	}
 	res, err := compileFn(r, compile.Options{Platform: platform, LANGateway: lanGatewayOptions(s.lanGW.plan), Network: s.buildNetwork(), Selected: sel, CacheFile: s.cachePath(), Controller: ctrl, Secret: s.secret, RuleSetFiles: files, TUNIPv4Only: !s.mobile() && !hasIPv6(), TUNDNS: tunDNSListen,
 		// LINKER_CORE_LOG (e.g. debug) raises the core's log level for
@@ -649,6 +656,9 @@ func (s *Service) build(p *profile.Profile) (*profile.Resolved, *compile.Result,
 	// Merge/Script overrides run over the generated config of either
 	// core; failures warn and keep the unmodified config.
 	if entries := overrideEntries(p); len(entries) > 0 {
+		if p.CoreName() == profile.CoreXray {
+			return nil, nil, nil, errorf(api.CodeUnsupported, "disable raw config overrides before switching to Xray", "raw sing-box and Mihomo config overrides cannot be applied to Xray")
+		}
 		var warns []string
 		cfg, warns = overridecfg.Apply(cfg, p.CoreName() != profile.CoreMihomo, entries)
 		res.Warnings = append(res.Warnings, warns...)
@@ -930,8 +940,8 @@ func (s *Service) pickCore(p *profile.Profile) error {
 // stays closed to Linker while its connections linger in TIME_WAIT,
 // about 30 seconds. Callers hold s.mu.
 func (s *Service) wantRemote(p *profile.Profile) bool {
-	if p.CoreName() == profile.CoreMihomo {
-		return false // mihomo never runs in the Helper (OmniLink)
+	if p.CoreName() != profile.CoreSingBox {
+		return false // Only sing-box runs inside the privileged Helper.
 	}
 	if p.TUN {
 		return true

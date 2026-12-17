@@ -32,11 +32,12 @@ def check(exe, resource_json, version, kind, arch):
     numeric = ".".join(str(int(x or 0)) for x in match.groups())
     versions = entries("RT_VERSION")
     assert versions, "missing version resource"
+    brand = "OmniLink" if kind == "gui" else "Linker"
     expected = {
-        "ProductName": "Linker",
-        "FileDescription": "Linker" if kind == "gui" else "Linker CLI",
-        "InternalName": "Linker",
-        "OriginalFilename": "Linker.exe" if kind == "gui" else "linker.exe",
+        "ProductName": brand,
+        "FileDescription": brand if kind == "gui" else "Linker CLI",
+        "InternalName": brand,
+        "OriginalFilename": "OmniLink.exe" if kind == "gui" else "linker.exe",
         "LegalCopyright": "GPL-3.0-or-later",
         "FileVersion": version,
         "ProductVersion": version,

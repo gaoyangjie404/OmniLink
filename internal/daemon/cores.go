@@ -1,16 +1,16 @@
 package daemon
 
 import (
+	"slices"
+	"strings"
+
 	"github.com/chenhg5/linker/internal/api"
 	"github.com/chenhg5/linker/internal/core"
 	"github.com/chenhg5/linker/internal/profile"
 )
 
-// OmniLink: the profile selects a proxy core (profile.Core): the
-// embedded sing-box core, or the embedded mihomo core. Config.Core
-// is the sing-box core (wrapped for the Helper); Config.Cores supplies
-// factories for the others. The daemon keeps one instance per name and
-// s.activeCore() points at the active one; s.coreName is its profile name.
+// The profile selects the core. Config.Core supplies sing-box (optionally
+// through the Helper); Config.Cores supplies the optional engines.
 
 // activeCore is the core running (or next to run) now. Safe without
 // s.mu; a switch replaces it under coreMu.
@@ -32,7 +32,7 @@ func (s *Service) setActiveCore(c core.Core, name string) {
 // Callers hold s.mu (New calls it before the Service is shared).
 func (s *Service) coreFor(name string) (core.Core, error) {
 	if c, ok := s.cores[name]; ok {
-		return c, nil
+		return availableCore(c, name)
 	}
 	factory, ok := s.coreFactories[name]
 	if !ok || factory == nil {
@@ -43,10 +43,23 @@ func (s *Service) coreFor(name string) (core.Core, error) {
 	if c == nil {
 		return nil, errorf(api.CodeUnsupported, "", "core %q is not available in this build", name)
 	}
+	if _, err := availableCore(c, name); err != nil {
+		return nil, err
+	}
 	if ls, ok := c.(core.LogSource); ok {
 		ls.SetLogSink(s.coreLogSink)
 	}
 	s.cores[name] = c
+	return c, nil
+}
+
+// Optional external engines can explain why they cannot run without starting.
+func availableCore(c core.Core, name string) (core.Core, error) {
+	if a, ok := c.(interface{ Available() error }); ok {
+		if err := a.Available(); err != nil {
+			return nil, errorf(api.CodeUnsupported, "install the core companion or choose another core", "core %q is unavailable: %v", name, err)
+		}
+	}
 	return c, nil
 }
 
@@ -97,10 +110,8 @@ func (s *Service) Cores() api.CoreList {
 // core fails to start, the previous core is started again and the
 // profile keeps selecting it (rollback).
 func (s *Service) SwitchCore(req api.CoreSwitchRequest) (api.Change, error) {
-	switch req.Core {
-	case profile.CoreSingBox, profile.CoreMihomo:
-	default:
-		return api.Change{}, errorf(api.CodeBadRequest, "pass --core sing-box or --core mihomo", "unknown core %q", req.Core)
+	if !slices.Contains(profile.CoreNames, req.Core) {
+		return api.Change{}, errorf(api.CodeBadRequest, "pass --core with one of: "+strings.Join(profile.CoreNames, ", "), "unknown core %q", req.Core)
 	}
 	s.mu.Lock()
 	p := s.prof.Clone()

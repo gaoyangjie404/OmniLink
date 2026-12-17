@@ -371,7 +371,10 @@ func parseStdURI(raw, typ string) (*Node, error) {
 	case "h2", "http":
 		n.Transport = &Transport{Type: "http", Host: q.Get("host"), Path: q.Get("path")}
 	case "xhttp", "splithttp":
-		return nil, fmt.Errorf("%s link: the xhttp transport is not supported by the sing-box core", typ)
+		n.Transport, err = xhttpFromURI(u.RawQuery)
+		if err != nil {
+			return nil, fmt.Errorf("%s link: %w", typ, err)
+		}
 	default:
 		return nil, fmt.Errorf("%s link: unsupported transport %q", typ, netType)
 	}
@@ -383,9 +386,13 @@ func parseStdURI(raw, typ string) (*Node, error) {
 		(typ == TypeTrojan && security != "none") ||
 		(typ == TypeHTTP && u.Scheme == "https")
 	if tlsOn {
+		sni := firstNonEmpty(q.Get("sni"), q.Get("peer"))
+		if n.Transport == nil || n.Transport.Type != "xhttp" {
+			sni = firstNonEmpty(sni, q.Get("host"))
+		}
 		t := &TLS{
 			Enabled:     true,
-			SNI:         firstNonEmpty(q.Get("sni"), q.Get("peer"), q.Get("host")),
+			SNI:         sni,
 			Insecure:    boolQ(q, "allowInsecure", "insecure", "allow_insecure", "skip-cert-verify"),
 			Fingerprint: q.Get("fp"),
 		}

@@ -291,7 +291,9 @@ export default function App() {
             ...(status?.system_proxy
               ? [{ id: "system-proxy", label: t("hotkey.system_proxy"), run: () => api.systemProxy(!status.system_proxy?.enabled).then(refresh) }]
               : []),
-            { id: "tun", label: t("hotkey.tun"), run: () => api.setTUN(!status?.tun).then(refresh) },
+            ...(status?.core === "xray" ? [] : [
+              { id: "tun", label: t("hotkey.tun"), run: () => api.setTUN(!status?.tun).then(refresh) },
+            ]),
             { id: "retest", label: t("cmd.retest"), run: () => runTest([...new Set((status?.groups ?? []).flatMap((g) => g.members).filter((m) => m !== "DIRECT" && m !== "REJECT"))]) },
           ]}
           onPage={(id) => { setShowCmd(false); go(id as PageId); }}

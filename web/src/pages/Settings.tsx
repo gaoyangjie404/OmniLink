@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Listeners } from "../components/Listeners";
 import { HotkeySettings } from "../components/HotkeySettings";
 import { NetworkPolicies } from "../components/NetworkPolicies";
-import { api, signedOut, type Settings as S } from "../api";
+import { api, signedOut, type CoreList, type Settings as S } from "../api";
 import { goTo, useApp } from "../state";
 import { setGuideState } from "../onboarding";
 import { useT, type LangPref } from "../i18n";
@@ -94,6 +94,8 @@ function Row({ title, hint, children, anchor }: { title: string; hint: React.Rea
   );
 }
 
+const coreLabel = (name: string) => name === "xray" ? "Xray" : name === "mihomo" ? "Mihomo" : name;
+
 const noteKinds = ["subscription", "enhanced", "update", "failover", "network", "temporary"] as const;
 
 // NotificationSettings turns kinds of notifications on or off. Turning one
@@ -144,6 +146,10 @@ export default function Settings() {
   const [s, setS] = useState<S>();
   const [loadError, setLoadError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
+  const [coreList, setCoreList] = useState<CoreList>();
+  const [coreListFailed, setCoreListFailed] = useState(false);
+  const [switchWarnings, setSwitchWarnings] = useState<string[]>([]);
+  const coreDetailsID = useId();
   const { geo, download: downloadGeo } = useGeoData();
   // Switching to mihomo without geo databases waits on the banner:
   // download first (current core keeps running), then switch.
@@ -213,6 +219,30 @@ export default function Settings() {
   useEffect(() => {
     load();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const loadCores = () =>
+    api.cores().then(
+      (v) => { setCoreList(v); setCoreListFailed(false); },
+      () => { setCoreList(undefined); setCoreListFailed(true); },
+    );
+  useEffect(() => {
+    void loadCores();
+  }, [status?.core]);
+  const switchCore = async (name: string) => {
+    setBusy(true);
+    setSwitchWarnings([]);
+    try {
+      const change = await api.switchCore(name);
+      setSwitchWarnings(change.warnings ?? []);
+      toast.ok(t("chg.core.switched", { core: coreLabel(name) }) + (change.reloaded ? ` · ${t("prof.reloaded")}` : ""));
+    } catch (e) {
+      toast.fail(e);
+    } finally {
+      // Read back the real selection after success or rollback.
+      await Promise.all([load(), loadCores()]);
+      refresh();
+      setBusy(false);
+    }
+  };
   // Every change applies at once; there is no Save button.
   const save = async (patch: Partial<S>): Promise<boolean> => {
     if (!s) return false;
@@ -241,12 +271,12 @@ export default function Settings() {
   };
 
   useEffect(() => {
-    if (geoPending && geo?.installed && !geo.downloading) {
+    if (geoPending && geo?.installed && !geo.downloading && !busy) {
       setGeoPending(false);
-      void save({ core: "mihomo" });
+      if (coreList?.cores.some((core) => core.name === "mihomo" && core.available)) void switchCore("mihomo");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [geoPending, geo?.installed, geo?.downloading]);
+  }, [geoPending, geo?.installed, geo?.downloading, busy, coreList]);
 
   if (!s)
     return (
@@ -258,12 +288,15 @@ export default function Settings() {
       </>
     );
 
+  const currentCore = coreList?.current ?? s.core ?? status?.core ?? "sing-box";
   const pickCore = (v: string) => {
+    if (busy || currentCore === v || !coreList?.cores.some((core) => core.name === v && core.available)) return;
     if (v === "mihomo" && geo && !geo.installed) {
       setGeoPending(true);
       return;
     }
-    void save({ core: v });
+    setGeoPending(false);
+    void switchCore(v);
   };
 
   const list = (v: string[]) => v.join(", ");
@@ -307,16 +340,48 @@ export default function Settings() {
           </Row>
         </section>
         <section className="card overflow-hidden">
-          <Row title={t("set.core")} hint={t("set.core.hint")}>
-            <Segmented
-              value={s.core ?? "sing-box"}
-              options={[
-                { value: "sing-box", label: "sing-box" },
-                { value: "mihomo", label: "mihomo" },
-              ]}
-              onChange={pickCore}
-            />
+          <Row title={t("set.core")} hint={
+            <>
+              {t("set.core.hint")}
+              {currentCore === "xray" && <span className="mt-1 block">{t("set.core.xrayHint")}</span>}
+            </>
+          }>
+            {coreList ? (
+              <div role="group" aria-label={t("set.core")} className="inline-flex flex-wrap rounded-full bg-fg/[0.06] p-1">
+                {(coreList.cores ?? []).map((core, index) => (
+                  <button
+                    key={core.name}
+                    type="button"
+                    disabled={busy || !core.available}
+                    aria-pressed={currentCore === core.name}
+                    aria-describedby={!core.available ? `${coreDetailsID}-${index}` : undefined}
+                    onClick={() => pickCore(core.name)}
+                    className={`h-8 whitespace-nowrap rounded-full px-3 text-[13px] font-medium transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
+                      currentCore === core.name ? "bg-accent text-bg shadow-sm" : "text-muted hover:text-fg"
+                    }`}
+                  >
+                    {coreLabel(core.name)}
+                  </button>
+                ))}
+              </div>
+            ) : coreListFailed ? (
+              <button type="button" className="btn-ghost" onClick={() => void loadCores()}>{t("set.core.retry")}</button>
+            ) : (
+              <span role="status" className="text-[12px] text-muted">{t("page.loading")}</span>
+            )}
           </Row>
+          <div aria-live="polite">
+            {coreList?.cores?.map((core, index) => !core.available && (
+              <div key={core.name} id={`${coreDetailsID}-${index}`} className="break-words px-6 py-1.5 text-[12px] text-muted">
+                {coreLabel(core.name)}: {core.detail || t("set.core.unavailable")}
+              </div>
+            ))}
+            {switchWarnings.length > 0 && (
+              <ul className="space-y-1 px-6 py-2 text-[12px] text-warn">
+                {switchWarnings.map((warning, index) => <li key={index}>{warning}</li>)}
+              </ul>
+            )}
+          </div>
           {geoPending && geo && <GeoBanner geo={geo} onDownload={() => void downloadGeo()} onCancel={() => setGeoPending(false)} />}
           <GeoRow geo={geo} onDownload={() => void downloadGeo()} />
         </section>
@@ -444,23 +509,25 @@ export default function Settings() {
               title={t("tun.title")}
               hint={
                 <>
-                  {t(status?.helper_setup ? "tun.hintManual" : "tun.hint")}
+                  {t(currentCore === "xray" ? "set.core.xrayHint" : status?.helper_setup ? "tun.hintManual" : "tun.hint")}
                   <span className="mt-1 block">
-                    <EnhancedState />
+                    {currentCore !== "xray" && <EnhancedState />}
                   </span>
                 </>
               }
             >
-              <EnhancedSwitch />
+              {currentCore === "xray" ? <Switch label={t("tun.title")} on={false} disabled onChange={() => {}} /> : <EnhancedSwitch />}
             </Row>
             {status?.features?.network_audit !== false && (
               <Row title={t("audit.title")} hint={t("audit.subtitle")}>
                 <button className="btn-ghost" onClick={() => goTo("audit")}>{t("audit.open")}</button>
               </Row>
             )}
-            <Row title={t("audit.bypass")} hint={t("audit.bypassHint")}>
-              <Switch label={t("audit.bypass")} on={!!s.tun_preserve_tailscale} disabled={busy} onChange={v => save({tun_preserve_tailscale: v})} />
-            </Row>
+            {currentCore !== "xray" && (
+              <Row title={t("audit.bypass")} hint={t("audit.bypassHint")}>
+                <Switch label={t("audit.bypass")} on={!!s.tun_preserve_tailscale} disabled={busy} onChange={v => save({tun_preserve_tailscale: v})} />
+              </Row>
+            )}
             </>
           )}
           <Row
@@ -526,7 +593,7 @@ export default function Settings() {
           <Row anchor="ipv6" title={t("set.ipv6")} hint={t("set.ipv6.hint")}>
             <Switch label={t("set.ipv6")} on={s.ipv6 !== false} disabled={busy} onChange={(v) => save({ ipv6: v })} />
           </Row>
-          {!server && (
+          {!server && currentCore !== "xray" && (
             <>
             <div className="label border-y border-line px-5 py-2" data-advanced-tun>
               {t("set.tunGroup")}

@@ -264,12 +264,21 @@ func FromClash(p ClashProxy) (*Node, error) {
 			n.Transport.Path = paths[0]
 		}
 	case "xhttp", "splithttp":
-		return nil, fmt.Errorf("clash proxy %q: the xhttp transport is not supported by the sing-box core", n.Name)
+		var err error
+		n.Transport, err = xhttpFromClash(p)
+		if err != nil {
+			return nil, fmt.Errorf("clash proxy %q: %w", n.Name, err)
+		}
 	default:
 		return nil, fmt.Errorf("clash proxy %q: unsupported network %q", n.Name, network)
 	}
 
 	tlsOn := p.bool("tls") || n.Type == TypeTrojan || n.Type == TypeHysteria2 || n.Type == TypeHysteria || n.Type == TypeTUIC || n.Type == TypeAnyTLS
+	if !tlsOn && n.Transport != nil && n.Transport.Type == "xhttp" &&
+		(len(p.sub("reality-opts")) != 0 || p.sub("ech-opts").bool("enable") || p.bool("skip-cert-verify") ||
+			firstNonEmpty(p.str("sni"), p.str("servername"), p.str("client-fingerprint")) != "" || len(p.strs("alpn")) > 0) {
+		return nil, fmt.Errorf("clash proxy %q: xhttp TLS parameters require tls: true", n.Name)
+	}
 	if tlsOn {
 		n.TLS = &TLS{
 			Enabled:     true,

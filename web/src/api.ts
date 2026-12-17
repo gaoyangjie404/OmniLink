@@ -552,8 +552,22 @@ export interface GeoDataStatus {
   error?: string;
 }
 
+export interface CoreInfo {
+  name: string;
+  version?: string;
+  selected: boolean;
+  running: boolean;
+  available: boolean;
+  detail?: string;
+}
+
+export interface CoreList {
+  current: string;
+  cores: CoreInfo[];
+}
+
 export interface Settings {
-  core?: "sing-box" | "mihomo" | string; // proxy core (OmniLink)
+  core?: string; // selectable names are supplied by GET /v1/core
   tun_preserve_tailscale?: boolean;
   listen: string;
   allow_lan: boolean;
@@ -1086,6 +1100,8 @@ export const api = {
   regions: () => call<Record<string, Region>>("GET", "/v1/regions"),
   locate: (force = false) => call<Record<string, Region>>("POST", "/v1/regions/locate", { force }),
   settings: () => call<Settings>("GET", "/v1/settings"),
+  cores: () => call<CoreList>("GET", "/v1/core"),
+  switchCore: (core: string) => call<Change>("POST", "/v1/core/switch", { core }),
   overrideConfig: () => call<OverrideConfig>("GET", "/v1/override-config"),
   putOverrideConfig: (c: OverrideConfig) => call<Change>("PUT", "/v1/override-config", c),
   putSettings: (s: Settings) => call<Change>("PUT", "/v1/settings", s),

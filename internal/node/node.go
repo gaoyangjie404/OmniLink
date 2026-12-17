@@ -176,10 +176,11 @@ func (n Node) Supplies(missing []string) bool {
 
 // Transport is the V2Ray-style transport carried under the protocol.
 type Transport struct {
-	Type        string            `yaml:"type" json:"type"` // ws, grpc, http (h2), httpupgrade
+	Type        string            `yaml:"type" json:"type"` // ws, grpc, http (h2), httpupgrade, xhttp
 	Path        string            `yaml:"path,omitempty" json:"path,omitempty"`
 	Host        string            `yaml:"host,omitempty" json:"host,omitempty"`
 	ServiceName string            `yaml:"service_name,omitempty" json:"service_name,omitempty"`
+	Mode        string            `yaml:"mode,omitempty" json:"mode,omitempty"` // XHTTP mode
 	Headers     map[string]string `yaml:"headers,omitempty" json:"headers,omitempty"`
 	// WebSocket early data: bytes sent with the handshake, and the header
 	// that carries them (default: in the path).
@@ -326,6 +327,12 @@ func (n *Node) Validate() error {
 			return fmt.Errorf("node %q: shadow_tls needs a password and an sni", n.Name)
 		}
 	}
+	if n.Transport != nil && n.Transport.Type == "xhttp" {
+		if err := validateXHTTP(n.Type, n.Transport); err != nil {
+			return fmt.Errorf("node %q: %w", n.Name, err)
+		}
+	}
+
 	return nil
 }
 
