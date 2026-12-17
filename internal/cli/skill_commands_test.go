@@ -10,7 +10,7 @@ import (
 
 // The skill only names commands and flags that exist.
 func TestSkillCommandsExist(t *testing.T) {
-	re := regexp.MustCompile("`linker ([a-z-]+)(?: ([a-z-]+))?([^`]*)`")
+	re := regexp.MustCompile("`(?:linker|omnilink) ([a-z-]+)(?: ([a-z-]+))?([^`]*)`")
 	flagRe := regexp.MustCompile(`--([a-z][a-z-]*)`)
 	for _, m := range re.FindAllStringSubmatch(string(skill.Content), -1) {
 		// A command without a verb, then its flags: `linker schema --brief`.
@@ -70,7 +70,7 @@ func TestSkillNamesEveryCommand(t *testing.T) {
 	named := map[string]bool{}
 	for _, m := range regexp.MustCompile("`([^`]+)`").FindAllStringSubmatch(string(skill.Content), -1) {
 		w := strings.Fields(m[1])
-		if len(w) > 0 && w[0] == "linker" {
+		if len(w) > 0 && (w[0] == "linker" || w[0] == "omnilink") {
 			w = w[1:]
 		}
 		if len(w) == 0 || !nouns[w[0]] {
@@ -93,6 +93,6 @@ func TestSkillNamesEveryCommand(t *testing.T) {
 		if _, ok := notInSkill[c.name()]; ok || named[c.name()] {
 			continue
 		}
-		t.Errorf("SKILL.md does not name `linker %s`", c.name())
+		t.Errorf("SKILL.md does not name the command %q", c.name())
 	}
 }

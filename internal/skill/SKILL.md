@@ -203,6 +203,7 @@ A Clash Verge Rev override file (rules/proxies/proxy-groups sequence or Merge): 
 | Send one domain's DNS queries to a server of its own | `omnilink dns policy-add --match corp.example.com --server 10.0.0.53` / `dns policy-remove --match corp.example.com` | `set_settings` (`dns_policy`) |
 | Start / stop OmniLink | `omnilink core start --system-proxy` / `core stop` | `start` / `stop` |
 | Proxy core: list, status, switch (sing-box built in, mihomo external binary; a failed switch rolls back) | `omnilink core list` / `omnilink core status` / `omnilink core switch --core mihomo --dry-run` | `list_cores` / `switch_core` |
+| Inspect the Mihomo Geo data cache | `omnilink core geo` | — |
 | Close connections | `omnilink conn close --id ID` / `--all` | `close_connections` |
 | Save a recovery point now (to undo what comes next) | `omnilink profile checkpoint --reason "..."` | `save_recovery_point` |
 | Save a backup file of the configuration | `omnilink profile backup` | `export_profile_backup` |
