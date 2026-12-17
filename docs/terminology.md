@@ -2,7 +2,7 @@
 
 The words the app uses in its three languages. Traditional Chinese follows
 Taiwan's usage, not a character-by-character conversion of the Simplified
-text. New texts reuse these words; `web/src/i18n.tsx` holds the
+text. New texts reuse these words; `web/src/i18n/` holds the
 dictionaries (`en`, `zh`, `zhTW`).
 
 ## OmniLink's own terms

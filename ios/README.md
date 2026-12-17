@@ -158,7 +158,7 @@ In the Simulator there is no VPN, so the switch snaps back (a widget shows no er
 
 `App/<lang>.lproj/Localizable.strings` holds the app's own texts.
 
-`App/<lang>.lproj/Shared.strings` holds the texts for what OmniLink reports by code: problems (`reason.*`), changes (`chg.*`) and latency failures. They are copied from the desktop app's `web/src/i18n.tsx`, so both apps say the same thing. `Words.swift` fills in the `{name}` placeholders.
+`App/<lang>.lproj/Shared.strings` holds the texts for what OmniLink reports by code: problems (`reason.*`), changes (`chg.*`) and latency failures. They are copied from the desktop app's `web/src/i18n/`, so both apps say the same thing. `Words.swift` fills in the `{name}` placeholders.
 
 After changing those words on the desktop, run `node ios/scripts/strings-from-i18n.mjs`. CI checks that the files are current.
 

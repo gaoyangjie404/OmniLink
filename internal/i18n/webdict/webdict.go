@@ -1,4 +1,4 @@
-// Package webdict reads the app's dictionaries (web/src/i18n.tsx) so Go
+// Package webdict reads the app's dictionaries (web/src/i18n) so Go
 // tests can check that every code the daemon sends has a text in each
 // language, and that texts shown in two places say the same thing.
 package webdict
@@ -14,7 +14,7 @@ import (
 	"github.com/chenhg5/linker/internal/i18n"
 )
 
-// Langs are the languages i18n.tsx has, in its order.
+// Langs are the languages the web UI supports.
 var Langs = []i18n.Lang{i18n.En, i18n.Zh, i18n.ZhTW}
 
 var (
@@ -26,23 +26,28 @@ var (
 	entry = regexp.MustCompile(`(?m)^\s*"([^"]+)":\s*("(?:[^"\\]|\\.)*")`)
 )
 
-// Load reads web/src/i18n.tsx under root (the repository) and returns each
+// Load reads web/src/i18n under root (the repository) and returns each
 // language's dictionary, key to text.
 func Load(root string) (map[i18n.Lang]map[string]string, error) {
-	b, err := os.ReadFile(filepath.Join(root, "web", "src", "i18n.tsx"))
-	if err != nil {
-		return nil, err
+	var src strings.Builder
+	for _, name := range []string{"en.ts", "zh-CN.ts", "zh-TW.ts"} {
+		b, err := os.ReadFile(filepath.Join(root, "web", "src", "i18n", name))
+		if err != nil {
+			return nil, err
+		}
+		src.Write(b)
+		src.WriteByte('\n')
 	}
-	return Parse(string(b))
+	return Parse(src.String())
 }
 
-// Parse splits i18n.tsx into its dictionaries.
+// Parse reads the dictionary declarations from TypeScript source.
 func Parse(src string) (map[i18n.Lang]map[string]string, error) {
 	out := map[i18n.Lang]map[string]string{}
 	for _, l := range Langs {
 		i := strings.Index(src, starts[l])
 		if i < 0 {
-			return nil, fmt.Errorf("i18n.tsx has no %q", starts[l])
+			return nil, fmt.Errorf("web dictionary source has no %q", starts[l])
 		}
 		block := src[i+len(starts[l]):]
 		end := strings.Index(block, "\n};")

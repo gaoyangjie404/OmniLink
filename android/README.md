@@ -20,7 +20,7 @@ cd android && ./gradlew assembleDebug   # app/build/outputs/apk/debug/app-debug.
 `make android-aar` builds arm64 (phones) and x86_64 (emulators). Set
 `ANDROID_TARGETS=android/arm64` to build only for phones, which is faster.
 
-Words shared with the desktop app come from `web/src/i18n.tsx` (`{name}` placeholders become `%1$s`; ICU plurals listed in the script become `<plurals>`). After
+Words shared with the desktop app come from `web/src/i18n/` (`{name}` placeholders become `%1$s`; ICU plurals listed in the script become `<plurals>`). After
 changing them there, or adding a key to `scripts/strings-from-i18n.mjs`, run
 `node android/scripts/strings-from-i18n.mjs`; CI checks the generated files
 are current. Android-only texts are in `res/values*/strings.xml`.

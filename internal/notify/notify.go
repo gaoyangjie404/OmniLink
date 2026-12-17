@@ -81,7 +81,7 @@ func Decide(ev api.Event, settings map[string]bool, last map[string]time.Time, n
 
 // texts are the system notification's title and body per code, English,
 // Simplified Chinese, then Traditional Chinese; {name} and the like are the event's values. The app's
-// pages have the same texts in web/src/i18n.tsx (note.<code>); a test
+// pages have the same texts in web/src/i18n/ (note.<code>); a test
 // keeps them in step.
 var texts = map[string][3][2]string{
 	api.EvSubExpired:      {{"Subscription expired", "{name}: the plan expired on {date}."}, {"订阅已到期", "{name}：套餐已于 {date} 到期。"}, {"訂閱已到期", "{name}：方案已於 {date} 到期。"}},
@@ -90,10 +90,10 @@ var texts = map[string][3][2]string{
 	api.EvSubLow:          {{"Subscription data running low", "{name}: 90% of the plan's data is used."}, {"订阅流量快用完", "{name}：套餐流量已用 90%。"}, {"訂閱流量快用完", "{name}：方案流量已用 90%。"}},
 	api.EvGroupFailover:   {{"Switched lines", "{group}: {from} stopped answering; now using {to}."}, {"已自动切换线路", "{group}：{from} 连不上，已改用 {to}。"}, {"已自動切換線路", "{group}：{from} 連不上，已改用 {to}。"}},
 	api.EvGroupSmart:      {{"Switched to a better line", "{group}: now using {to}, which works better than {from}."}, {"已换到更好的线路", "{group}：{to} 比 {from} 更好，已改用 {to}。"}, {"已換到更好的線路", "{group}：{to} 比 {from} 更好，已改用 {to}。"}},
-	api.EvUpdateAvailable: {{"Linker {version} is out", "Open Linker to update."}, {"Linker {version} 已发布", "打开 Linker 即可更新。"}, {"Linker {version} 已發布", "開啟 Linker 即可更新。"}},
-	api.EvTUNFailed:       {{"Enhanced mode could not start", "Linker went back to normal mode."}, {"增强模式无法启动", "Linker 已回到普通模式。"}, {"增強模式無法啟動", "Linker 已回到普通模式。"}},
-	api.EvHelperLost:      {{"Linker Helper stopped", "Enhanced mode is not working until the Helper answers again."}, {"Linker Helper 已停止", "在 Helper 恢复之前，增强模式不起作用。"}, {"Linker Helper 已停止", "在 Helper 恢復之前，增強模式不起作用。"}},
-	api.EvHelperReconnect: {{"Linker did not reconnect", "The Linker Helper was updated, but Linker could not connect again. Press Connect on Home."}, {"Linker 没能重新连接", "Linker Helper 已更新，但 Linker 没能重新连接。请在首页点连接。"}, {"Linker 沒能重新連線", "Linker Helper 已更新，但 Linker 沒能重新連線。請在首頁點連線。"}},
+	api.EvUpdateAvailable: {{"OmniLink {version} is out", "Open OmniLink to update."}, {"OmniLink {version} 已发布", "打开 OmniLink 即可更新。"}, {"OmniLink {version} 已發布", "開啟 OmniLink 即可更新。"}},
+	api.EvTUNFailed:       {{"Enhanced mode could not start", "OmniLink went back to normal mode."}, {"增强模式无法启动", "OmniLink 已回到普通模式。"}, {"增強模式無法啟動", "OmniLink 已回到普通模式。"}},
+	api.EvHelperLost:      {{"OmniLink Helper stopped", "Enhanced mode is not working until the Helper answers again."}, {"OmniLink Helper 已停止", "在 Helper 恢复之前，增强模式不起作用。"}, {"OmniLink Helper 已停止", "在 Helper 恢復之前，增強模式不起作用。"}},
+	api.EvHelperReconnect: {{"OmniLink did not reconnect", "The OmniLink Helper was updated, but OmniLink could not connect again. Press Connect on Home."}, {"OmniLink 没能重新连接", "OmniLink Helper 已更新，但 OmniLink 没能重新连接。请在首页点连接。"}, {"OmniLink 沒能重新連線", "OmniLink Helper 已更新，但 OmniLink 沒能重新連線。請在首頁點連線。"}},
 	api.EvNetPolicy:       {{"Network policy applied", "{name} is in effect on this network."}, {"网络策略已生效", "当前网络已启用「{name}」。"}, {"網路策略已生效", "目前網路已啟用「{name}」。"}},
 	api.EvTempExpired:     {{"Temporary rule ended", "{subject} goes the usual way again."}, {"临时规则已到期", "{subject} 恢复按原来的规则走。"}, {"臨時規則已到期", "{subject} 恢復按原來的規則走。"}},
 	api.EvModuleUpdate:    {{"Module update", "{name} has a newer version. Look at the changes before applying it."}, {"模块有更新", "「{name}」有新版本，看过改动后再应用。"}, {"模組有更新", "「{name}」有新版本，看過變更後再套用。"}},
@@ -105,7 +105,7 @@ var texts = map[string][3][2]string{
 func Text(n api.Notification, lang i18n.Lang) (title, body string) {
 	t, ok := texts[n.Code]
 	if !ok {
-		return "Linker", n.Text
+		return "OmniLink", n.Text
 	}
 	i := 0
 	switch lang {

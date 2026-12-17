@@ -2999,8 +2999,7 @@ async function languageAndKeys(browser, base, api, shots) {
 // app never says "1 lines" or "line(s)".
 function englishCounts() {
   const src = fs.readFileSync(path.join(__dirname, "..", "..", "web", "src", "i18n.tsx"), "utf8");
-  const enEnd = src.indexOf('"home.welcome": "欢迎使用 Linker"');
-  const en = src.slice(0, src.lastIndexOf("\n};", enEnd));
+  const en = fs.readFileSync(path.join(__dirname, "..", "..", "web", "src", "i18n", "en.ts"), "utf8");
   const entries = [...en.matchAll(/^\s*"([^"]+)":\s*"((?:[^"\\]|\\.)*)"/gm)].map((m) => [m[1], JSON.parse(`"${m[2]}"`)]);
   // The app's own formatter, taken from the source.
   const start = src.indexOf("export function format(");
