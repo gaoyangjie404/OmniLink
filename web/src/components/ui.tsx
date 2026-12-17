@@ -233,7 +233,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastCtx.Provider value={{ ok, fail, info }}>
       {children}
-      <div className="pointer-events-none fixed bottom-4 right-4 z-50 flex w-80 flex-col gap-2">
+      <div className="pointer-events-none fixed bottom-24 right-4 z-50 flex w-80 flex-col gap-2">
         {items.map((t) => (
           <div
             key={t.id}

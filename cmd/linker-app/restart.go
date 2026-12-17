@@ -34,7 +34,7 @@ func appRoutes(svc *daemon.Service, links *linkHandler, shortcuts *hotkey.Manage
 		}
 		switch {
 		case r.URL.Path == "/v1/app" && r.Method == http.MethodGet:
-			writeAppJSON(w, http.StatusOK, map[string]any{"app": true, "restart": true, "notifications": appNotifier != nil, "save": true, "lang": true, "hotkeys": shortcuts.Supported()})
+			writeAppJSON(w, http.StatusOK, map[string]any{"app": true, "restart": true, "notifications": appNotifier != nil, "save": true, "lang": true, "theme": true, "hotkeys": shortcuts.Supported()})
 		case r.URL.Path == "/v1/app/notifications/authorize" && r.Method == http.MethodPost:
 			// The person turned a kind of notification on: ask the system
 			// for permission now (macOS asks once; elsewhere it is given).
@@ -64,6 +64,30 @@ func appRoutes(svc *daemon.Service, links *linkHandler, shortcuts *hotkey.Manage
 				go onLangChange()
 			}
 			writeAppJSON(w, http.StatusOK, map[string]any{"lang": string(appLang())})
+		case r.URL.Path == "/v1/app/theme" && r.Method == http.MethodPut:
+			// The appearance chosen in Settings, for the native window
+			// frame ("system" follows the system).
+			var req struct {
+				Theme string `json:"theme"`
+			}
+			if err := json.NewDecoder(io.LimitReader(r.Body, 1024)).Decode(&req); err != nil {
+				writeAppJSON(w, http.StatusBadRequest, map[string]any{"error": "invalid", "message": "body: " + err.Error(), "retryable": false})
+				return
+			}
+			home, err := appHome()
+			if err != nil {
+				writeAppJSON(w, http.StatusInternalServerError, map[string]any{"error": "internal", "message": err.Error(), "retryable": true})
+				return
+			}
+			changed, err := setThemePref(home, req.Theme)
+			if err != nil {
+				writeAppJSON(w, http.StatusBadRequest, map[string]any{"error": "invalid", "message": err.Error(), "suggestion": "use light, dark or system", "retryable": false})
+				return
+			}
+			if changed && onThemeChange != nil {
+				go onThemeChange()
+			}
+			writeAppJSON(w, http.StatusOK, map[string]any{"theme": appTheme()})
 		case r.URL.Path == "/v1/app/restart" && r.Method == http.MethodPost:
 			if err := restartApp(svc); err != nil {
 				writeAppJSON(w, http.StatusInternalServerError, map[string]any{"error": "internal", "message": "restart: " + err.Error(), "retryable": true})

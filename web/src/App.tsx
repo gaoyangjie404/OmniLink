@@ -1,12 +1,13 @@
 import { useNotificationToasts } from "./notifications";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Activity,
   Archive,
   AppWindow,
   MonitorSmartphone,
   Bot,
-  ChevronRight,
+  Ellipsis,
+  X,
   FileCode2,
   Globe2,
   House,
@@ -29,6 +30,7 @@ import { PageBoundary } from "./components/PageBoundary";
 import { LogoMark } from "./components/LogoMark";
 import { ReleaseNotesDialog, UpdateNotice } from "./components/Update";
 import { speed } from "./format";
+import { syncAppTheme } from "./theme";
 import Home from "./pages/Home";
 import Locations from "./pages/Locations";
 import Apps from "./pages/Apps";
@@ -71,90 +73,61 @@ const advanced = [
 ] as const;
 const pages = [...main, ...advanced];
 
-// Advanced pages in small labelled groups, so the expanded list reads as
-// three short sections rather than one long column.
-const advancedGroups = [
-  { label: "nav.groupRouting", ids: ["policies", "rules", "subscriptions"] },
+
+export type PageId = (typeof pages)[number]["id"];
+
+// The floating dock: five entries, everything else grouped under More.
+const dock = [
+  { id: "home", label: "nav.home", icon: House },
+  { id: "locations", label: "nav.nodes", icon: Globe2 },
+  { id: "subscriptions", label: "nav.subscriptions", icon: Rss },
+  { id: "settings", label: "nav.settings", icon: Gear },
+] as const;
+const moreGroups = [
+  { label: "nav.groupRouting", ids: ["policies", "rules"] },
+  { label: "nav.advanced", ids: ["apps", "devices", "sites", "agents"] },
   { label: "nav.groupMonitor", ids: ["requests", "stats", "logs", "overview", "audit"] },
   { label: "nav.groupConfig", ids: ["backups", "profile"] },
 ] as const;
-
-export type PageId = (typeof pages)[number]["id"];
 
 function initialPage(): PageId {
   const h = location.hash.slice(1) as PageId;
   return pages.some((p) => p.id === h) ? h : "home";
 }
 
-function stored(key: string, def: boolean) {
-  try {
-    const v = localStorage.getItem(key);
-    return v === null ? def : v === "1";
-  } catch {
-    return def;
-  }
-}
-
 export default function App() {
   const [page, setPage] = useState<PageId>(initialPage);
-  const [showAdvanced, setShowAdvanced] = useState(() => stored("linker.advanced", false) || advanced.some((p) => p.id === initialPage()));
+  const [showMore, setShowMore] = useState(false);
   const { status, offline, traffic } = useApp();
   const { t, pref } = useT();
   useNotificationToasts();
-  // The desktop app's tray menu, notifications and prompts follow the
-  // language chosen in Settings: tell the app (it keeps a copy).
   useEffect(() => {
     api.appInfo().then((v) => (v?.lang ? api.setAppLang(pref).catch(() => undefined) : undefined));
   }, [pref]);
-  // Pages this platform does not offer (status.features): their entries
-  // are hidden. An older daemon that does not say keeps them.
+  useEffect(() => {
+    syncAppTheme();
+  }, []);
   const offered = (id: PageId) => !(id === "audit" && status?.features && !status.features.network_audit);
   useEffect(() => {
     if (!offered(page)) setPage("home");
   }, [page, status?.features?.network_audit]); // eslint-disable-line react-hooks/exhaustive-deps
-  const navigation = useRef<HTMLDivElement>(null);
-  const activeItem = useRef<HTMLButtonElement>(null);
-  const [selection, setSelection] = useState<{ top: number; height: number } | null>(null);
-  useLayoutEffect(() => {
-    const container = navigation.current;
-    if (!container) return;
-    const measure = () => {
-      const button = activeItem.current;
-      if (!button) {
-        setSelection(null);
-        return;
-      }
-      const bounds = button.getBoundingClientRect();
-      const top = bounds.top - container.getBoundingClientRect().top;
-      setSelection((previous) => previous?.top === top && previous.height === bounds.height
-        ? previous : { top, height: bounds.height });
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(container);
-    return () => observer.disconnect();
-  }, [page, showAdvanced, t]);
   useEffect(() => {
     history.replaceState(null, "", `#${page}`);
     const go = (e: Event) => {
-      // "whats-new" (an update notification) opens the release notes over
-      // Settings.
       if ((e as CustomEvent<string>).detail === "whats-new") {
         setPage("settings");
         window.dispatchEvent(new CustomEvent("linker-whats-new"));
         return;
       }
-      const id = (e as CustomEvent<PageId>).detail;
-      if (advanced.some((p) => p.id === id)) setShowAdvanced(true);
-      setPage(id);
+      setShowMore(false);
+      setPage((e as CustomEvent<PageId>).detail);
     };
-    // ⌘1…⌘5 (Ctrl on Windows) switch the main pages.
     const key = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
       const i = Number(e.key) - 1;
-      if (i >= 0 && i < main.length) {
+      if (i >= 0 && i < dock.length) {
         e.preventDefault();
-        setPage(main[i].id);
+        setPage(dock[i].id);
       }
     };
     window.addEventListener("linker-go", go);
@@ -164,102 +137,42 @@ export default function App() {
       window.removeEventListener("keydown", key);
     };
   }, [page]);
-  useEffect(() => {
-    try {
-      localStorage.setItem("linker.advanced", showAdvanced ? "1" : "0");
-    } catch {
-      // storage unavailable
-    }
-  }, [showAdvanced]);
   const Page = pages.find((p) => p.id === page)!.el;
   const running = status?.running;
   const paused = running && status?.mode === "direct";
   const mac = /Mac/.test(navigator.platform);
+  const inMore = !dock.some((d) => d.id === page);
 
-  const item = (p: (typeof pages)[number], i?: number, compact = false) => {
-    const Icon = p.icon;
-    const active = p.id === page;
-    return (
-      <button
-        key={p.id}
-        ref={active ? activeItem : undefined}
-        aria-current={active ? "page" : undefined}
-        onClick={() => setPage(p.id)}
-        title={i !== undefined ? `${t(p.label)}  ${mac ? "⌘" : "Ctrl+"}${i + 1}` : t(p.label)}
-        className={`relative z-10 flex items-center gap-3 rounded-full px-4 transition-colors ${compact ? "h-9 text-[13px]" : "h-11 text-[14px]"} ${
-          active ? "font-semibold text-fg" : "text-fg/70 hover:bg-fg/[0.04] hover:text-fg"
-        }`}
-      >
-        <Icon size={compact ? 15 : 16} strokeWidth={active ? 2.1 : 1.7} className={active ? "text-accent2" : ""} />
-        <span className="flex-1 text-left">{t(p.label)}</span>
-        {p.id === "requests" && running && traffic && traffic.connections > 0 && (
-          <span className="rounded-full bg-fg/[0.07] px-1.5 text-[10px] tabular-nums text-muted">{traffic.connections}</span>
-        )}
-      </button>
-    );
+  const go = (id: PageId) => {
+    setShowMore(false);
+    setPage(id);
   };
 
   return (
-    <div className="flex h-full overflow-hidden">
-      {/* macOS draws its window buttons over the sidebar's top; elsewhere the
-          system title bar sits above it, so no room is kept. */}
-      <aside className={`drag flex h-full min-h-0 w-[236px] shrink-0 flex-col bg-sidebar pb-4 ${mac ? "pt-12" : "pt-5"}`}>
-        <div className="mb-6 flex shrink-0 items-center gap-3 px-[22px]">
-          <Logo />
-          <div className="min-w-0">
-            <div className="text-[16px] font-semibold leading-tight">OmniLink</div>
-            <div className="mt-0.5 flex items-center gap-1.5 text-[11.5px] text-muted">
-              <span className={`h-1.5 w-1.5 rounded-full ${offline ? "bg-bad" : paused ? "bg-warn" : running ? "bg-good" : "bg-muted/50"}`} />
-              {offline ? t("state.offline") : paused ? t("home.paused") : running ? t("home.connected") : t("home.notConnected")}
-            </div>
+    <div className="relative flex h-full flex-col overflow-hidden bg-bg">
+      {/* Slim top bar: brand and live state; the drag area on macOS. */}
+      <header className={`drag flex shrink-0 items-center gap-3 px-6 pb-2 ${mac ? "pt-12" : "pt-4"}`}>
+        <Logo />
+        <div className="min-w-0">
+          <div className="text-[16px] font-semibold leading-tight">OmniLink</div>
+          <div className="mt-0.5 flex items-center gap-1.5 text-[11.5px] text-muted">
+            <span className={`h-1.5 w-1.5 rounded-full ${offline ? "bg-bad" : paused ? "bg-warn" : running ? "bg-good" : "bg-muted/50"}`} />
+            {offline ? t("state.offline") : paused ? t("home.paused") : running ? t("home.connected") : t("home.notConnected")}
           </div>
         </div>
-        {/* The list scrolls on its own when the window is shorter than it, so
-            the page itself never moves. */}
-        <div className="no-drag sidebar-scroll min-h-0 flex-1 overflow-y-auto px-3.5">
-        <div ref={navigation} className="relative">
-          {selection && (
-            <div
-              aria-hidden="true"
-              className="sidebar-selection pointer-events-none absolute inset-x-0 top-0 rounded-full bg-accent/[0.16]"
-              style={{ height: selection.height, transform: `translate3d(0, ${selection.top}px, 0)` }}
-            />
-          )}
-          <nav className="no-drag relative flex flex-col gap-1">{main.map((p, i) => item(p, i))}</nav>
-          <div className="relative mx-3 mt-5 border-t border-line/70" />
-          <button
-            className="no-drag relative mt-3 flex h-9 w-full items-center rounded-full px-4 text-[12.5px] font-medium text-muted transition-colors hover:bg-fg/[0.04] hover:text-fg"
-            onClick={() => setShowAdvanced((v) => !v)}
-            aria-expanded={showAdvanced}
-          >
-            <span className="flex-1 text-left">{t("nav.advanced")}</span>
-            <ChevronRight size={14} className={`transition-transform ${showAdvanced ? "rotate-90" : ""}`} />
-          </button>
-          {showAdvanced && (
-            <div className="relative">
-              {advancedGroups.map((g) => (
-                <div key={g.label} className="mt-2">
-                  <div className="px-3 pb-1 pt-1.5 text-[11px] text-muted/80">{t(g.label)}</div>
-                  <nav className="no-drag relative flex flex-col gap-0.5" aria-label={t(g.label)}>
-                    {g.ids.filter(offered).map((id) => item(advanced.find((p) => p.id === id)!, undefined, true))}
-                  </nav>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-        </div>
-        <div className="no-drag mt-3 shrink-0 space-y-2 px-3.5 text-[11px] text-muted">
-          {/* As wide as the nav items above: the card needs the room. */}
-          <UpdateNotice />
+        <div className="no-drag ml-auto flex items-center gap-4">
           {running && traffic && (
-            <div className="px-3 font-mono tabular-nums">
+            <span className="hidden font-mono text-[11px] tabular-nums text-muted sm:block">
               ↓ {speed(traffic.down_bps)} · ↑ {speed(traffic.up_bps)}
-            </div>
+            </span>
           )}
+          <div className="w-56 max-w-[40vw]">
+            <UpdateNotice />
+          </div>
         </div>
-      </aside>
-      <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-bg">
+      </header>
+      {/* Bottom padding keeps page ends clear of the floating dock. */}
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden pb-[104px]">
         <div className="mx-auto flex w-full max-w-[1600px] min-h-0 flex-1 flex-col">
           <PageBoundary key={page} title={t("page.errorTitle")} body={t("page.errorBody")} retry={t("page.retry")}>
             {offline ? <Offline /> : <Page />}
@@ -268,6 +181,86 @@ export default function App() {
           {!offline && <ReleaseNotesDialog />}
         </div>
       </main>
+
+      {showMore && (
+        <div className="fixed inset-0 z-30 bg-black/25" onMouseDown={() => setShowMore(false)}>
+          <div
+            className="glass absolute bottom-[104px] left-1/2 max-h-[70vh] w-[min(560px,92vw)] -translate-x-1/2 overflow-y-auto rounded-[28px] p-5"
+            onMouseDown={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-label={t("nav.more")}
+          >
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-[15px] font-semibold">{t("nav.more")}</span>
+              <button className="btn-icon" onClick={() => setShowMore(false)} aria-label={t("nav.more")}>
+                <X size={16} />
+              </button>
+            </div>
+            {moreGroups.map((g) => (
+              <div key={g.label} className="mt-3">
+                <div className="px-2 pb-1.5 text-[11px] font-medium text-muted">{t(g.label)}</div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {g.ids.filter(offered).map((id) => {
+                    const p = pages.find((x) => x.id === id)!;
+                    const Icon = p.icon;
+                    const active = id === page;
+                    return (
+                      <button
+                        key={id}
+                        onClick={() => go(id)}
+                        aria-current={active ? "page" : undefined}
+                        className={`flex h-11 items-center gap-2.5 rounded-2xl px-3.5 text-left text-[13.5px] transition-colors ${
+                          active ? "bg-accent/[0.16] font-semibold text-fg" : "bg-fg/[0.04] text-fg/80 hover:bg-fg/[0.08] hover:text-fg"
+                        }`}
+                      >
+                        <Icon size={16} strokeWidth={active ? 2.1 : 1.7} className={active ? "text-accent2" : ""} />
+                        <span className="min-w-0 flex-1 truncate">{t(p.label)}</span>
+                        {id === "requests" && running && traffic && traffic.connections > 0 && (
+                          <span className="rounded-full bg-fg/[0.07] px-1.5 text-[10px] tabular-nums text-muted">{traffic.connections}</span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Floating glass dock, centred; dialogs (z-40) sit above it. */}
+      <nav
+        className="glass no-drag fixed bottom-5 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-full p-1.5"
+        aria-label={t("nav.home")}
+      >
+        {dock.map((d) => {
+          const Icon = d.icon;
+          const active = d.id === page && !showMore;
+          return (
+            <button
+              key={d.id}
+              onClick={() => go(d.id)}
+              aria-current={active ? "page" : undefined}
+              className={`flex h-12 min-w-[76px] flex-col items-center justify-center gap-0.5 rounded-full px-3 text-[11px] transition-colors ${
+                active ? "bg-accent/[0.18] font-semibold text-fg" : "text-fg/65 hover:bg-fg/[0.05] hover:text-fg"
+              }`}
+            >
+              <Icon size={19} strokeWidth={active ? 2.1 : 1.7} className={active ? "text-accent2" : ""} />
+              {t(d.label)}
+            </button>
+          );
+        })}
+        <button
+          onClick={() => setShowMore((v) => !v)}
+          aria-expanded={showMore}
+          className={`flex h-12 min-w-[76px] flex-col items-center justify-center gap-0.5 rounded-full px-3 text-[11px] transition-colors ${
+            showMore || inMore ? "bg-accent/[0.18] font-semibold text-fg" : "text-fg/65 hover:bg-fg/[0.05] hover:text-fg"
+          }`}
+        >
+          <Ellipsis size={19} strokeWidth={showMore || inMore ? 2.1 : 1.7} className={showMore || inMore ? "text-accent2" : ""} />
+          {t("nav.more")}
+        </button>
+      </nav>
     </div>
   );
 }

@@ -25,6 +25,18 @@ export function setTheme(t: Theme) {
     // storage unavailable
   }
   applyTheme(t);
+  syncAppTheme(t);
+}
+
+// syncAppTheme tells the desktop app the chosen appearance, so its native
+// window frame (the Windows title bar) matches the page. Outside the app
+// the call simply fails and is ignored.
+export function syncAppTheme(t: Theme = getTheme()) {
+  fetch("/v1/app/theme", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ theme: t }),
+  }).catch(() => undefined);
 }
 
 // Accent colour on top of the black, white and grey base. Linker keeps the

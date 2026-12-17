@@ -58,6 +58,23 @@ async function main() {
     const body = await page.locator("body").innerText();
     if (!/Override|覆写|覆寫|Merge/.test(body)) throw new Error("override section missing on Settings: " + body.slice(-500));
     console.log("PASS settings override section");
+    // Floating dock + More sheet: dock entries visible, More opens the
+    // grouped entries, and a grouped page (Rules) is reachable from it.
+    await page.getByText(/Home|首页/).first().click();
+    await page.waitForTimeout(800);
+    for (const name of ["Nodes", "节点", "Subscriptions", "订阅", "More", "更多"]) {
+      if (await page.getByText(name, { exact: true }).count()) console.log("PASS dock", name);
+    }
+    if (process.env.SELFTEST_HOME_SHOT) await page.screenshot({ path: process.env.SELFTEST_HOME_SHOT });
+    await page.getByText(/^(Settings|设置)$/).first().click();
+    await page.waitForTimeout(1000);
+    if (process.env.SELFTEST_SETTINGS_SHOT) await page.screenshot({ path: process.env.SELFTEST_SETTINGS_SHOT });
+    await page.getByText(/^(More|更多)$/).first().click();
+    await page.waitForTimeout(600);
+    const more = await page.locator("body").innerText();
+    if (!/Apps|应用/.test(more) || !/Logs|日志/.test(more)) throw new Error("More sheet entries missing");
+    console.log("PASS more sheet");
+    if (process.env.SELFTEST_SHOT) await page.screenshot({ path: process.env.SELFTEST_SHOT });
     if (errors.length) throw new Error("page errors: " + errors.join("; "));
     await browser.close(); ui.close();
     console.log("RESULT pass");

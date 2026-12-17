@@ -84,6 +84,12 @@ func main() {
 		}
 		return
 	}
+	// Command-line arguments run the CLI in this same binary; only a
+	// bare launch (or the GUI's own arguments) opens the desktop app.
+	if isCLIArgs(os.Args[1:]) {
+		exitApp(runCLI(os.Args[1:]))
+		return
+	}
 	if err := run(); err != nil {
 		startFailed(err)
 		exitApp(1)
@@ -103,6 +109,7 @@ func run() error {
 		return err
 	}
 	loadLangPref(home)
+	loadThemePref(home)
 	logFile, err := os.OpenFile(home+"/app.log", os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
 	if err == nil {
 		log.SetOutput(logFile)
@@ -296,7 +303,8 @@ func run() error {
 		MaximiseButtonState: application.ButtonEnabled,
 		CloseButtonState:    application.ButtonEnabled,
 		URL:                 "/",
-		BackgroundColour:    application.NewRGB(246, 246, 248),
+		BackgroundColour:    windowBackground(),
+		Windows:             application.WindowsWindow{Theme: windowTheme()},
 		Mac: application.MacWindow{
 			TitleBar:                application.MacTitleBarHiddenInset,
 			InvisibleTitleBarHeight: 44,
@@ -366,6 +374,15 @@ func run() error {
 	onLangChange = func() {
 		menuTray.refresh()
 		setJumpList(appLang())
+	}
+	onThemeChange = func() {
+		application.InvokeAsync(func() {
+			if w := win.current(); w != nil {
+				if n := w.NativeWindow(); n != nil {
+					applyWindowTheme(uintptr(n), appTheme())
+				}
+			}
+		})
 	}
 	appNotifier = newNotifier(ns, svc, win.inFront, show)
 	// A UI thread that stops answering (a deadlock such as #212) leaves

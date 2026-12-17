@@ -248,37 +248,40 @@ export default function Home() {
                 )}
               </p>
             </div>
-            <div className="flex shrink-0 gap-6">
-              {[
-                { icon: <ArrowUp size={12} />, label: t("ov.upload"), v: traffic?.up_bps, total: traffic?.up_total },
-                { icon: <ArrowDown size={12} />, label: t("ov.download"), v: traffic?.down_bps, total: traffic?.down_total },
-              ].map((x) => (
-                <div key={x.label} className="text-right">
-                  <div className="flex items-center justify-end gap-1 text-[11px] text-muted">
-                    {x.icon} {x.label}
-                  </div>
-                  <div className="font-mono text-[20px] font-semibold tabular-nums">{on && traffic ? speed(x.v ?? 0) : "—"}</div>
-                  <div className="font-mono text-[10.5px] tabular-nums text-muted">{traffic ? bytes(x.total ?? 0) : ""}</div>
-                </div>
-              ))}
-            </div>
           </div>
-          <div className="mt-3">
-            <Spark history={on ? traffic?.history ?? [] : []} height={56} id="home-spark" />
-            <div className="flex items-start justify-between gap-3 text-[10.5px] text-muted">
-              <StatusChips server={server} />
-              <div className="flex shrink-0 items-center gap-3 pt-0.5">
-              {on && traffic ? <span>{t("home.conns", { n: traffic.connections })}</span> : null}
-              <button className="flex items-center text-accent2 hover:underline" onClick={() => goTo("stats")}>
-                {t("home.usage")} <ChevronRight size={12} />
-              </button>
-              </div>
+          <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line/70 pt-4">
+            <div className="min-w-[280px] flex-1">
+              <Segmented compact value={mode.value} options={modes} onChange={setMode} />
+              <p className="mt-1.5 text-[11.5px] leading-snug text-muted">{mode.body}</p>
+              {status.network_policy && (
+                <button className="mt-1 text-left text-[11.5px] leading-snug text-accent2 hover:underline" onClick={() => goTo("settings")}>
+                  {t("home.byNetwork", { name: status.network_policy })}
+                </button>
+              )}
             </div>
+            {!server && status.helper !== "" && status.helper !== undefined && (
+              <div className="flex items-center gap-3" title={t(status.helper_setup ? "tun.hintManual" : "tun.hint")}>
+                <div>
+                  <div className="text-[12.5px] font-medium">{t("tun.title")}</div>
+                  {needsManualHelper(status) ? (
+                    <button className="block max-w-full text-left text-[11px] leading-snug text-accent2 hover:underline" onClick={() => goTo("settings")}>
+                      {t("tun.manualShort")}
+                    </button>
+                  ) : (
+                    <div className="text-[11px] text-muted">{t("tun.short")}</div>
+                  )}
+                </div>
+                <EnhancedSwitch />
+              </div>
+            )}
+          </div>
+          <div className="mt-3 flex items-start justify-between gap-3 text-[10.5px] text-muted">
+            <StatusChips server={server} />
           </div>
         </section>
 
-        {/* Location, mode, network check */}
-        <div className="grid shrink-0 grid-cols-3 gap-3.5">
+        {/* Current node and live traffic */}
+        <div className="grid shrink-0 grid-cols-2 gap-3.5">
           <div className="card flex flex-col p-5 transition-shadow has-[[data-line-card]:hover]:shadow-[0_0_0_1px_rgb(var(--accent2)/0.5)]">
             <button onClick={() => goTo("locations")} className="flex flex-col text-left" data-line-card>
             <div className="flex items-center justify-between text-[12px] text-muted">
@@ -297,36 +300,35 @@ export default function Home() {
           </button>
             {active && !direct && <ExitIP ip={node ? regions[node]?.ip : undefined} />}
           </div>
-          <div className="card p-5">
-            <div className="text-[12px] font-medium text-muted">{t("home.how")}</div>
-            <div className="mt-2.5 max-w-full overflow-hidden">
-              <Segmented compact value={mode.value} options={modes} onChange={setMode} />
-            </div>
-            <p className="mt-2 text-[11.5px] leading-snug text-muted">{mode.body}</p>
-            {status.network_policy && (
-              <button className="mt-1 text-left text-[11.5px] leading-snug text-accent2 hover:underline" onClick={() => goTo("settings")}>
-                {t("home.byNetwork", { name: status.network_policy })}
+          <section className="card flex flex-col p-5">
+            <div className="flex items-center justify-between text-[12px] text-muted">
+              {t("home.traffic")}
+              <button className="flex items-center text-accent2 hover:underline" onClick={() => goTo("stats")}>
+                {t("home.usage")} <ChevronRight size={14} />
               </button>
-            )}
-            {!server && status.helper !== "" && status.helper !== undefined && (
-              <div className="mt-2.5 flex items-center justify-between gap-3 border-t border-line/70 pt-2.5" title={t(status.helper_setup ? "tun.hintManual" : "tun.hint")}>
-                <div className="min-w-0">
-                  <div className="text-[12.5px] font-medium">{t("tun.title")}</div>
-                  {needsManualHelper(status) ? (
-                    <button className="block max-w-full text-left text-[11px] leading-snug text-accent2 hover:underline" onClick={() => goTo("settings")}>
-                      {t("tun.manualShort")}
-                    </button>
-                  ) : (
-                    <div className="truncate text-[11px] text-muted">{t("tun.short")}</div>
-                  )}
+            </div>
+            <div className="mt-2.5 flex gap-8">
+              {[
+                { icon: <ArrowUp size={12} />, label: t("ov.upload"), v: traffic?.up_bps, total: traffic?.up_total },
+                { icon: <ArrowDown size={12} />, label: t("ov.download"), v: traffic?.down_bps, total: traffic?.down_total },
+              ].map((x) => (
+                <div key={x.label}>
+                  <div className="flex items-center gap-1 text-[11px] text-muted">
+                    {x.icon} {x.label}
+                  </div>
+                  <div className="font-mono text-[20px] font-semibold tabular-nums">{on && traffic ? speed(x.v ?? 0) : "—"}</div>
+                  <div className="font-mono text-[10.5px] tabular-nums text-muted">{traffic ? bytes(x.total ?? 0) : ""}</div>
                 </div>
-                <EnhancedSwitch />
-              </div>
-            )}
-          </div>
-          <ElevateBanner />
-          <NetCheck on={on} lineDown={active && !direct && q === "down"} />
+              ))}
+              {on && traffic ? <div className="ml-auto self-end text-[11.5px] text-muted">{t("home.conns", { n: traffic.connections })}</div> : null}
+            </div>
+            <div className="mt-2">
+              <Spark history={on ? traffic?.history ?? [] : []} height={44} id="home-spark" />
+            </div>
+          </section>
         </div>
+        <ElevateBanner />
+        <NetCheck on={on} lineDown={active && !direct && q === "down"} />
 
         <Stats />
 
