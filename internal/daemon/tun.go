@@ -8,6 +8,7 @@ import (
 
 	"github.com/chenhg5/linker/internal/api"
 	"github.com/chenhg5/linker/internal/elevation"
+	"github.com/chenhg5/linker/internal/profile"
 )
 
 // SetTUN turns enhanced mode on or off. Turning it on installs the Linker
@@ -18,7 +19,11 @@ func (s *Service) SetTUN(req api.TUNRequest) (api.Change, error) {
 	if req.Enabled && !req.DryRun {
 		s.mu.Lock()
 		state := s.helperState()
+		xray := s.prof.CoreName() == profile.CoreXray
 		s.mu.Unlock()
+		if xray && state != "ready" {
+			return api.Change{}, errorf(api.CodeUnsupported, "provision the protected Linux amd64 Xray Helper or use sing-box", "Xray TUN cannot use the ordinary Helper installer or Windows elevation")
+		}
 		switch state {
 		case "":
 			return api.Change{}, errorf(api.CodeUnsupported, "use the desktop app", "enhanced mode is not available in this build")

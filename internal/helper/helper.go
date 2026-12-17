@@ -105,10 +105,23 @@ func Serve(ctx context.Context, o Options) error {
 	if err := restoreForwarding(o.Dir); err != nil {
 		log.Printf("linker helper: pending forwarding recovery: %v", err)
 	}
-	fc := &filtered{Core: o.Core, home: o.OwnerHome, dir: o.Dir, ownerUID: o.OwnerUID, flush: o.flush, beforeConfig: o.beforeConfig, requireConfigAuth: o.requireConfigAuth, authorizeConfig: o.authorizeConfig}
+	gate := &engineGate{}
+	fc := &filtered{gate: gate, Core: o.Core, home: o.OwnerHome, dir: o.Dir, ownerUID: o.OwnerUID, flush: o.flush, beforeConfig: o.beforeConfig, requireConfigAuth: o.requireConfigAuth, authorizeConfig: o.authorizeConfig}
 	serveCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	var handler http.Handler = remote.Handler(fc)
+	xray := newSystemXrayFilter(ctx, o, gate)
+	if xray != nil {
+		mux := http.NewServeMux()
+		mux.Handle("/xray-tun/", http.StripPrefix("/xray-tun", remote.Handler(xray)))
+		mux.Handle("/", handler)
+		handler = mux
+		defer func() {
+			if err := xray.Stop(); err != nil {
+				log.Printf("OmniLink Helper: Xray shutdown recovery failed: %v", err)
+			}
+		}()
+	}
 	if o.Managed {
 		mux := http.NewServeMux()
 		mux.Handle("POST /restart", restartHandler(&restartGate{dir: o.Dir, now: time.Now}, func() {
@@ -137,9 +150,18 @@ func Serve(ctx context.Context, o Options) error {
 	return err
 }
 
+// engineGate prevents two engines served by one Helper from owning the
+// same host network at once.
+type engineGate struct {
+	mu    sync.Mutex
+	owner *filtered
+}
+
 // filtered checks every config before the core sees it.
 type filtered struct {
 	core.Core
+	gate              *engineGate
+	xrayDNS           xrayDNSLifecycle
 	home, dir         string
 	ownerUID          int
 	inputs            []func() error
@@ -234,6 +256,9 @@ func (f *filtered) StartForwarding(config []byte, forward bool) (string, error) 
 // journaled and put back on Stop, on a failed start and when the Helper
 // starts. A failure to turn it on leaves the core running and says why.
 func (f *filtered) StartForwardingContext(ctx context.Context, config []byte, forward bool) (string, error) {
+	if f.xrayDNS != nil && forward {
+		return "", errors.New("Xray TUN does not support privileged forwarding")
+	}
 	var forwarding string
 	err := f.start(ctx, config, func(b []byte) {
 		switch {
@@ -294,6 +319,22 @@ func (f *filtered) start(ctx context.Context, config []byte, after func([]byte))
 	if err := ctx.Err(); err != nil {
 		return err
 	}
+	if f.gate != nil {
+		f.gate.mu.Lock()
+		defer f.gate.mu.Unlock()
+		if f.gate.owner != nil && f.gate.owner != f {
+			return errors.New("stop the previous OmniLink Helper engine before starting another")
+		}
+		f.gate.owner = f
+		defer func() {
+			if f.gate.owner == f && !f.Core.Running() {
+				f.gate.owner = nil
+			}
+		}()
+	}
+	if f.xrayDNS != nil {
+		return f.startXrayTUN(b)
+	}
 	if tunDNS(b) != "" {
 		if err := beginNetwork(f.dir); err != nil {
 			return err
@@ -306,6 +347,9 @@ func (f *filtered) start(ctx context.Context, config []byte, after func([]byte))
 		}
 	}
 	if err := f.Core.Start(b); err != nil {
+		if f.gate != nil && !f.Core.Running() {
+			f.gate.owner = nil
+		}
 		if f.Core.Running() {
 			return err
 		} // a failed validation may leave the previous core intact
@@ -355,6 +399,22 @@ func (f *filtered) start(ctx context.Context, config []byte, after func([]byte))
 func (f *filtered) Stop() error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.gate != nil {
+		f.gate.mu.Lock()
+		defer f.gate.mu.Unlock()
+		if f.gate.owner != nil && f.gate.owner != f {
+			return nil
+		}
+		defer func() {
+			if !f.Core.Running() && f.gate.owner == f {
+				f.gate.owner = nil
+			}
+		}()
+	}
+	if f.xrayDNS != nil {
+		// Restore while the journaled interface is still present.
+		return errors.Join(f.xrayDNS.restore(), f.Core.Stop())
+	}
 	err := f.Core.Stop()
 	if !f.Core.Running() {
 		err = errors.Join(err, f.releaseInputs())
@@ -409,14 +469,15 @@ func restoreForwarding(dir string) error { return lanforward.Restore(dir, forwar
 func hasTUN(config []byte) bool {
 	var cfg struct {
 		Inbounds []struct {
-			Type string `json:"type"`
+			Type     string `json:"type"`
+			Protocol string `json:"protocol"`
 		} `json:"inbounds"`
 	}
 	if json.Unmarshal(config, &cfg) != nil {
 		return false
 	}
 	for _, in := range cfg.Inbounds {
-		if in.Type == "tun" {
+		if in.Type == "tun" || in.Protocol == "tun" {
 			return true
 		}
 	}

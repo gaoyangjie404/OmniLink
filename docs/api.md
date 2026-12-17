@@ -245,6 +245,12 @@ added, so treat an unknown one as absent.
 | `POST /v1/subscriptions/remove` | `{"names", "dry_run"?}` | Change |
 | `POST /v1/system-proxy` | `{"enabled", "dry_run"?}` | Change |
 
+For Xray, `xray_tun_available: true` in either status response means the
+protected, matching-revision Linux Helper answers on the Xray endpoint.
+If absent, clients should keep the Xray enhanced-mode toggle disabled.
+This capability is not a guarantee that the current profile's TUN
+settings will pass preflight; use the usual dry run before enabling it.
+
 Device rules (an exact-host `SRC-IP-CIDR`, written by the Devices page) always
 come first. `rules/add` puts other rules after them (position 0 is the first
 place after the device rules) and a device rule among them; `rules/move` and

@@ -3,6 +3,7 @@ package compile
 import (
 	"fmt"
 	"net"
+	"net/netip"
 	"net/url"
 	"regexp"
 	"slices"
@@ -13,16 +14,24 @@ import (
 	"github.com/chenhg5/linker/internal/profile"
 )
 
-// Xray compiles a proxy-mode profile into native Xray JSON. The adapter
+// Xray compiles a profile into native Xray JSON. The adapter
 // removes the private omnilink metadata before loading the config.
 func Xray(r *profile.Resolved, opt Options) (*Result, error) {
 	if err := r.CheckNetwork(); err != nil {
 		return nil, err
 	}
-	if Mobile(opt.Platform) || r.TUN || r.GatewayOn() || opt.LANGateway != nil {
-		return nil, fmt.Errorf("Xray supports local proxy mode only; turn off enhanced mode or LAN gateway, or use sing-box")
+	if Mobile(opt.Platform) || r.GatewayOn() || opt.LANGateway != nil {
+		return nil, fmt.Errorf("Xray does not support mobile or LAN gateway mode; use sing-box")
 	}
-	if r.IPv6Off() {
+	if r.TUN {
+		if opt.Platform != PlatformLinux || !opt.XrayTUN {
+			return nil, fmt.Errorf("Xray enhanced mode requires the Linux Xray helper; use local proxy mode or switch to sing-box")
+		}
+		if err := checkXrayTUN(r); err != nil {
+			return nil, err
+		}
+	}
+	if r.IPv6Off() || (r.TUN && opt.TUNIPv4Only) {
 		return nil, fmt.Errorf("Xray does not yet support OmniLink's IPv4-only mode; use sing-box")
 	}
 	c := &xrayCompiler{r: r, opt: opt, res: &Result{}, tags: map[string]string{}, groups: map[string]bool{}, inbounds: []obj{}, routes: []obj{}}
@@ -36,6 +45,46 @@ func Xray(r *profile.Resolved, opt Options) (*Result, error) {
 		c.groups[g.Name] = true
 	}
 	return c.run()
+}
+
+const xrayTUNDNS = "omnilink-tun-dns"
+
+var xrayTUNNetworks = []netip.Prefix{
+	netip.MustParsePrefix("172.31.255.0/30"),
+	netip.MustParsePrefix("fdfe:dcba:9876::/126"),
+}
+
+func xrayTUNUsableIP(ip netip.Addr) bool {
+	ip = ip.Unmap()
+	return ip.IsGlobalUnicast() && !slices.ContainsFunc(xrayTUNNetworks, func(p netip.Prefix) bool { return p.Contains(ip) })
+}
+
+func checkXrayTUN(r *profile.Resolved) error {
+	switch {
+	case r.TUNPreserveTailscale:
+		return fmt.Errorf("Xray enhanced mode cannot preserve Tailscale routes; use sing-box")
+	case r.TUNStrictRoute == nil || *r.TUNStrictRoute:
+		// Native split-default routes leave more specific underlay routes in
+		// place; they cannot honor OmniLink's strict routing setting.
+		return fmt.Errorf("Xray enhanced mode requires tun_strict_route: false; use sing-box for strict routing")
+	case r.TUNStack != "":
+		return fmt.Errorf("Xray enhanced mode uses its native stack; remove tun_stack or use sing-box")
+	case r.TUNMTU != 0 && (r.TUNMTU < 1280 || r.TUNMTU > 9000):
+		return fmt.Errorf("Xray enhanced mode supports an MTU from 1280 to 9000")
+	case r.UsesFakeIP() || len(r.FakeIPFilter) != 0:
+		return fmt.Errorf("Xray enhanced mode requires fake_ip: false and no fake_ip_filter; use sing-box for Fake IP")
+	case len(r.DNS.Remote) == 0:
+		return fmt.Errorf("Xray enhanced mode requires an IP-literal upstream DNS server")
+	}
+	return nil
+}
+
+func (c *xrayCompiler) addTUNRoute() {
+	// Redirect TUN DNS into Xray's routed DNS client. The helper manages the
+	// OS resolver separately; the Xray process must not run resolvectl.
+	c.routes = append(c.routes, obj{"type": "field", "inboundTag": []string{TagTUNIn}, "port": 53, "outboundTag": xrayTUNDNS})
+	c.res.RuleOrigin = append(c.res.RuleOrigin, -1)
+	c.res.RuleLayer = append(c.res.RuleLayer, "")
 }
 
 // xrayGroup is launcher metadata, not part of upstream Xray JSON.
@@ -91,12 +140,25 @@ func (c *xrayCompiler) run() (*Result, error) {
 	r := c.r
 	// Native unmatched traffic uses the first outbound. Fail closed.
 	out := []obj{{"tag": c.tags[profile.PolicyReject], "protocol": "blackhole"}, {"tag": c.tags[profile.PolicyDirect], "protocol": "freedom"}}
+	if r.TUN {
+		c.warn("Xray enhanced mode is not strict: more-specific underlay routes bypass the tunnel and domain rules require a recognizable hostname")
+		out = append(out, obj{"tag": xrayTUNDNS, "protocol": "dns"})
+		c.addTUNRoute()
+	}
 	for _, n := range r.Nodes {
 		entry, why := xrayOutbound(n)
 		if why != "" {
 			entry = obj{"protocol": "blackhole"}
 			c.warn("Xray node %q: %s; traffic to it is rejected", n.Name, why)
-		} else if via := r.Chains[n.Name]; via != "" {
+		} else {
+			if r.TUN {
+				ip, err := netip.ParseAddr(n.Server)
+				if err != nil || !xrayTUNUsableIP(ip) {
+					return nil, fmt.Errorf("Xray enhanced mode needs a reachable IP-literal endpoint for node %q to prevent a DNS/bootstrap loop; keep the hostname in its TLS server name if needed", n.Name)
+				}
+			}
+		}
+		if via := r.Chains[n.Name]; why == "" && via != "" {
 			tag, ok := c.tags[via]
 			if !ok || c.groups[via] {
 				return nil, fmt.Errorf("Xray node %q: chained outbounds need an explicit line, not a policy group", n.Name)
@@ -353,6 +415,19 @@ func (c *xrayCompiler) dns() (obj, error) {
 		servers = append(servers, "localhost")
 	}
 	for _, addr := range servers {
+		if r.TUN {
+			if ip, err := netip.ParseAddr(addr); err == nil && xrayTUNUsableIP(ip) {
+				continue
+			}
+			u, err := url.Parse(addr)
+			if err != nil {
+				return nil, fmt.Errorf("Xray enhanced mode requires non-loopback IP-literal DNS upstreams")
+			}
+			ip, err := netip.ParseAddr(u.Hostname())
+			if err != nil || !xrayTUNUsableIP(ip) {
+				return nil, fmt.Errorf("Xray enhanced mode requires non-loopback IP-literal DNS upstreams")
+			}
+		}
 		if addr == "localhost" {
 			continue
 		}
@@ -421,6 +496,23 @@ func (c *xrayCompiler) compileListeners() error {
 		if err := c.listener(profile.ListenerTag(in.Name), in.Type, in.Listen, in.Users, false); err != nil {
 			return err
 		}
+	}
+	if r.TUN {
+		mtu := r.TUNMTU
+		if mtu == 0 {
+			mtu = 1500
+		}
+		c.inbounds = append(c.inbounds, obj{
+			"tag": TagTUNIn, "protocol": "tun",
+			"settings": obj{
+				"name": "omnilink-xray", "mtu": mtu,
+				"gateway":                []string{"172.31.255.1/30", "fdfe:dcba:9876::1/126"},
+				"autoSystemRoutingTable": []string{"0.0.0.0/1", "128.0.0.0/1", "::/1", "8000::/1"},
+				"autoOutboundsInterface": "auto",
+			},
+			"sniffing": obj{"enabled": true, "destOverride": []string{"http", "tls", "quic"}, "routeOnly": true},
+		})
+		c.listeners = append(c.listeners, xrayListener{tag: TagTUNIn, kind: "tun"})
 	}
 	if len(c.inbounds) == 0 {
 		return fmt.Errorf("Xray requires at least one local listener")

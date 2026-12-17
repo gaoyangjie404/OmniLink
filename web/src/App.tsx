@@ -24,7 +24,7 @@ import {
   PanelLeft,
   Search,
 } from "lucide-react";
-import { useApp, useTraffic } from "./state";
+import { goTo, useApp, useTraffic } from "./state";
 import { api } from "./api";
 import { QuickLinkConfirm } from "./components/QuickLinkConfirm";
 import { useT } from "./i18n";
@@ -291,9 +291,9 @@ export default function App() {
             ...(status?.system_proxy
               ? [{ id: "system-proxy", label: t("hotkey.system_proxy"), run: () => api.systemProxy(!status.system_proxy?.enabled).then(refresh) }]
               : []),
-            ...(status?.core === "xray" ? [] : [
-              { id: "tun", label: t("hotkey.tun"), run: () => api.setTUN(!status?.tun).then(refresh) },
-            ]),
+            ...(status?.core === "xray"
+              ? status.xray_tun_available ? [{ id: "tun", label: t("tun.title"), run: () => goTo("settings", "enhanced") }] : []
+              : [{ id: "tun", label: t("hotkey.tun"), run: () => api.setTUN(!status?.tun).then(refresh) }]),
             { id: "retest", label: t("cmd.retest"), run: () => runTest([...new Set((status?.groups ?? []).flatMap((g) => g.members).filter((m) => m !== "DIRECT" && m !== "REJECT"))]) },
           ]}
           onPage={(id) => { setShowCmd(false); go(id as PageId); }}

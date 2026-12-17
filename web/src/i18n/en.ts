@@ -1024,7 +1024,7 @@ export const en = {
   "set.core.hint": "Switching restarts a running core. If the new core cannot start, OmniLink restores the previous one.",
   "set.core.retry": "Could not load cores. Retry",
   "set.core.unavailable": "This core is unavailable in this build.",
-  "set.core.xrayHint": "Xray supports normal proxy mode only. Enhanced mode (TUN) is not available.",
+  "set.core.xrayHint": "Xray enhanced mode (TUN) requires the protected OmniLink Helper on Linux. On Windows, macOS, and mobile, use normal proxy mode.",
   "geo.title": "Geo databases",
   "geo.needed": "mihomo needs its geo databases",
   "geo.needed.hint": "GEOIP/GEOSITE rules use geoip.dat and geosite.dat. Download them now and the switch to mihomo completes automatically; the current core keeps running meanwhile.",

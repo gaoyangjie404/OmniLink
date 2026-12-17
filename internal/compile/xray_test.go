@@ -301,3 +301,77 @@ func TestXrayNativeNestedSelector(t *testing.T) {
 		t.Fatalf("nested reset failed: HTTP %d, %q, %v", code, body, err)
 	}
 }
+
+func TestXrayLinuxTUN(t *testing.T) {
+	p := profile.Default()
+	p.TUN = true
+	off := false
+	p.FakeIP, p.TUNStrictRoute = &off, &off
+	p.DNS.Remote = []string{"https://1.1.1.1/dns-query"}
+	cfg, _ := xrayDocument(t, xrayResolved(t, p), Options{Platform: PlatformLinux, XrayTUN: true})
+	var tun obj
+	for _, raw := range cfg["inbounds"].([]any) {
+		entry := obj(raw.(map[string]any))
+		if entry["protocol"] == "tun" {
+			tun = entry
+			break
+		}
+	}
+	if tun == nil || tun["tag"] != TagTUNIn || tun["port"] != nil || tun["listen"] != nil {
+		t.Fatalf("expected native TUN inbound, got %v", tun)
+	}
+	const golden = `{"protocol":"tun","settings":{"autoOutboundsInterface":"auto","autoSystemRoutingTable":["0.0.0.0/1","128.0.0.0/1","::/1","8000::/1"],"gateway":["172.31.255.1/30","fdfe:dcba:9876::1/126"],"mtu":1500,"name":"omnilink-xray"},"sniffing":{"destOverride":["http","tls","quic"],"enabled":true,"routeOnly":true},"tag":"tun-in"}`
+	if got, err := json.Marshal(tun); err != nil || string(got) != golden {
+		t.Fatalf("TUN inbound differs from golden config: %s (%v)", got, err)
+	}
+	rules := cfg["routing"].(map[string]any)["rules"].([]any)
+	if first := rules[0].(map[string]any); first["outboundTag"] != "omnilink-tun-dns" || first["port"] != float64(53) {
+		t.Fatalf("native DNS route must be evaluated first: %v", first)
+	}
+	xrayNativeCheck(t, cfg)
+	p.TUNMTU = 1420
+	cfg, _ = xrayDocument(t, xrayResolved(t, p), Options{Platform: PlatformLinux, XrayTUN: true})
+	for _, raw := range cfg["inbounds"].([]any) {
+		entry := raw.(map[string]any)
+		if entry["protocol"] == "tun" {
+			if got := entry["settings"].(map[string]any)["mtu"]; got != float64(1420) {
+				t.Fatalf("custom TUN MTU = %v", got)
+			}
+			xrayNativeCheck(t, cfg)
+			return
+		}
+	}
+	t.Fatal("missing custom MTU TUN inbound")
+}
+
+func TestXrayLinuxTUNFailsClosed(t *testing.T) {
+	on, off := true, false
+	for _, tc := range []struct {
+		name string
+		want string
+		edit func(*profile.Profile, *Options)
+	}{
+		{"no privileged helper", "Linux Xray helper", func(_ *profile.Profile, o *Options) { o.XrayTUN = false }},
+		{"macOS", "Linux Xray helper", func(_ *profile.Profile, o *Options) { o.Platform = PlatformDarwin }},
+		{"strict routing", "tun_strict_route", func(p *profile.Profile, _ *Options) { p.TUNStrictRoute = nil }},
+		{"Fake IP", "fake_ip", func(p *profile.Profile, _ *Options) { p.FakeIP = nil }},
+		{"Tailscale", "Tailscale", func(p *profile.Profile, _ *Options) { p.TUNPreserveTailscale = true }},
+		{"hostname DNS", "IP-literal DNS", func(p *profile.Profile, _ *Options) { p.DNS.Remote = []string{"https://dns.example.com/dns-query"} }},
+		{"gateway DNS loop", "IP-literal DNS", func(p *profile.Profile, _ *Options) { p.DNS.Remote = []string{"172.31.255.2"} }},
+		{"IPv4 only", "IPv4-only", func(_ *profile.Profile, o *Options) { o.TUNIPv4Only = true }},
+		{"MTU below IPv6 minimum", "tun_mtu", func(p *profile.Profile, _ *Options) { p.TUNMTU = 1279 }},
+		{"hostname node", "IP-literal endpoint", func(p *profile.Profile, _ *Options) {
+			p.Proxies = []profile.ProxyEntry{{Node: node.Node{Name: "line", Type: node.TypeVLESS, Server: "example.com", Port: 443, UUID: xrayUUID}}}
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := profile.Default()
+			p.TUN, p.FakeIP, p.TUNStrictRoute = on, &off, &off
+			opt := Options{Platform: PlatformLinux, XrayTUN: true}
+			tc.edit(p, &opt)
+			if _, err := Xray(xrayResolved(t, p), opt); err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("want error containing %q, got %v", tc.want, err)
+			}
+		})
+	}
+}

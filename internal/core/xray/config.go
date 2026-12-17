@@ -14,9 +14,10 @@ import (
 )
 
 const (
-	probeTag = "omnilink-private-probe"
-	apiTag   = "omnilink-private-api"
-	apiUser  = "omnilink-api"
+	systemTUNName = "omnilink-xray"
+	probeTag      = "omnilink-private-probe"
+	apiTag        = "omnilink-private-api"
+	apiUser       = "omnilink-api"
 )
 
 type metadata struct {
@@ -53,11 +54,15 @@ type document struct {
 	meta      metadata
 	inbounds  []object
 	listeners []listenSpec
+	tcpIdx    []int
+	tun       bool
 	routing   object
 	rules     []json.RawMessage
 }
 
-func readConfig(b []byte) (document, error) {
+func readConfig(b []byte) (document, error) { return readConfigMode(b, false) }
+
+func readConfigMode(b []byte, systemTUN bool) (document, error) {
 	var d document
 	if err := json.Unmarshal(b, &d.raw); err != nil || d.raw == nil {
 		return d, errors.New("invalid Xray configuration JSON")
@@ -74,16 +79,35 @@ func readConfig(b []byte) (document, error) {
 	if err := json.Unmarshal(d.raw["inbounds"], &d.inbounds); err != nil {
 		return d, errors.New("invalid Xray proxy listeners")
 	}
-	if err := json.Unmarshal(d.raw["inbounds"], &d.listeners); err != nil || len(d.listeners) == 0 {
+	var listeners []listenSpec
+	if err := json.Unmarshal(d.raw["inbounds"], &listeners); err != nil || len(listeners) == 0 {
 		return d, errors.New("Xray needs at least one TCP proxy listener")
 	}
-	inboundTags := make(map[string]bool, len(d.listeners))
-	for _, l := range d.listeners {
-		if l.Tag == "" || l.Tag == probeTag || inboundTags[l.Tag] || l.Port == 0 ||
+	inboundTags := make(map[string]bool, len(listeners))
+	for i, l := range listeners {
+		if l.Tag == "" || l.Tag == probeTag || inboundTags[l.Tag] {
+			return d, errors.New("Xray needs uniquely tagged inbound listeners")
+		}
+		inboundTags[l.Tag] = true
+		if l.Protocol == "tun" {
+			if !systemTUN || l.Tag != "tun-in" || !validSystemTUNInbound(d.inbounds[i]) {
+				return d, errors.New("Xray TUN is only supported through the system Helper with its fixed interface settings")
+			}
+			d.tun = true
+			continue
+		}
+		if l.Port == 0 ||
 			(l.Protocol != "socks" && l.Protocol != "http") || l.Settings.UDP {
 			return d, errors.New("Xray supports only uniquely tagged HTTP or SOCKS listeners without UDP")
 		}
-		inboundTags[l.Tag] = true
+		if systemTUN && (l.Port < 1024 || (l.Listen != "127.0.0.1" && l.Listen != "::1")) {
+			return d, errors.New("Xray TUN TCP proxies must use a non-privileged loopback port")
+		}
+		d.listeners = append(d.listeners, l)
+		d.tcpIdx = append(d.tcpIdx, i)
+	}
+	if systemTUN && !d.tun {
+		return d, errors.New("the Xray system Helper requires a TUN inbound")
 	}
 	var outbounds []struct {
 		Tag      string `json:"tag"`
@@ -133,6 +157,49 @@ func readConfig(b []byte) (document, error) {
 	return d, nil
 }
 
+// Defensive TUN-only check; Helper configuration policy independently
+// validates every field of the full elevated configuration before forwarding.
+func validSystemTUNInbound(inbound object) bool {
+	if len(inbound) != 4 {
+		return false
+	}
+	var sniffRaw, raw object
+	var sniff struct {
+		Enabled   bool     `json:"enabled"`
+		RouteOnly bool     `json:"routeOnly"`
+		Overrides []string `json:"destOverride"`
+	}
+	if json.Unmarshal(inbound["sniffing"], &sniffRaw) != nil || len(sniffRaw) != 3 ||
+		json.Unmarshal(inbound["sniffing"], &sniff) != nil || !sniff.Enabled || !sniff.RouteOnly ||
+		!slices.Equal(sniff.Overrides, []string{"http", "tls", "quic"}) {
+		return false
+	}
+	for _, key := range []string{"enabled", "routeOnly", "destOverride"} {
+		if sniffRaw[key] == nil {
+			return false
+		}
+	}
+	var settings struct {
+		Name      string   `json:"name"`
+		MTU       int      `json:"mtu"`
+		Gateway   []string `json:"gateway"`
+		Routes    []string `json:"autoSystemRoutingTable"`
+		Interface string   `json:"autoOutboundsInterface"`
+	}
+	if json.Unmarshal(inbound["settings"], &raw) != nil || len(raw) != 5 || json.Unmarshal(inbound["settings"], &settings) != nil {
+		return false
+	}
+	for _, key := range []string{"name", "mtu", "gateway", "autoSystemRoutingTable", "autoOutboundsInterface"} {
+		if raw[key] == nil {
+			return false
+		}
+	}
+	return settings.Name == systemTUNName && settings.MTU >= 1280 && settings.MTU <= 9000 &&
+		settings.Interface == "auto" &&
+		slices.Equal(settings.Gateway, []string{"172.31.255.1/30", "fdfe:dcba:9876::1/126"}) &&
+		slices.Equal(settings.Routes, []string{"0.0.0.0/1", "128.0.0.0/1", "::/1", "8000::/1"})
+}
+
 type probeAuth struct {
 	users    map[string]string // logical outbound -> private SOCKS username
 	password string
@@ -140,7 +207,7 @@ type probeAuth struct {
 
 func (d document) engineConfig(backends []int, probePort int) ([]byte, probeAuth, error) {
 	var auth probeAuth
-	if len(backends) != 0 && len(backends) != len(d.inbounds) {
+	if len(backends) != 0 && len(backends) != len(d.listeners) {
 		return nil, auth, errors.New("Xray listener plan does not match its inbound configuration")
 	}
 	var b [32]byte
@@ -180,8 +247,8 @@ func (d document) engineConfig(backends []int, probePort int) ([]byte, probeAuth
 	probe.set("settings", map[string]any{"auth": "password", "accounts": accounts, "udp": false})
 	inbounds := append(slices.Clone(d.inbounds), probe)
 	for i, p := range backends {
-		inbounds[i].set("listen", "127.0.0.1")
-		inbounds[i].set("port", p)
+		inbounds[d.tcpIdx[i]].set("listen", "127.0.0.1")
+		inbounds[d.tcpIdx[i]].set("port", p)
 	}
 	d.raw.set("inbounds", inbounds)
 	if len(d.raw["observatory"]) == 0 && len(d.raw["burstObservatory"]) == 0 {

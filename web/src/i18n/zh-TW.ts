@@ -1026,7 +1026,7 @@ export const zhTW: Record<Key, string> = {
   "set.core.hint": "切換時會重新啟動正在執行的核心。新核心無法啟動時，OmniLink 會還原上一個核心。",
   "set.core.retry": "無法載入核心清單，點此重試",
   "set.core.unavailable": "此版本無法使用該核心。",
-  "set.core.xrayHint": "Xray 僅支援一般代理模式，不支援增強模式（TUN）。",
+  "set.core.xrayHint": "Xray 增強模式（TUN）需要 Linux 上受保護的 OmniLink Helper。Windows、macOS 和行動裝置請使用一般代理模式。",
   "geo.title": "Geo 資料庫",
   "geo.needed": "mihomo 需要 geo 資料庫",
   "geo.needed.hint": "GEOIP/GEOSITE 規則要用 geoip.dat 和 geosite.dat。現在下載，完成後自動切換到 mihomo；下載期間目前核心照常運行，不斷網。",

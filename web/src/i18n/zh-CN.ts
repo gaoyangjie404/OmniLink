@@ -1026,7 +1026,7 @@ export const zh: Record<Key, string> = {
   "set.core.hint": "切换时会重启正在运行的内核。新内核无法启动时，OmniLink 会恢复上一个内核。",
   "set.core.retry": "无法加载内核列表，点此重试",
   "set.core.unavailable": "此版本无法使用该内核。",
-  "set.core.xrayHint": "Xray 仅支持普通代理模式，不支持增强模式（TUN）。",
+  "set.core.xrayHint": "Xray 增强模式（TUN）需要 Linux 上受保护的 OmniLink Helper。Windows、macOS 和移动端请使用普通代理模式。",
   "geo.title": "Geo 数据库",
   "geo.needed": "mihomo 需要 geo 数据库",
   "geo.needed.hint": "GEOIP/GEOSITE 规则要用 geoip.dat 和 geosite.dat。现在下载，完成后自动切换到 mihomo；下载期间当前内核照常运行，不断网。",

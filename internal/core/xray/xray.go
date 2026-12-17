@@ -28,6 +28,7 @@ const startupTimeout = 10 * time.Second
 
 type Core struct {
 	home, executable string
+	systemTUN        bool
 	life             sync.Mutex // check/start/stop serialize subprocess ownership
 	mu               sync.RWMutex
 	live             *instance
@@ -41,6 +42,9 @@ func New(home, executable string) *Core {
 func (*Core) Name() string { return "xray" }
 
 func (c *Core) Available() error {
+	if c.systemTUN {
+		return c.systemAvailable()
+	}
 	if !remote.OrdinaryWorkerAllowed() {
 		return errors.New("Xray can only run as a non-elevated desktop user")
 	}
@@ -98,8 +102,12 @@ func (c *Core) log(level, message string) {
 
 func (c *Core) command(ctx context.Context, args ...string) *exec.Cmd {
 	cmd := exec.CommandContext(ctx, c.executable, args...)
-	prepareProcess(cmd)
-	cmd.Env = sanitizedProcessEnv(c.executable)
+	if c.systemTUN {
+		prepareSystemProcess(cmd, c.home)
+	} else {
+		prepareProcess(cmd)
+		cmd.Env = sanitizedProcessEnv(c.executable)
+	}
 	// Never return the engine's stdout/stderr or raw configuration errors
 	// to the daemon: they may include a URL, UUID, password or client data.
 	cmd.Stderr = io.Discard
@@ -141,7 +149,7 @@ func (c *Core) check(b []byte) error {
 	if err := c.Available(); err != nil {
 		return err
 	}
-	doc, err := readConfig(b)
+	doc, err := readConfigMode(b, c.systemTUN)
 	if err != nil {
 		return err
 	}
@@ -244,9 +252,19 @@ func (c *Core) Start(config []byte) error {
 }
 
 func (c *Core) start(config []byte, restore []core.GroupState) (_ *instance, err error) {
-	d, err := readConfig(config)
+	if c.systemTUN {
+		if err := c.Available(); err != nil {
+			return nil, err
+		}
+	}
+	d, err := readConfigMode(config, c.systemTUN)
 	if err != nil {
 		return nil, err
+	}
+	if d.tun {
+		if _, err := net.InterfaceByName(systemTUNName); err == nil {
+			return nil, errors.New("the Xray TUN interface already exists")
+		}
 	}
 	s := newInstance()
 	s.config, s.groups, s.tags = config, d.meta.Groups, d.meta.Tags
@@ -328,6 +346,11 @@ func (c *Core) start(config []byte, restore []core.GroupState) (_ *instance, err
 	if err := s.openControl(ctx); err != nil {
 		return nil, err
 	}
+	if d.tun {
+		if err := s.waitForTUN(ctx); err != nil {
+			return nil, err
+		}
+	}
 	for _, g := range restore {
 		if g.Type == "select" && g.Selected != "" {
 			if err := s.selectGroup(ctx, g.Name, g.Selected); err != nil {
@@ -339,6 +362,32 @@ func (c *Core) start(config []byte, restore []core.GroupState) (_ *instance, err
 		go s.accept(l, loopback(backends[i]), d.listeners[i].Tag)
 	}
 	return s, nil
+}
+
+func (s *instance) waitForTUN(ctx context.Context) error {
+	ticker := time.NewTicker(25 * time.Millisecond)
+	defer ticker.Stop()
+	for {
+		i, err := net.InterfaceByName(systemTUNName)
+		if err == nil && i.Flags&net.FlagUp != 0 {
+			addresses, _ := i.Addrs()
+			var v4, v6 bool
+			for _, address := range addresses {
+				v4 = v4 || address.String() == "172.31.255.1/30"
+				v6 = v6 || address.String() == "fdfe:dcba:9876::1/126"
+			}
+			if v4 && v6 {
+				return nil
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return errors.New("the Xray TUN interface did not become ready")
+		case <-s.done:
+			return errors.New("Xray exited before its TUN interface became ready")
+		case <-ticker.C:
+		}
+	}
 }
 
 func (c *Core) Stop() error {

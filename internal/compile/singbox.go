@@ -119,6 +119,9 @@ func Mobile(platform string) bool { return platform == PlatformIOS || platform =
 
 // Options tune compilation with runtime state the profile does not hold.
 type Options struct {
+	// XrayTUN enables the Linux-only configuration accepted by the
+	// administrator-provisioned Xray Helper endpoint.
+	XrayTUN bool
 	// Platform is empty for a generic desktop. Pass an explicit platform
 	// to select OS-specific capabilities.
 	// On a phone every config is enhanced-mode, whatever the tun setting says.

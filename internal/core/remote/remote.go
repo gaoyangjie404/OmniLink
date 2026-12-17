@@ -329,8 +329,9 @@ func Handler(c core.Core) http.Handler {
 
 // Client drives a core served by Handler on a local socket or named pipe.
 type Client struct {
-	socket string
-	hc     *http.Client
+	socket   string
+	basePath string
+	hc       *http.Client
 	// noCount: the helper is too old to count connections (cleared on Start,
 	// which follows an update of the helper).
 	noCount atomic.Bool
@@ -347,6 +348,14 @@ func Dial(socket string) *Client {
 	return &Client{socket: socket, hc: &http.Client{Transport: tr}}
 }
 
+// DialXrayTUN connects to the separately gated Xray endpoint on the
+// same authenticated Helper socket. Older Helpers return not-supported.
+func DialXrayTUN(socket string) *Client {
+	c := Dial(socket)
+	c.basePath = "/xray-tun"
+	return c
+}
+
 // Socket is where the client connects.
 func (c *Client) Socket() string { return c.socket }
 
@@ -358,7 +367,7 @@ func (c *Client) call(ctx context.Context, path string, in, out any) error {
 	if err != nil {
 		return err
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "http://helper"+path, bytes.NewReader(b))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "http://helper"+c.basePath+path, bytes.NewReader(b))
 	if err != nil {
 		return err
 	}
@@ -409,6 +418,13 @@ func (c *Client) Restart(ctx context.Context) error { return c.call(ctx, "/resta
 // HelperRevision is the helper's revision (internal/helperrev; "" when it
 // does not answer or is older than revisions).
 func (c *Client) HelperRevision() string { return c.info().Revision }
+
+// HelperRevisionContext reads the connected endpoint's revision with a caller deadline.
+func (c *Client) HelperRevisionContext(ctx context.Context) (string, error) {
+	var i infoResp
+	err := c.call(ctx, "/info", nil, &i)
+	return i.Revision, err
+}
 
 // LinkerVersionContext bounds a lifecycle health check by its install/stop
 // deadline rather than the normal RPC timeout.

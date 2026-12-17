@@ -88,6 +88,8 @@ type Status struct {
 	// is not elevated, so the core is running in normal mode. The app shows
 	// a "Restart as administrator" action; there is no Helper on Windows.
 	TUNNeedsAdmin bool `json:"tun_needs_admin,omitempty"`
+	// XrayTUNAvailable is true only when the protected Linux Helper reports ready.
+	XrayTUNAvailable bool `json:"xray_tun_available,omitempty"`
 	// Admin: this Windows app process is elevated (UAC). False elsewhere.
 	Admin bool `json:"admin,omitempty"`
 	// AdminSupported: this platform uses the elevated-app enhanced mode

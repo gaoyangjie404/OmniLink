@@ -4,6 +4,16 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"runtime"
+	"slices"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+
 	"github.com/chenhg5/linker/internal/api"
 	"github.com/chenhg5/linker/internal/core"
 	"github.com/chenhg5/linker/internal/core/dual"
@@ -11,14 +21,6 @@ import (
 	"github.com/chenhg5/linker/internal/export"
 	"github.com/chenhg5/linker/internal/profile"
 	"github.com/chenhg5/linker/internal/route"
-	"io"
-	"net/http"
-	"os"
-	"slices"
-	"sort"
-	"strconv"
-	"strings"
-	"time"
 )
 
 // NewCore creates the proxy core for `linker daemon run`. main sets it so
@@ -31,11 +33,35 @@ var NewCore func() core.Core
 var NewCores func(home string) map[string]func() core.Core
 
 // coresFor is NewCores for home, or nil.
-func coresFor(home string) map[string]func() core.Core {
+func coresFor(home, label string) map[string]func() core.Core {
 	if NewCores == nil {
 		return nil
 	}
-	return NewCores(home)
+	return OptionalDaemonCores(NewCores(home), label)
+}
+
+// OptionalDaemonCores attaches optional engine-specific Helper paths to
+// factories, without changing the ordinary core implementations.
+func OptionalDaemonCores(factories map[string]func() core.Core, label string) map[string]func() core.Core {
+	if runtime.GOOS != "linux" {
+		return factories
+	}
+	original, ok := factories[profile.CoreXray]
+	if !ok || original == nil {
+		return factories
+	}
+	out := make(map[string]func() core.Core, len(factories))
+	for name, factory := range factories {
+		out[name] = factory
+	}
+	out[profile.CoreXray] = func() core.Core {
+		local := original()
+		if local == nil {
+			return nil
+		}
+		return wrapXrayTUN(local, label)
+	}
+	return out
 }
 
 // DaemonCore wraps the in-process core so enhanced mode can move it to the

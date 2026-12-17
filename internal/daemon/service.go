@@ -568,8 +568,15 @@ func (s *Service) build(p *profile.Profile) (*profile.Resolved, *compile.Result,
 	// Windows: enhanced mode is saved but this launch is not elevated. Start
 	// in normal mode rather than fail or prompt at login; the app offers
 	// "Restart as administrator". The profile keeps its TUN intent.
-	if p.CoreName() == profile.CoreXray && p.TUN {
-		return nil, nil, nil, errorf(api.CodeUnsupported, "turn off Enhanced Mode before switching to Xray", "Xray is available in normal proxy mode only")
+	xrayTUN := p.CoreName() == profile.CoreXray && p.TUN
+	if xrayTUN {
+		c, err := s.coreFor(profile.CoreXray)
+		if err != nil {
+			return nil, nil, nil, err
+		}
+		if !xrayTUNReady(c) {
+			return nil, nil, nil, errorf(api.CodeUnsupported, "Xray TUN needs a provisioned Linux amd64 Helper; use normal proxy mode or sing-box", "the protected Xray TUN Helper is not available")
+		}
 	}
 	p = s.effectiveProfile(p)
 	if c := s.ovr.owner.Clashes; len(c) > 0 {
@@ -623,7 +630,7 @@ func (s *Service) build(p *profile.Profile) (*profile.Resolved, *compile.Result,
 		compileFn = compile.Xray
 		ctrl = "" // The Xray adapter owns its private controller.
 	}
-	res, err := compileFn(r, compile.Options{Platform: platform, LANGateway: lanGatewayOptions(s.lanGW.plan), Network: s.buildNetwork(), Selected: sel, CacheFile: s.cachePath(), Controller: ctrl, Secret: s.secret, RuleSetFiles: files, TUNIPv4Only: !s.mobile() && !hasIPv6(), TUNDNS: tunDNSListen,
+	res, err := compileFn(r, compile.Options{Platform: platform, XrayTUN: xrayTUN, LANGateway: lanGatewayOptions(s.lanGW.plan), Network: s.buildNetwork(), Selected: sel, CacheFile: s.cachePath(), Controller: ctrl, Secret: s.secret, RuleSetFiles: files, TUNIPv4Only: !s.mobile() && !hasIPv6(), TUNDNS: tunDNSListen,
 		// LINKER_CORE_LOG (e.g. debug) raises the core's log level for
 		// troubleshooting; in enhanced mode the log is the helper's.
 		LogLevel: os.Getenv("LINKER_CORE_LOG"),
@@ -940,8 +947,13 @@ func (s *Service) pickCore(p *profile.Profile) error {
 // stays closed to Linker while its connections linger in TIME_WAIT,
 // about 30 seconds. Callers hold s.mu.
 func (s *Service) wantRemote(p *profile.Profile) bool {
+	if p.CoreName() == profile.CoreXray {
+		// A separate, capability-checked Linux endpoint handles Xray TUN.
+		// Normal Xray always returns to its ordinary-user subprocess.
+		return p.TUN
+	}
 	if p.CoreName() != profile.CoreSingBox {
-		return false // Only sing-box runs inside the privileged Helper.
+		return false
 	}
 	if p.TUN {
 		return true
@@ -1024,7 +1036,7 @@ func tunNeedsAdminFor(p *profile.Profile, supported, elevated bool) bool {
 }
 
 func (s *Service) tunNeedsAdmin(p *profile.Profile) bool {
-	return tunNeedsAdminFor(p, elevation.Supported(), elevation.IsElevated())
+	return p != nil && p.CoreName() != profile.CoreXray && tunNeedsAdminFor(p, elevation.Supported(), elevation.IsElevated())
 }
 
 // effectiveProfile is p with TUN off when this launch cannot create the
@@ -1037,6 +1049,24 @@ func (s *Service) effectiveProfile(p *profile.Profile) *profile.Profile {
 	c := p.Clone()
 	c.TUN = false
 	return c
+}
+
+func supportsXrayTUN(c core.Core) bool {
+	x, ok := c.(interface{ SupportsXrayTUN() bool })
+	return ok && x.SupportsXrayTUN()
+}
+
+func xrayTUNReady(c core.Core) bool {
+	if !supportsXrayTUN(c) {
+		return false
+	}
+	h, ok := c.(interface{ XrayTUNReady(context.Context) bool })
+	if !ok {
+		return false
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 400*time.Millisecond)
+	defer cancel()
+	return h.XrayTUNReady(ctx)
 }
 
 // helperState is "ready", "outdated" (answering, but of another Helper
@@ -1110,6 +1140,7 @@ func (s *Service) Status() api.Status {
 	running := s.activeCore().Running()
 	coreName, coreVersion := s.activeCore().Name(), s.activeCore().Version()
 	helper := s.helperState()
+	xrayTUNAvailable := coreName == profile.CoreXray && helper == "ready" && supportsXrayTUN(s.activeCore())
 	live, liveErr := s.liveGroups(running)
 	sp := s.systemProxyStatus()
 	s.mu.Lock()
@@ -1147,6 +1178,7 @@ func (s *Service) Status() api.Status {
 	st.Nicknames = s.prof.Nicknames
 	st.Via = s.prof.Via
 	st.TUN = s.prof.TUN
+	st.XrayTUNAvailable = xrayTUNAvailable && s.prof.CoreName() == profile.CoreXray
 	st.TUNNeedsAdmin = s.tunNeedsAdmin(s.prof)
 	if elevation.Supported() {
 		st.AdminSupported = true

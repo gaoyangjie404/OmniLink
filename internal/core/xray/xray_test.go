@@ -191,7 +191,8 @@ func TestOfficialXrayLifecycle(t *testing.T) {
 	_ = resp.Body.Close()
 	waitUntil(t, func() bool {
 		up, down, err := c.Totals()
-		return err == nil && up > 0 && down > 0
+		active, countErr := c.ConnectionCount()
+		return err == nil && countErr == nil && active == 0 && up > 0 && down > 0
 	})
 
 	held, err := net.DialTimeout("tcp4", addr, time.Second)
@@ -199,15 +200,19 @@ func TestOfficialXrayLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer held.Close()
-	_ = held.SetReadDeadline(time.Now().Add(time.Second))
+	_, sourcePort, err := net.SplitHostPort(held.LocalAddr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
 	waitUntil(t, func() bool { n, _ := c.ConnectionCount(); return n == 1 })
 	active, err := c.Connections()
-	if err != nil || len(active) != 1 || active[0].Inbound != "mixed-in" {
+	if err != nil || len(active) != 1 || active[0].Inbound != "mixed-in" || active[0].SourcePort != sourcePort {
 		t.Fatalf("active connections: %+v, %v", active, err)
 	}
 	if err := c.CloseConnection(active[0].ID); err != nil {
 		t.Fatal(err)
 	}
+	_ = held.SetReadDeadline(time.Now().Add(time.Second))
 	if _, err := held.Read(make([]byte, 1)); !errors.Is(err, io.EOF) {
 		t.Fatalf("tracked client did not close: %v", err)
 	}
@@ -268,6 +273,53 @@ func TestDiagnosticsNeverForwardSecrets(t *testing.T) {
 	for _, entry := range logs {
 		if strings.Contains(entry.Text, "secret") || strings.Contains(entry.Text, "ss://") {
 			t.Fatalf("diagnostic leaked native output: %+v", entry)
+		}
+	}
+}
+
+func TestSystemTUNConfigIsNotATCPListener(t *testing.T) {
+	tun := `{"tag":"tun-in","protocol":"tun","settings":{"name":"omnilink-xray","mtu":1500,"gateway":["172.31.255.1/30","fdfe:dcba:9876::1/126"],"autoSystemRoutingTable":["0.0.0.0/1","128.0.0.0/1","::/1","8000::/1"],"autoOutboundsInterface":"auto"},"sniffing":{"enabled":true,"destOverride":["http","tls","quic"],"routeOnly":true}}`
+	cfg := strings.Replace(fixture, `"inbounds":[`, `"inbounds":[`+tun+",", 1)
+	if _, err := readConfig([]byte(cfg)); err == nil {
+		t.Fatal("ordinary worker accepted native TUN")
+	}
+	d, err := readConfigMode([]byte(cfg), true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !d.tun || len(d.listeners) != 1 || d.listeners[0].Protocol == "tun" {
+		t.Fatalf("TUN must not become a TCP listener: %+v", d.listeners)
+	}
+	gen, _, err := d.engineConfig([]int{44444}, 55555)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got struct{ Inbounds []object }
+	var original object
+	if err := json.Unmarshal(gen, &got); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal([]byte(tun), &original); err != nil {
+		t.Fatal(err)
+	}
+	for key, want := range original {
+		if string(got.Inbounds[0][key]) != string(want) {
+			t.Fatalf("TUN changed at %q", key)
+		}
+	}
+	if string(got.Inbounds[1]["port"]) != "44444" {
+		t.Fatal("SOCKS listener did not get the allocated TCP backend")
+	}
+	for _, mutation := range [][2]string{
+		{`"name":"omnilink-xray"`, `"name":"eth0"`},
+		{`"mtu":1500`, `"mtu":90000`},
+		{`"mtu":1500`, `"mtu":1500,"autoSystemDnsToGateway":true`},
+		{`"autoOutboundsInterface":"auto"`, `"autoOutboundsInterface":"eth0"`},
+		{`"127.0.0.1"`, `"0.0.0.0"`},
+		{`"port":1080`, `"port":80`},
+	} {
+		if _, err := readConfigMode([]byte(strings.Replace(cfg, mutation[0], mutation[1], 1)), true); err == nil {
+			t.Fatalf("system runtime accepted %q", mutation[1])
 		}
 	}
 }

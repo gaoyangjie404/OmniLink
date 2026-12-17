@@ -254,7 +254,7 @@ func run() error {
 	}
 	localCore, optionalCores := desktopCores(home, exe)
 	svc, err := daemon.New(daemon.Config{Home: home, Core: cli.DaemonCore(localCore, helperLabel()),
-		Cores: optionalCores, AppExe: exe,
+		Cores: cli.OptionalDaemonCores(optionalCores, helperLabel()), AppExe: exe,
 		InstallHelper: installHelper, HelperRegistration: helperRegistrationFunc(), OpenHelperApproval: openHelperApprovalFunc(), InstallUpdate: updateInstaller(), NoUpdates: noUpdates})
 	if err != nil {
 		return err

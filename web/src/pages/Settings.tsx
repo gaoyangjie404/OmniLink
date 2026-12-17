@@ -289,6 +289,7 @@ export default function Settings() {
     );
 
   const currentCore = coreList?.current ?? s.core ?? status?.core ?? "sing-box";
+  const xrayTUNUnavailable = currentCore === "xray" && !status?.xray_tun_available;
   const pickCore = (v: string) => {
     if (busy || currentCore === v || !coreList?.cores.some((core) => core.name === v && core.available)) return;
     if (v === "mihomo" && geo && !geo.installed) {
@@ -343,7 +344,7 @@ export default function Settings() {
           <Row title={t("set.core")} hint={
             <>
               {t("set.core.hint")}
-              {currentCore === "xray" && <span className="mt-1 block">{t("set.core.xrayHint")}</span>}
+              {xrayTUNUnavailable && <span className="mt-1 block">{t("set.core.xrayHint")}</span>}
             </>
           }>
             {coreList ? (
@@ -509,14 +510,14 @@ export default function Settings() {
               title={t("tun.title")}
               hint={
                 <>
-                  {t(currentCore === "xray" ? "set.core.xrayHint" : status?.helper_setup ? "tun.hintManual" : "tun.hint")}
+                  {t(xrayTUNUnavailable ? "set.core.xrayHint" : status?.helper_setup ? "tun.hintManual" : "tun.hint")}
                   <span className="mt-1 block">
-                    {currentCore !== "xray" && <EnhancedState />}
+                    {!xrayTUNUnavailable && <EnhancedState />}
                   </span>
                 </>
               }
             >
-              {currentCore === "xray" ? <Switch label={t("tun.title")} on={false} disabled onChange={() => {}} /> : <EnhancedSwitch />}
+              {xrayTUNUnavailable ? <Switch label={t("tun.title")} on={false} disabled onChange={() => {}} /> : <EnhancedSwitch />}
             </Row>
             {status?.features?.network_audit !== false && (
               <Row title={t("audit.title")} hint={t("audit.subtitle")}>

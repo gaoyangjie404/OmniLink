@@ -52,7 +52,7 @@ func daemonRuntimeCommands() []*Command {
 				if e.Bool("no-updates") {
 					noUpdates = "this Linker is updated by its package manager"
 				}
-				s, err := daemon.New(daemon.Config{Home: e.Home, Core: DaemonCore(NewCore(), e.Str("helper-label")), Cores: coresFor(e.Home),
+				s, err := daemon.New(daemon.Config{Home: e.Home, Core: DaemonCore(NewCore(), e.Str("helper-label")), Cores: coresFor(e.Home, e.Str("helper-label")),
 					HelperSetup: helperSetup(e.Str("helper-label")), InstallHelper: helperInstaller(e.Str("helper-label")), NoUpdates: noUpdates, Server: e.Bool("server")})
 				if err != nil {
 					return nil, err

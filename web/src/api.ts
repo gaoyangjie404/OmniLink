@@ -84,6 +84,7 @@ export interface Status {
   admin?: boolean;
   // Windows: enhanced mode works by restarting the app elevated.
   admin_supported?: boolean;
+  xray_tun_available?: boolean; // an authorized Linux Helper supports Xray TUN
   helper?: "ready" | "outdated" | "missing" | ""; // the Linker Helper enhanced mode needs
   // Enhanced mode is on and the core runs in an outdated Linker Helper:
   // this version's core changes are not active until it is updated.

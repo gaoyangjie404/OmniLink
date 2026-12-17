@@ -52,6 +52,7 @@ export default function Home() {
     }
   }, [liveMode]);
   if (!status) return null;
+  const xrayTUNUnavailable = status.core === "xray" && !status.xray_tun_available;
   const on = status.running;
   const paused = on && status.mode === "direct";
   const active = on && !paused;
@@ -261,10 +262,10 @@ export default function Home() {
               )}
             </div>
             {!server && (
-              <div className="flex items-center gap-3" title={t(status.core === "xray" ? "set.core.xrayHint" : status.helper_setup ? "tun.hintManual" : "tun.hint")}>
+              <div className="flex items-center gap-3" title={t(xrayTUNUnavailable ? "set.core.xrayHint" : status.helper_setup ? "tun.hintManual" : "tun.hint")}>
                 <div>
                   <div className="text-[12.5px] font-medium">{t("tun.title")}</div>
-                  {status.core === "xray" ? (
+                  {xrayTUNUnavailable ? (
                     <div className="text-[11px] text-muted">{t("set.core.xrayHint")}</div>
                   ) : needsManualHelper(status) ? (
                     <button className="block max-w-full text-left text-[11px] leading-snug text-accent2 hover:underline" onClick={() => goTo("settings")}>
@@ -274,7 +275,7 @@ export default function Home() {
                     <div className="text-[11px] text-muted">{t("tun.short")}</div>
                   )}
                 </div>
-                {status.core === "xray" ? <Switch label={t("tun.title")} on={false} disabled onChange={() => {}} /> : <EnhancedSwitch />}
+                {xrayTUNUnavailable ? <Switch label={t("tun.title")} on={false} disabled onChange={() => {}} /> : <EnhancedSwitch />}
               </div>
             )}
           </div>
@@ -765,7 +766,7 @@ function StatusChips({ server }: { server: boolean }) {
   const chips: { key: string; label: string; value: string; lit?: boolean; go: () => void }[] = [];
   const sp = status.system_proxy;
   if (!server && sp) chips.push({ key: "sysproxy", label: t("ov.sysproxy"), value: on(!!sp.enabled && status.running), lit: !!sp.enabled && status.running, go: () => goTo("overview", "sysproxy") });
-  if (!server && status.core !== "xray") chips.push({ key: "enhanced", label: t("tun.title"), value: on(!!status.tun), lit: !!status.tun, go: () => goTo("settings", "enhanced") });
+  if (!server && (status.core !== "xray" || status.xray_tun_available)) chips.push({ key: "enhanced", label: t("tun.title"), value: on(!!status.tun), lit: !!status.tun, go: () => goTo("settings", "enhanced") });
   if (settings) {
     const dns = settings.dns_remote.map(dnsHost).filter(Boolean);
     chips.push({ key: "dns", label: t("home.st.dns"), value: dns.length ? dns[0] + (dns.length > 1 ? ` +${dns.length - 1}` : "") : t("home.st.dnsDefault"), go: () => goTo("settings", "dns") });
