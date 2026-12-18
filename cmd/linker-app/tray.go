@@ -63,6 +63,7 @@ type tray struct {
 	subs, old []*application.Menu
 	title     string
 	tip       string
+	iconState traymenu.IconState // the colour the tray icon currently shows
 
 	routesMu sync.Mutex // guards the cached lists below
 	apps     []api.AppInfo
@@ -81,9 +82,11 @@ func newTray(app *application.App, svc *daemon.Service, show func(page string)) 
 	if runtime.GOOS == "darwin" {
 		t.icon.SetTemplateIcon(trayIcon) // a menu bar glyph that follows light and dark
 	} else {
-		// Windows and Linux have no template icons: show the app's own icon,
-		// and open the window on a left click (the menu is on the right).
-		t.icon.SetIcon(appIcon)
+		// Windows and Linux have no template icons: the icon's colour
+		// shows the state (traymenu.Icon), starting grey until the first
+		// refresh; a left click opens the window (the menu is on the right).
+		t.iconState = traymenu.IconOff
+		t.icon.SetIcon(traymenu.Icon(t.iconState))
 		t.icon.OnClick(func() { show("") })
 	}
 	t.icon.SetMenu(t.menu)
@@ -235,6 +238,12 @@ func (t *tray) paint(m traymenu.Model, step traymenu.DrawStep) {
 	if m.Tooltip != t.tip {
 		t.icon.SetTooltip(m.Tooltip)
 		t.tip = m.Tooltip
+	}
+	// Recolour the icon when the state changes (macOS keeps its template
+	// glyph, which follows light and dark instead).
+	if runtime.GOOS != "darwin" && m.IconState != t.iconState {
+		t.icon.SetIcon(traymenu.Icon(m.IconState))
+		t.iconState = m.IconState
 	}
 }
 

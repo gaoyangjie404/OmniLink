@@ -215,3 +215,8 @@ make preview-app  # macOS 上独立的 OmniLink Preview
 ## 致谢
 
 OmniLink 基于 chenhg5 的 [Linker](https://github.com/chenhg5/linker) 二开，新增了 mihomo 内核支持。感谢原作者打下的 agent 友好基础。
+
+### 托盘图标状态变色（v0.7.5）
+
+Windows 和 Linux 上，托盘图标会随接管状态变色：灰色为未开启，青绿色为
+系统代理开启，紫色为增强模式（TUN）开启；两者都开时紫色优先。

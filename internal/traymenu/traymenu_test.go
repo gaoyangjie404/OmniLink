@@ -370,3 +370,24 @@ func TestRoutesManySites(t *testing.T) {
 		t.Fatalf("last item %+v", last)
 	}
 }
+
+func TestBuildIconState(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		mutate func(*api.Status)
+		want   IconState
+	}{
+		{"system proxy", func(st *api.Status) {}, IconSystemProxy},
+		{"tun wins over system proxy", func(st *api.Status) { st.TUN = true }, IconTUN},
+		{"tun only", func(st *api.Status) { st.TUN = true; st.SystemProxy.Enabled = false }, IconTUN},
+		{"running, nothing intercepting", func(st *api.Status) { st.SystemProxy.Enabled = false }, IconOff},
+		{"stopped", func(st *api.Status) { st.Running = false; st.TUN = true }, IconOff},
+		{"no system proxy status", func(st *api.Status) { st.SystemProxy = nil }, IconOff},
+	} {
+		st := status()
+		c.mutate(&st)
+		if got := Build(in(st)).IconState; got != c.want {
+			t.Errorf("%s: IconState = %q, want %q", c.name, got, c.want)
+		}
+	}
+}

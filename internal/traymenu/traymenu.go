@@ -81,11 +81,24 @@ type Item struct {
 	Items    []Item `json:"items,omitempty"` // a submenu's
 }
 
+// IconState is what the tray icon's colour says at a glance (Windows and
+// Linux; macOS keeps its template glyph): grey when nothing intercepts
+// traffic, teal with the system proxy on, purple in enhanced (TUN) mode,
+// which wins when both are on.
+type IconState string
+
+const (
+	IconOff         IconState = "off"
+	IconSystemProxy IconState = "system-proxy"
+	IconTUN         IconState = "tun"
+)
+
 // Model is the whole menu, plus what the icon shows.
 type Model struct {
-	Title   string // next to the macOS menu-bar icon ("" for none)
-	Tooltip string // on hover (Windows has no title)
-	Items   []Item
+	Title     string // next to the macOS menu-bar icon ("" for none)
+	Tooltip   string // on hover (Windows has no title)
+	IconState IconState
+	Items     []Item
 }
 
 // SpeedID is the item that changes every second; it is updated in place.
@@ -257,6 +270,12 @@ func Build(in Input) Model {
 	add(Item{Kind: Button, Label: t.open, Action: Action{Kind: ActOpen}})
 	add(Item{Kind: Button, Label: t.quit, Action: Action{Kind: ActQuit}})
 
+	m.IconState = IconOff
+	if st.Running && st.TUN {
+		m.IconState = IconTUN
+	} else if st.Running && sysOn {
+		m.IconState = IconSystemProxy
+	}
 	if st.Running {
 		if in.ShowSpeed {
 			m.Title = "↓" + Compact(in.Traffic.DownBPS) + " ↑" + Compact(in.Traffic.UpBPS)

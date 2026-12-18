@@ -263,3 +263,9 @@ network speed card, large system-proxy / enhanced-mode toggles, larger type,
 a taller outbound-mode card with split-traffic stats (proxy/direct/block) and
 recent connections, and an editable site-test card (Google, YouTube, GitHub,
 ChatGPT, Baidu by default) with real latency checks.
+
+### Tray icon state colours (v0.7.5)
+
+On Windows and Linux the tray icon changes colour with what is
+intercepting traffic: grey when off, teal with the system proxy on, and
+purple in enhanced (TUN) mode, which wins when both are on.
