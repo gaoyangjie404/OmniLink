@@ -122,7 +122,7 @@ export default function Locations() {
   const missingTag = (name: string) =>
     missing.has(name) && (
       <button
-        className="shrink-0 rounded bg-bad/15 px-1.5 text-[10.5px] font-medium text-bad hover:bg-bad/25"
+        className="shrink-0 rounded bg-bad/15 px-1.5 text-[11.5px] font-medium text-bad hover:bg-bad/25"
         title={t("loc.missingCredsHint")}
         data-missing-credentials={name}
         onClick={(e) => {
@@ -333,7 +333,7 @@ export default function Locations() {
             <input
               autoFocus
               onFocus={(e) => e.currentTarget.setSelectionRange(e.currentTarget.value.length, e.currentTarget.value.length)}
-              className="field h-7 w-full max-w-sm px-2 text-[14px]"
+              className="field h-7 w-full max-w-sm px-2 text-[15px]"
               value={draft}
               maxLength={40}
               placeholder={label}
@@ -349,7 +349,7 @@ export default function Locations() {
             />
           ) : (
             <div className="flex min-w-0 items-center gap-1.5">
-              <span className="max-w-[65%] shrink-0 truncate text-[14px] font-medium" title={nick ? label : undefined}>
+              <span className="max-w-[65%] shrink-0 truncate text-[15px] font-medium" title={nick ? label : undefined}>
                 {nick || label}
               </span>
               {tag && <CurrentTag>{tag}</CurrentTag>}
@@ -369,7 +369,7 @@ export default function Locations() {
               </button>
             </div>
           )}
-          <div className="truncate text-[12px] text-muted">
+          <div className="truncate text-[13px] text-muted">
             {place}
             {ip && <span className="font-mono"> · {ip}</span>} · {measured ? t("loc.measured") : t("loc.guessed")}
             {by !== "sub" && <span> · {sourceLabel}</span>}
@@ -408,13 +408,13 @@ export default function Locations() {
       >
         <div className="flex min-w-0 items-center gap-2">
           <Flag code={code} size={18} />
-          <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium" title={nick ? label : name}>
+          <span className="min-w-0 flex-1 truncate text-[14.5px] font-medium" title={nick ? label : name}>
             {nick || label}
           </span>
           {missingTag(name)}
         </div>
         <div className="flex min-w-0 items-end gap-2">
-          <div className="min-w-0 flex-1 text-[11.5px] text-muted">
+          <div className="min-w-0 flex-1 text-[12.5px] text-muted">
             <div className="truncate">
               {place}
               {by !== "sub" && ` · ${sourceLabel}`}
@@ -452,10 +452,10 @@ export default function Locations() {
         <LinesFromNote />
         {unlockOn && <UnlockNotes u={unl} />}
         {selected === "DIRECT" && members.length > 0 && (
-          <div className="card flex items-center gap-3 border-l-[3px] border-accent p-4 text-[13px]" role="status">
+          <div className="card flex items-center gap-3 border-l-[3px] border-accent p-4 text-[14px]" role="status">
             <div className="min-w-0 flex-1">
               <div className="font-medium">{t("loc.directNow")}</div>
-              <div className="mt-0.5 text-[12px] text-muted">{t("loc.directNowHint")}</div>
+              <div className="mt-0.5 text-[13px] text-muted">{t("loc.directNowHint")}</div>
             </div>
           </div>
         )}
@@ -468,8 +468,8 @@ export default function Locations() {
               <Sparkles size={18} />
             </span>
             <div className="min-w-0 flex-1">
-              <div className="text-[15px] font-semibold">{t("home.auto")}</div>
-              <div className="text-[12px] text-muted">{t("loc.autoBody")}</div>
+              <div className="text-[16px] font-semibold">{t("home.auto")}</div>
+              <div className="text-[13px] text-muted">{t("loc.autoBody")}</div>
             </div>
             {selected === auto && (
               <span className="flex h-5 w-5 items-center justify-center rounded-full bg-accent text-bg">
@@ -493,8 +493,8 @@ export default function Locations() {
                 <Layers size={15} />
               </span>
               <div className="min-w-0 flex-1">
-                <div className="truncate text-[14px] font-medium">{name}</div>
-                <div className="truncate text-[12px] text-muted">
+                <div className="truncate text-[15px] font-medium">{name}</div>
+                <div className="truncate text-[13px] text-muted">
                   {t("loc.groupChoice")}
                   {using && ` · ${t("loc.groupUsing", { name: nicks[using] || using })}`}
                 </div>
@@ -630,7 +630,7 @@ export default function Locations() {
           </div>
         )}
         {members.length > 0 && rows.length === 0 && (
-          <div className="card flex flex-col items-center gap-2 p-8 text-center text-[13px]">
+          <div className="card flex flex-col items-center gap-2 p-8 text-center text-[14px]">
             <p className="text-muted">{t("loc.noMatch")}</p>
             <button className="btn-ghost" onClick={clear}>
               {t("loc.clear")}
@@ -653,14 +653,14 @@ export default function Locations() {
               {key && (
                 <h2 className="mb-2">
                   <button
-                    className="flex items-center gap-2 text-[13px] font-medium text-muted hover:text-fg"
+                    className="flex items-center gap-2 text-[14px] font-medium text-muted hover:text-fg"
                     aria-expanded={!closed}
                     onClick={() => fold(id, !closed)}
                   >
                     <ChevronDown size={14} className={`transition-transform ${closed ? "-rotate-90" : ""}`} />
                     {s.code && <Flag code={s.code} size={14} />}
                     {s.label}
-                    <span className="text-[12px] font-normal tabular-nums">{s.rows.length}</span>
+                    <span className="text-[13px] font-normal tabular-nums">{s.rows.length}</span>
                   </button>
                 </h2>
               )}

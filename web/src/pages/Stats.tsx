@@ -86,7 +86,7 @@ export default function Stats() {
                   { value: "device", label: t("stats.byDevice") },
                 ]}
               />
-              {s && fresh && s.items.length > 0 && <span className="text-[12px] text-muted">{t("stats.pickHint")}</span>}
+              {s && fresh && s.items.length > 0 && <span className="text-[13px] text-muted">{t("stats.pickHint")}</span>}
             </div>
             {!s ? (
               <PageLoad error={series.error} onRetry={series.reload} />
@@ -108,7 +108,7 @@ function SeriesView({ s, picked, onPick }: { s: UsageSeries; picked?: string; on
   const item = s.items.find((it) => it.name === picked);
   if (s.items.length === 0)
     return (
-      <div className="card px-4 py-8 text-center text-[13px] text-muted">
+      <div className="card px-4 py-8 text-center text-[14px] text-muted">
         {s.by === "device" ? (
           <>
             <div className="font-medium text-fg">{t("stats.noDevices")}</div>
@@ -144,9 +144,9 @@ function Tile({ label, v }: { label: string; v: { up: number; down: number } }) 
   const { t } = useT();
   return (
     <div className="card p-4">
-      <div className="text-[12px] text-muted">{label}</div>
+      <div className="text-[13px] text-muted">{label}</div>
       <div className="mt-1.5 font-mono text-[22px] font-semibold tabular-nums">{bytes(total(v))}</div>
-      <div className="mt-0.5 font-mono text-[11px] tabular-nums text-muted">
+      <div className="mt-0.5 font-mono text-[12px] tabular-nums text-muted">
         <span className="whitespace-nowrap">↓ {bytes(v.down)}</span> · <span className="whitespace-nowrap">↑ {bytes(v.up)}</span>
         <span className="sr-only"> {t("stats.downUp")}</span>
       </div>
@@ -166,7 +166,7 @@ function Chart({ title, sub, buckets, points, onClear }: { title: string; sub: s
   const at = (i: number) => (hourly ? `${bucketLabel(buckets[i])}–${String((Number(buckets[i].slice(11, 13)) + 1) % 24).padStart(2, "0")}:00` : buckets[i]);
   return (
     <div className="card p-4" data-chart>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[12px]">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[13px]">
         <span className="flex min-w-0 items-center gap-2">
           <span className="truncate font-medium" data-chart-title>
             {title}
@@ -212,7 +212,7 @@ function Chart({ title, sub, buckets, points, onClear }: { title: string; sub: s
         </div>
         {h && (
           <div
-            className="card pointer-events-none absolute top-0 z-10 whitespace-nowrap px-3 py-2 text-[12px] shadow-lg"
+            className="card pointer-events-none absolute top-0 z-10 whitespace-nowrap px-3 py-2 text-[13px] shadow-lg"
             style={
               hover! < points.length / 2
                 ? { left: `${((hover! + 1) / points.length) * 100}%` }
@@ -228,7 +228,7 @@ function Chart({ title, sub, buckets, points, onClear }: { title: string; sub: s
           </div>
         )}
       </div>
-      <div className="mt-1.5 flex justify-between border-t border-line pt-1.5 font-mono text-[10.5px] text-muted">
+      <div className="mt-1.5 flex justify-between border-t border-line pt-1.5 font-mono text-[11.5px] text-muted">
         {hourly ? (
           <>
             <span>00:00</span>
@@ -276,8 +276,8 @@ function Ranking({ s, picked, onPick }: { s: UsageSeries; picked?: string; onPic
               }`}
             >
               <span className="min-w-0">
-                <span className={`block truncate text-[13px] ${it.other ? "text-muted" : ""}`}>{name}</span>
-                {s.by === "device" && it.label && <span className="block truncate font-mono text-[11px] text-muted">{it.name}</span>}
+                <span className={`block truncate text-[14px] ${it.other ? "text-muted" : ""}`}>{name}</span>
+                {s.by === "device" && it.label && <span className="block truncate font-mono text-[12px] text-muted">{it.name}</span>}
               </span>
               <Spark points={it.series.slice(0, upTo)} />
               <span className="flex items-center gap-2">
@@ -289,9 +289,9 @@ function Ranking({ s, picked, onPick }: { s: UsageSeries; picked?: string; onPic
                     }}
                   />
                 </span>
-                <span className="w-9 shrink-0 text-right font-mono text-[11px] tabular-nums text-muted">{share < 1 ? "<1" : Math.round(share)}%</span>
+                <span className="w-9 shrink-0 text-right font-mono text-[12px] tabular-nums text-muted">{share < 1 ? "<1" : Math.round(share)}%</span>
               </span>
-              <span className="text-right font-mono text-[12px] tabular-nums">{bytes(total(it))}</span>
+              <span className="text-right font-mono text-[13px] tabular-nums">{bytes(total(it))}</span>
             </button>
           </li>
         );
@@ -319,8 +319,8 @@ function Months({ months }: { months: UsageDay[] }) {
   const { t } = useT();
   return (
     <div className="card overflow-hidden">
-      <div className="px-4 pb-1 pt-4 text-[12px] font-medium">{t("stats.perMonth")}</div>
-      <table className="w-full text-[13px]">
+      <div className="px-4 pb-1 pt-4 text-[13px] font-medium">{t("stats.perMonth")}</div>
+      <table className="w-full text-[14px]">
         <thead>
           <tr className="border-b border-line text-left">
             <th className="label px-4 py-2">{t("stats.month")}</th>

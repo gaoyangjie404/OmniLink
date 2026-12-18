@@ -155,25 +155,25 @@ export default function Policies() {
         {nodes && nodes.nodes.length > 0 && (
           <section className="card overflow-hidden">
             <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
-              <h2 className="text-[14px] font-semibold">{t("pol.allNodes")}</h2>
+              <h2 className="text-[15px] font-semibold">{t("pol.allNodes")}</h2>
               <div className="flex items-center gap-3">
-                <span className="text-[12px] text-muted">{nodes.nodes.length}</span>
-                <button className="btn-ghost h-7 px-2.5 text-[12px]" onClick={() => setExporting(true)}>
+                <span className="text-[13px] text-muted">{nodes.nodes.length}</span>
+                <button className="btn-ghost h-7 px-2.5 text-[13px]" onClick={() => setExporting(true)}>
                   <Download size={13} />
                   {t("export.action")}
                 </button>
               </div>
             </div>
-            <table className="w-full text-[13px]">
+            <table className="w-full text-[14px]">
               <tbody>
                 {nodes.nodes.map((n) => (
                   <tr key={n.name} className="group border-b border-line/60 last:border-0">
                     <td className="whitespace-nowrap px-4 py-2 font-medium">{n.name}</td>
                     <td className="px-2 py-2 text-muted max-[1000px]:hidden">{n.type}</td>
-                    <td className="selectable px-2 py-2 font-mono text-[12px] text-muted max-[1000px]:hidden">
+                    <td className="selectable px-2 py-2 font-mono text-[13px] text-muted max-[1000px]:hidden">
                       {n.server}:{n.port}
                     </td>
-                    <td className="whitespace-nowrap px-2 py-2 text-[12px] text-muted">
+                    <td className="whitespace-nowrap px-2 py-2 text-[13px] text-muted">
                       <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                         <span>
                           {n.source === "profile"
@@ -259,7 +259,7 @@ function ViaSelect({ name, value, choices, onChange }: { name: string; value: st
   const list = open ? choices(name) : value ? [value] : [];
   return (
     <select
-      className={`field h-7 max-w-[11rem] py-0 text-[12px] ${value ? "" : "text-muted"}`}
+      className={`field h-7 max-w-[11rem] py-0 text-[13px] ${value ? "" : "text-muted"}`}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       onMouseEnter={() => setOpen(true)}
@@ -370,18 +370,18 @@ function GroupCard({
       <div className="mb-3 flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <h2 className="text-[14px] font-semibold">{g.name}</h2>
-            <span className="rounded bg-fg/5 px-1.5 py-px text-[10px] text-muted">
+            <h2 className="text-[15px] font-semibold">{g.name}</h2>
+            <span className="rounded bg-fg/5 px-1.5 py-px text-[11px] text-muted">
               {t(groupLabel(g.type))}
               {g.type === "load-balance" && ` · ${t(g.strategy === "consistent-hashing" ? "group.consistent-hashing" : "group.round-robin")}`}
             </span>
-            <span className="text-[12px] text-muted">{t("pol.members", { n: g.members.length })}</span>
+            <span className="text-[13px] text-muted">{t("pol.members", { n: g.members.length })}</span>
             {g.type === "fallback" && g.selected && g.members.length > 0 && g.selected !== g.members[0] && (
               <span className="group/backup relative" tabIndex={0} aria-label={`${t("pol.onBackup")}: ${fallbackWhy(g)}`}>
-                <span className="cursor-help rounded bg-warn/15 px-1.5 py-px text-[10px] font-medium text-warn">{t("pol.onBackup")}</span>
+                <span className="cursor-help rounded bg-warn/15 px-1.5 py-px text-[11px] font-medium text-warn">{t("pol.onBackup")}</span>
                 <span
                   role="tooltip"
-                  className="pointer-events-none absolute left-0 top-full z-20 mt-1.5 hidden w-72 whitespace-pre-line rounded-lg border border-line bg-panel px-3 py-2 text-[12px] leading-relaxed text-fg shadow-lg group-hover/backup:block group-focus/backup:block"
+                  className="pointer-events-none absolute left-0 top-full z-20 mt-1.5 hidden w-72 whitespace-pre-line rounded-lg border border-line bg-panel px-3 py-2 text-[13px] leading-relaxed text-fg shadow-lg group-hover/backup:block group-focus/backup:block"
                 >
                   {fallbackWhy(g)}
                 </span>
@@ -391,7 +391,7 @@ function GroupCard({
           {current && (
             // What the group uses now, as a quiet line; the member itself is
             // marked in the grid.
-            <p className="mt-1 truncate text-[12px] text-muted" title={exit ? `${current} → ${exit}` : current} data-group-current>
+            <p className="mt-1 truncate text-[13px] text-muted" title={exit ? `${current} → ${exit}` : current} data-group-current>
               {t("pol.using", { name: exit ? `${current} → ${exit}` : current })}
             </p>
           )}
@@ -401,7 +401,7 @@ function GroupCard({
         </button>
       </div>
       {g.last_switch && (
-        <p className="-mt-1.5 mb-3 truncate text-[12px] text-muted" title={g.last_switch.reason} data-group-switch>
+        <p className="-mt-1.5 mb-3 truncate text-[13px] text-muted" title={g.last_switch.reason} data-group-switch>
           {t(g.last_switch.from ? "pol.lastSwitch" : "pol.firstPick", {
             time: new Date(g.last_switch.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
             from: g.last_switch.from,
@@ -412,7 +412,7 @@ function GroupCard({
         </p>
       )}
       {!!g.site_moves && (
-        <p className="-mt-1.5 mb-3 truncate text-[12px] text-muted" data-site-moves>
+        <p className="-mt-1.5 mb-3 truncate text-[13px] text-muted" data-site-moves>
           {t("pol.siteMoves", { n: g.site_moves })}
         </p>
       )}
@@ -461,7 +461,7 @@ function GroupCard({
                   </span>
                   {g.scores && (
                     <span
-                      className={`ml-auto shrink-0 rounded px-1.5 py-px text-[10px] font-medium tabular-nums ${
+                      className={`ml-auto shrink-0 rounded px-1.5 py-px text-[11px] font-medium tabular-nums ${
                         sc?.down ? "bg-bad/15 text-bad" : !sc || sc.samples === 0 || sc.few ? "bg-fg/5 text-muted" : "bg-accent/10 text-accent-ink"
                       }`}
                       data-score
@@ -471,7 +471,7 @@ function GroupCard({
                   )}
                 </div>
                 {/* The tag is on this line, so the name keeps its width. */}
-                <div className="flex min-w-0 items-center gap-1.5 text-[11px] text-muted">
+                <div className="flex min-w-0 items-center gap-1.5 text-[12px] text-muted">
                   {on && <CurrentTag>{t("loc.current")}</CurrentTag>}
                   <span className="truncate">
                   {n
@@ -482,7 +482,7 @@ function GroupCard({
                   </span>
                 </div>
               </div>
-              {testing.has(m) ? <Loader2 size={12} className="animate-spin text-muted" /> : <DelayCell d={delays[m]} className="text-[11px]" />}
+              {testing.has(m) ? <Loader2 size={12} className="animate-spin text-muted" /> : <DelayCell d={delays[m]} className="text-[12px]" />}
             </button>
           );
         })}

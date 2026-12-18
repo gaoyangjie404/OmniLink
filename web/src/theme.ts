@@ -5,11 +5,13 @@ export type Theme = "system" | "light" | "dark";
 export function getTheme(): Theme {
   try {
     const v = localStorage.getItem("linker.theme");
-    if (v === "light" || v === "dark") return v;
+    if (v === "system" || v === "light" || v === "dark") return v;
   } catch {
     // storage unavailable
   }
-  return "system";
+  // FlClash-style dark dashboard by default; Settings can switch back
+  // to following the system or to light.
+  return "dark";
 }
 
 export function applyTheme(t: Theme) {

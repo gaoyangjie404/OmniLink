@@ -100,7 +100,7 @@ export default function Subscriptions() {
             </div>
             <div className="min-w-0 flex-1">
               <div className="truncate font-medium">{scopeTitle(s)}</div>
-              <div className="text-[12px] text-warn">{t("ovr.orphan")}</div>
+              <div className="text-[13px] text-warn">{t("ovr.orphan")}</div>
               <OverridesLink items={inScope(s)} label={t("ovr.link")} onOpen={() => setScope(s)} />
             </div>
           </div>
@@ -112,7 +112,7 @@ export default function Subscriptions() {
             </div>
             <div className="min-w-0 flex-1">
               <div className="font-medium">{s.name}</div>
-              <div className="truncate text-[12px] text-muted">
+              <div className="truncate text-[13px] text-muted">
                 {maskURL(s.url)} · {t("sub.line", { nodes: s.nodes, ago: ago(t, s.updated_at) })}
                 {" · "}
                 {s.interval ? t("sub.every", { interval: s.interval.replace(/0m0s$/, "").replace(/0s$/, "") }) : t("subEdit.manual")}
@@ -121,7 +121,7 @@ export default function Subscriptions() {
               {ovr.data && <OverridesLink items={inScope(subScope(s.name))} label={t("ovr.link")} onOpen={() => setScope(subScope(s.name))} />}
               {s.usage && (s.usage.total > 0 || s.usage.expire) && <PlanBar usage={s.usage} />}
               {s.last_error && (
-                <div className="mt-1 text-[12px] text-bad">
+                <div className="mt-1 text-[13px] text-bad">
                   <div className="truncate">{t("sub.failing", { n: s.failures ?? 1, error: reasonText(s.last_error_code, s.last_error_args, s.last_error, t)?.text ?? s.last_error })}</div>
                   <div className="truncate text-muted">{s.updated_at ? t("sub.usingCache", { n: s.nodes, ago: ago(t, s.updated_at) }) : t("sub.neverOk")}</div>
                 </div>

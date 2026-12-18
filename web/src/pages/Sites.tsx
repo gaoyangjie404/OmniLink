@@ -47,8 +47,8 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
   return (
     <section className="space-y-2">
       <div className="px-1">
-        <h2 className="text-[13px] font-semibold">{title}</h2>
-        {hint && <p className="text-[12px] leading-relaxed text-muted">{hint}</p>}
+        <h2 className="text-[14px] font-semibold">{title}</h2>
+        {hint && <p className="text-[13px] leading-relaxed text-muted">{hint}</p>}
       </div>
       {children}
     </section>
@@ -156,11 +156,11 @@ export default function Sites() {
   const custom = (r: SiteRoute) => (
     <>
       {r.overridden_by && (
-        <span className="mr-1.5 rounded bg-accent/15 px-1.5 py-px text-[11px] text-accent-ink" title={t("sites.byModuleHint")}>
+        <span className="mr-1.5 rounded bg-accent/15 px-1.5 py-px text-[12px] text-accent-ink" title={t("sites.byModuleHint")}>
           {t("sites.byModule", { name: r.overridden_by })}
         </span>
       )}
-      {r.route === "custom" && <span className="mr-1.5 rounded bg-warn/15 px-1.5 py-px text-[11px] text-warn">{t("sites.custom")}</span>}
+      {r.route === "custom" && <span className="mr-1.5 rounded bg-warn/15 px-1.5 py-px text-[12px] text-warn">{t("sites.custom")}</span>}
     </>
   );
 
@@ -190,7 +190,7 @@ export default function Sites() {
       <div className="flex-1 space-y-7 overflow-y-auto px-10 pb-10">
         {setAside && (
           <div className="card flex items-center gap-4 border-l-2 border-warn px-5 py-3.5">
-            <p className="flex-1 text-[13px] leading-relaxed">{t(`sites.modeNotice.${status!.mode as "global" | "direct"}`)}</p>
+            <p className="flex-1 text-[14px] leading-relaxed">{t(`sites.modeNotice.${status!.mode as "global" | "direct"}`)}</p>
             <button className="btn-ghost shrink-0" onClick={() => api.setMode("rule").then(() => (refresh(), toast.ok(t("apps.backToRuleDone"))), toast.fail)}>
               {t("apps.backToRule")}
             </button>
@@ -205,10 +205,10 @@ export default function Sites() {
                   <Tile>{icons[c.id] ?? <Globe2 size={17} />}</Tile>
                   {/* At least ~10rem for the name: in a narrow window the choices wrap below it. */}
                   <div className="min-w-[10rem] flex-1">
-                    <div className="flex min-w-0 items-center text-[14px] font-medium">
+                    <div className="flex min-w-0 items-center text-[15px] font-medium">
                       <span className="truncate">{t(`sites.cat.${c.id}` as "sites.cat.ai")}</span>
                     </div>
-                    <div className="truncate text-[12px] text-muted">
+                    <div className="truncate text-[13px] text-muted">
                       {custom(c)}
                       {t(`sites.catEx.${c.id}` as "sites.catEx.ai")}
                     </div>
@@ -236,10 +236,10 @@ export default function Sites() {
                     <Globe2 size={17} />
                   </Tile>
                   <div className="min-w-[10rem] flex-1">
-                    <div className="flex min-w-0 items-center text-[14px] font-medium">
+                    <div className="flex min-w-0 items-center text-[15px] font-medium">
                       <span className="truncate">{t("sites.final")}</span>
                     </div>
-                    <div className="truncate text-[12px] text-muted">
+                    <div className="truncate text-[13px] text-muted">
                       {custom(data.final)}
                       {t("sites.finalHint")}
                     </div>
@@ -285,13 +285,13 @@ export default function Sites() {
               {(data?.sites ?? []).map((s, i) => (
                 <div key={`${s.domain}:${i}`} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
                   <Tile>
-                    <span className="text-[14px] font-semibold">{s.domain[0]?.toUpperCase()}</span>
+                    <span className="text-[15px] font-semibold">{s.domain[0]?.toUpperCase()}</span>
                   </Tile>
                   <div className="min-w-[10rem] flex-1">
-                    <div className="flex min-w-0 items-center text-[14px] font-medium">
+                    <div className="flex min-w-0 items-center text-[15px] font-medium">
                       <span className="truncate">{s.domain}</span>
                     </div>
-                    <div className="truncate text-[12px] text-muted">
+                    <div className="truncate text-[13px] text-muted">
                       {custom(s)}
                       {s.exact ? t("sites.exact") : t("sites.withSub")}
                     </div>
@@ -362,10 +362,10 @@ export default function Sites() {
                     <ListPlus size={17} />
                   </Tile>
                   <div className="min-w-[10rem] flex-1">
-                    <div className="flex min-w-0 items-center text-[14px] font-medium" title={l.url}>
+                    <div className="flex min-w-0 items-center text-[15px] font-medium" title={l.url}>
                       <span className="truncate">{l.name}</span>
                     </div>
-                    <div className={`truncate text-[12px] ${l.error ? "text-bad" : "text-muted"}`} title={l.url}>
+                    <div className={`truncate text-[13px] ${l.error ? "text-bad" : "text-muted"}`} title={l.url}>
                       {custom(l)}
                       {l.error
                         ? t("sites.listError", { error: l.error })
@@ -414,7 +414,7 @@ export default function Sites() {
               ))}
             </div>
           </Section>
-          <p className="px-1 text-[12px] leading-relaxed text-muted">{t("sites.note")}</p>
+          <p className="px-1 text-[13px] leading-relaxed text-muted">{t("sites.note")}</p>
         </div>
       </div>
     </>

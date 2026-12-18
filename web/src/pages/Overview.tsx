@@ -88,7 +88,7 @@ export default function Overview() {
                 <div className="mt-0.5 text-muted">
                   {status.running ? t("ov.summary", { nodes: status.nodes, groups: groups.length }) : t("ov.startHint")}
                 </div>
-                {status.last_error && <div className="mt-1 text-[12px] text-bad">{status.last_error}</div>}
+                {status.last_error && <div className="mt-1 text-[13px] text-bad">{status.last_error}</div>}
               </div>
             </div>
             {status.running && traffic && <Speed traffic={traffic} />}
@@ -96,16 +96,16 @@ export default function Overview() {
               <div className="flex items-center gap-3">
                 <span className="label">{t("ov.mode")}</span>
                 <Segmented value={status.mode} options={modes} onChange={(m) => act(() => api.setMode(m))} />
-                <span className="hidden text-[12px] text-muted xl:inline">{t(`ov.mode.${status.mode}.hint`)}</span>
+                <span className="hidden text-[13px] text-muted xl:inline">{t(`ov.mode.${status.mode}.hint`)}</span>
               </div>
               {server ? (
-                <button className="max-w-[300px] text-right text-[12px] leading-snug text-muted hover:text-fg" onClick={() => goTo("devices")} data-server-proxy>
+                <button className="max-w-[300px] text-right text-[13px] leading-snug text-muted hover:text-fg" onClick={() => goTo("devices")} data-server-proxy>
                   {t("ov.server")}
                 </button>
               ) : (
                 <label className="-mx-2 flex items-center gap-2.5 rounded-lg px-2 py-1" title={spUnsupported ? undefined : t("ov.sysproxy.hint")} data-anchor="sysproxy">
-                  <span className="text-[13px]">{t("ov.sysproxy")}</span>
-                  {spUnsupported && <span className="max-w-[260px] text-[11.5px] leading-snug text-muted">{t("ov.sysproxyNA", { addr: status.listen })}</span>}
+                  <span className="text-[14px]">{t("ov.sysproxy")}</span>
+                  {spUnsupported && <span className="max-w-[260px] text-[12.5px] leading-snug text-muted">{t("ov.sysproxyNA", { addr: status.listen })}</span>}
                   <Switch label={t("ov.sysproxy")} on={!!sp?.enabled && status.running} disabled={spUnsupported} onChange={(v) => act(() => api.systemProxy(v))} />
                 </label>
               )}
@@ -142,7 +142,7 @@ export default function Overview() {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <span className="truncate font-medium">{g.name}</span>
-                        <span className="rounded bg-fg/5 px-1.5 py-px text-[10px] text-muted">{t(
+                        <span className="rounded bg-fg/5 px-1.5 py-px text-[11px] text-muted">{t(
                           g.type === "url-test"
                             ? "group.url-test"
                             : g.type === "fallback"
@@ -154,7 +154,7 @@ export default function Overview() {
                                   : "group.select",
                         )}</span>
                       </div>
-                      <div className="mt-0.5 flex items-center gap-1 truncate text-[12px] text-muted">
+                      <div className="mt-0.5 flex items-center gap-1 truncate text-[13px] text-muted">
                         <ArrowRight size={11} className="shrink-0" />
                         <span className="truncate">{g.now && g.now !== g.selected ? `${g.selected} → ${g.now}` : g.selected}</span>
                       </div>
@@ -181,7 +181,7 @@ function Speed({ traffic }: { traffic: Traffic }) {
       <Stat icon={<ArrowDown size={13} />} tone="text-accent" label={t("ov.download")} value={speed(traffic.down_bps)} sub={bytes(traffic.down_total)} />
       <div className="min-w-0">
         <Spark history={traffic.history} />
-        <div className="mt-1 text-right text-[11px] text-muted">
+        <div className="mt-1 text-right text-[12px] text-muted">
           {traffic.connections} {t("ov.connections")}
         </div>
       </div>
@@ -192,12 +192,12 @@ function Speed({ traffic }: { traffic: Traffic }) {
 function Stat({ icon, tone, label, value, sub }: { icon: React.ReactNode; tone: string; label: string; value: string; sub: string }) {
   return (
     <div>
-      <div className={`flex items-center gap-1 text-[11px] font-medium ${tone}`}>
+      <div className={`flex items-center gap-1 text-[12px] font-medium ${tone}`}>
         {icon}
         {label}
       </div>
       <div className="mt-0.5 font-mono text-[18px] font-semibold tabular-nums tracking-tight">{value}</div>
-      <div className="font-mono text-[11px] tabular-nums text-muted">{sub}</div>
+      <div className="font-mono text-[12px] tabular-nums text-muted">{sub}</div>
     </div>
   );
 }
@@ -211,14 +211,14 @@ function GetStarted({ onImport, onSub }: { onImport: () => void; onSub: () => vo
   ];
   return (
     <section className="card mt-6 p-5">
-      <h2 className="text-[15px] font-semibold">{t("start.title")}</h2>
+      <h2 className="text-[16px] font-semibold">{t("start.title")}</h2>
       <p className="mt-1 text-muted">{t("start.body")}</p>
       <ol className="mt-4 grid gap-3 md:grid-cols-3">
         {steps.map((s) => (
           <li key={s.n} className="flex flex-col rounded-lg border border-line p-4">
-            <div className="flex h-6 w-6 items-center justify-center rounded-full bg-accent/10 text-[12px] font-semibold text-accent-ink">{s.n}</div>
+            <div className="flex h-6 w-6 items-center justify-center rounded-full bg-accent/10 text-[13px] font-semibold text-accent-ink">{s.n}</div>
             <div className="mt-2 font-medium">{s.title}</div>
-            <div className="mt-1 flex-1 text-[12px] text-muted">{s.body}</div>
+            <div className="mt-1 flex-1 text-[13px] text-muted">{s.body}</div>
             {s.action && <div className="mt-3">{s.action}</div>}
           </li>
         ))}
@@ -246,9 +246,9 @@ function RouteTester() {
     <section className="card flex flex-col p-5">
       <div className="flex items-center gap-2">
         <Search size={15} className="text-muted" />
-        <h2 className="text-[14px] font-semibold">{t("ov.where")}</h2>
+        <h2 className="text-[15px] font-semibold">{t("ov.where")}</h2>
       </div>
-      <p className="mt-1 text-[12px] text-muted">
+      <p className="mt-1 text-[13px] text-muted">
         {before}
         <code className="font-mono">linker route explain</code>
         {after}
@@ -268,7 +268,7 @@ function RouteTester() {
       </form>
       {ex && (
         <div className="mt-3 rounded-lg bg-fg/[0.03] p-3">
-          <div className="flex flex-wrap items-center gap-1.5 text-[13px]">
+          <div className="flex flex-wrap items-center gap-1.5 text-[14px]">
             {(ex.chain ?? [ex.policy]).map((c, i) => (
               <span key={i} className="flex items-center gap-1.5">
                 {i > 0 && <ArrowRight size={12} className="text-muted" />}
@@ -276,8 +276,8 @@ function RouteTester() {
               </span>
             ))}
           </div>
-          <div className="mt-2 font-mono text-[11px] text-muted">{ex.rule ? t("ov.matched", { rule: ex.rule }) : t("ov.modeOnly", { mode: ex.mode })}</div>
-          {ex.uncertain && ex.uncertain.length > 0 && <div className="mt-1 text-[11px] text-warn">{t("ov.uncertain", { n: ex.uncertain.length })}</div>}
+          <div className="mt-2 font-mono text-[12px] text-muted">{ex.rule ? t("ov.matched", { rule: ex.rule }) : t("ov.modeOnly", { mode: ex.mode })}</div>
+          {ex.uncertain && ex.uncertain.length > 0 && <div className="mt-1 text-[12px] text-warn">{t("ov.uncertain", { n: ex.uncertain.length })}</div>}
         </div>
       )}
     </section>

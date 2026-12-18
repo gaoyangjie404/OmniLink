@@ -115,10 +115,10 @@ export default function NetworkAudit() {
               </div>
               <div className="min-w-0">
                 <div className="text-[18px] font-semibold">{incomplete ? t("audit.incomplete") : warnings.length ? t("audit.issues", { n: warnings.length }) : t("audit.ok")}</div>
-                <div className="mt-1 text-[13px] text-muted">
+                <div className="mt-1 text-[14px] text-muted">
                   {t("audit.seen", { list: software, time: new Date(report.snapshot.at).toLocaleTimeString() })}
                 </div>
-                <div className="mt-0.5 text-[12px] text-muted">{t("audit.boundary")}</div>
+                <div className="mt-0.5 text-[13px] text-muted">{t("audit.boundary")}</div>
               </div>
             </section>
 
@@ -131,7 +131,7 @@ export default function NetworkAudit() {
                       {f.severity === "warning" ? <AlertTriangle size={15} className="mt-0.5 shrink-0 text-warn" /> : <Info size={15} className="mt-0.5 shrink-0 text-muted" />}
                       <div className="min-w-0">
                         <div className={f.severity === "warning" ? "font-medium" : ""}>{f.id in findingKeys ? t(findingKeys[f.id as keyof typeof findingKeys]) : f.summary}</div>
-                        {!!f.evidence?.length && <div className="selectable mt-1 break-all font-mono text-[12px] text-muted">{f.evidence.join(" · ")}</div>}
+                        {!!f.evidence?.length && <div className="selectable mt-1 break-all font-mono text-[13px] text-muted">{f.evidence.join(" · ")}</div>}
                       </div>
                     </div>
                   ))}
@@ -191,7 +191,7 @@ export default function NetworkAudit() {
                 <Card title={t("audit.changes")} hint={t("audit.changeBoundary")}>
                   {!dns && !session && <div className="py-2 text-muted">{t("audit.noJournal")}</div>}
                   {session && (
-                    <div className="pb-2 text-[12px] text-muted">
+                    <div className="pb-2 text-[13px] text-muted">
                       {new Date(session.started_at).toLocaleString()} → {session.stopped_at ? new Date(session.stopped_at).toLocaleString() : t("audit.active")}
                     </div>
                   )}
@@ -219,7 +219,7 @@ export default function NetworkAudit() {
             </section>
 
             <More label={t("audit.limits")}>
-              <div className="space-y-1 px-1 pb-1 text-[12px] text-muted">
+              <div className="space-y-1 px-1 pb-1 text-[13px] text-muted">
                 <p>{t("audit.noCertificate")}</p>
                 {(report.limitations ?? []).map((l, i) => (
                   <p key={i}>{l}</p>
@@ -242,7 +242,7 @@ function Card({ title, hint, children }: { title: string; hint?: string; childre
   return (
     <div className="card p-5">
       <div className="font-medium">{title}</div>
-      {hint && <div className="mt-0.5 break-all text-[12px] text-muted">{hint}</div>}
+      {hint && <div className="mt-0.5 break-all text-[13px] text-muted">{hint}</div>}
       <div className="mt-3">{children}</div>
     </div>
   );
@@ -250,12 +250,12 @@ function Card({ title, hint, children }: { title: string; hint?: string; childre
 
 function Line({ left, right, sub }: { left: React.ReactNode; right?: React.ReactNode; sub?: string }) {
   return (
-    <div className="border-t border-line/60 py-2.5 text-[13px]">
+    <div className="border-t border-line/60 py-2.5 text-[14px]">
       <div className="flex items-baseline justify-between gap-3">
         <span className="min-w-0 break-all">{left}</span>
         <span className="min-w-0 break-all text-right text-muted">{right}</span>
       </div>
-      {sub && <div className="selectable mt-0.5 break-all font-mono text-[12px] text-muted">{sub}</div>}
+      {sub && <div className="selectable mt-0.5 break-all font-mono text-[13px] text-muted">{sub}</div>}
     </div>
   );
 }
@@ -264,7 +264,7 @@ function More({ label, children }: { label: string; children: React.ReactNode })
   const [open, setOpen] = useState(false);
   return (
     <div className="mt-2">
-      <button type="button" className="flex items-center gap-1 text-[12px] text-muted hover:text-fg" onClick={() => setOpen(!open)}>
+      <button type="button" className="flex items-center gap-1 text-[13px] text-muted hover:text-fg" onClick={() => setOpen(!open)}>
         <ChevronRight size={12} className={`transition-transform ${open ? "rotate-90" : ""}`} />
         {label}
       </button>

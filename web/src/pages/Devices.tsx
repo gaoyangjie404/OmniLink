@@ -33,8 +33,8 @@ function GatewayCard({ g, busy, onSet, onTUN }: { g: NonNullable<LAN["desktop_ga
     try { await navigator.clipboard.writeText(v); toast.ok(t("devices.copied")); } catch { toast.fail(t("devices.copyFailed")); }
   };
   const row = (label: string, value: string, hint?: string) => <div className="flex items-baseline justify-between gap-3 py-2">
-    <span className="text-[12px] text-muted">{label}</span>
-    <span className="min-w-0 text-right"><span className="select-text break-all font-mono text-[13px]">{value}</span>{hint && <span className="block text-[11px] text-muted">{hint}</span>}</span>
+    <span className="text-[13px] text-muted">{label}</span>
+    <span className="min-w-0 text-right"><span className="select-text break-all font-mono text-[14px]">{value}</span>{hint && <span className="block text-[12px] text-muted">{hint}</span>}</span>
   </div>;
   return <section className="card overflow-hidden" data-testid="desktop-gateway">
     <div className="flex items-center justify-between gap-4 border-b border-line px-5 py-3.5">
@@ -44,16 +44,16 @@ function GatewayCard({ g, busy, onSet, onTUN }: { g: NonNullable<LAN["desktop_ga
     <div className="space-y-3 px-5 py-4">
       {!g.enabled ? <>
         <p className="text-muted">{t("devices.g.off")}</p>
-        <p className="text-[12px] text-warn">{t("devices.g.trust")}</p>
+        <p className="text-[13px] text-warn">{t("devices.g.trust")}</p>
         <button className="btn-primary" disabled={busy || !g.supported} onClick={() => onSet(true)}>{t("devices.g.enable")}</button>
-      </> : g.reason === "needs_tun" ? <div className="space-y-2 rounded-xl bg-warn/10 px-3 py-2.5 text-[12px] text-warn" role="status">
+      </> : g.reason === "needs_tun" ? <div className="space-y-2 rounded-xl bg-warn/10 px-3 py-2.5 text-[13px] text-warn" role="status">
         <p>{t("devices.g.needsTun")}</p>
-        <button className="btn-primary h-8 text-[12px]" disabled={busy} onClick={onTUN}>{t("devices.g.tunOn")}</button>
-      </div> : !g.active ? <p className="rounded-xl bg-warn/10 px-3 py-2 text-[12px] text-warn" role="status">
+        <button className="btn-primary h-8 text-[13px]" disabled={busy} onClick={onTUN}>{t("devices.g.tunOn")}</button>
+      </div> : !g.active ? <p className="rounded-xl bg-warn/10 px-3 py-2 text-[13px] text-warn" role="status">
         {REASONS.includes(g.reason ?? "") ? t(`devices.g.why.${g.reason}` as Key, { detail: g.detail ?? "" }) : t("devices.g.why.core_stopped")}
       </p> : addr && <>
         <p>{t("devices.g.active")}</p>
-        {(g.addresses?.length ?? 0) > 1 && <select className="field max-w-full font-mono text-[12px]" aria-label={t("devices.address")} value={addr.ip} onChange={e => setPick(e.target.value)}>
+        {(g.addresses?.length ?? 0) > 1 && <select className="field max-w-full font-mono text-[13px]" aria-label={t("devices.address")} value={addr.ip} onChange={e => setPick(e.target.value)}>
           {g.addresses!.map(a => <option key={a.ip} value={a.ip}>{a.ip} · {g.interface}</option>)}
         </select>}
         <div className="divide-y divide-line rounded-xl border border-line px-3">
@@ -63,11 +63,11 @@ function GatewayCard({ g, busy, onSet, onTUN }: { g: NonNullable<LAN["desktop_ga
           {g.dns ? row(t("devices.g.dns"), addr.ip) : row(t("devices.g.dns"), "", t("devices.g.dnsOther"))}
         </div>
         <button className="btn-ghost" onClick={() => copy(addr.ip)}><Copy size={14} />{t("devices.g.copy")}</button>
-        {g.dns_error && <p className="rounded-xl bg-warn/10 px-3 py-2 text-[12px] text-warn" role="status">{t("devices.g.dnsError", { error: g.dns_error })}</p>}
+        {g.dns_error && <p className="rounded-xl bg-warn/10 px-3 py-2 text-[13px] text-warn" role="status">{t("devices.g.dnsError", { error: g.dns_error })}</p>}
       </>}
       {g.enabled && <>
-        <p className="text-[12px] leading-relaxed text-muted">{t("devices.g.limits")}</p>
-        <p className="text-[12px] leading-relaxed text-warn">{t("devices.g.trust")}</p>
+        <p className="text-[13px] leading-relaxed text-muted">{t("devices.g.limits")}</p>
+        <p className="text-[13px] leading-relaxed text-warn">{t("devices.g.trust")}</p>
       </>}
     </div>
   </section>;
@@ -157,10 +157,10 @@ export default function Devices() {
         </div>
         <div className="space-y-3 px-5 py-4">
           <p className={gw.enabled ? "" : "text-muted"}>{t(gw.enabled ? "devices.r.on" : "devices.r.off", { ifaces })}</p>
-          {gw.enabled && !lan?.running && <p className="rounded-xl bg-warn/10 px-3 py-2 text-[12px] text-warn" role="status">{t("devices.r.stopped")}</p>}
-          {gw.enabled && !gw.lan_dns && <div className="rounded-xl bg-warn/10 px-3 py-2 text-[12px] text-warn" role="status">
+          {gw.enabled && !lan?.running && <p className="rounded-xl bg-warn/10 px-3 py-2 text-[13px] text-warn" role="status">{t("devices.r.stopped")}</p>}
+          {gw.enabled && !gw.lan_dns && <div className="rounded-xl bg-warn/10 px-3 py-2 text-[13px] text-warn" role="status">
             <p>{t("devices.r.dns")}</p>
-            <code className="selectable mt-1.5 block break-all font-mono text-[11px] text-fg">uci set linker.main.lan_dns=1; uci commit linker; /etc/init.d/linker restart</code>
+            <code className="selectable mt-1.5 block break-all font-mono text-[12px] text-fg">uci set linker.main.lan_dns=1; uci commit linker; /etc/init.d/linker restart</code>
           </div>}
           {!gw.enabled && <button className="btn-primary" disabled={!!busy || !gw.supported} onClick={() => setGateway(true)}>{t("devices.r.enable")}</button>}
         </div>
@@ -172,16 +172,16 @@ export default function Devices() {
         </div>
         {!lan.allow_lan ? <div className="space-y-3 px-5 py-4">
           <p className="text-muted">{t("devices.off")}</p>
-          <p className="text-[12px] text-muted">{t("devices.trusted")}</p>
-          {hint && <p className="text-[12px] text-warn">{t("devices.wildcard")}</p>}
+          <p className="text-[13px] text-muted">{t("devices.trusted")}</p>
+          {hint && <p className="text-[13px] text-warn">{t("devices.wildcard")}</p>}
           <button className="btn-primary" disabled={!!busy} onClick={() => enable(true)}>{t("devices.enable")}</button>
         </div> : <div className="px-5 py-4">
-          <p className="mb-4 text-[12px] text-muted">{t("devices.trusted")}</p>
-          {!lan.running && <p className="mb-4 rounded-xl bg-warn/10 px-3 py-2 text-[12px] text-warn" role="status">{t("devices.stopped")}</p>}
+          <p className="mb-4 text-[13px] text-muted">{t("devices.trusted")}</p>
+          {!lan.running && <p className="mb-4 rounded-xl bg-warn/10 px-3 py-2 text-[13px] text-warn" role="status">{t("devices.stopped")}</p>}
           {address ? <div className="flex flex-wrap items-start justify-between gap-5">
             <div className="min-w-0 flex-1 space-y-3">
               <div><label className="label mb-1 block" htmlFor="lan-address">{t("devices.address")}</label>
-                <select id="lan-address" className="field max-w-full font-mono text-[12px]" value={address.ip} onChange={e => { setSelected(e.target.value); setCopied(false); }}>
+                <select id="lan-address" className="field max-w-full font-mono text-[13px]" value={address.ip} onChange={e => { setSelected(e.target.value); setCopied(false); }}>
                   {lan.addresses.map(a => <option key={`${a.interface}/${a.ip}`} value={a.ip}>{a.ip} · {a.interface}</option>)}
                 </select>
               </div>
@@ -190,38 +190,38 @@ export default function Devices() {
             </div>
             <div className="w-[148px] shrink-0 space-y-2">
               <QRCodeSVG value={connection} size={132} marginSize={4} title={connection} className="rounded-lg bg-white" />
-              <p className="text-[11px] leading-relaxed text-muted">{t("devices.qr")}</p>
+              <p className="text-[12px] leading-relaxed text-muted">{t("devices.qr")}</p>
             </div>
           </div> : <p className="text-muted">{t("devices.noAddress")}</p>}
-          <p className="mt-4 text-[12px] leading-relaxed">{t("devices.steps")}</p>
-          <p className="mt-2 text-[12px] leading-relaxed text-muted">{t("devices.limit")}</p>
+          <p className="mt-4 text-[13px] leading-relaxed">{t("devices.steps")}</p>
+          <p className="mt-2 text-[13px] leading-relaxed text-muted">{t("devices.limit")}</p>
         </div>}
       </section>}
       {dgw && !error && <GatewayCard g={dgw} busy={!!busy} onSet={setDesktopGateway} onTUN={tunOn} />}
       {data && <section className="space-y-3">
-        <div className="px-1"><h2 className="font-semibold">{t(gw ? "devices.r.clients" : "devices.clients")} <span className="ml-1 text-muted">{data.clients.devices.length}</span></h2><p className="mt-1 text-[12px] leading-relaxed text-muted">{t(gw ? "devices.r.scope" : "devices.scope")}</p></div>
-        {status?.running && status.mode !== "rule" && <p className="px-1 text-[12px] text-warn">{t("devices.mode")}</p>}
-        {!data.clients.devices.length ? <div className="card flex items-start gap-3 p-5"><MonitorSmartphone size={22} className="shrink-0 text-muted" /><div><p className="font-medium">{t(gw ? "devices.r.empty" : "devices.empty")}</p><p className="mt-1 text-[12px] text-muted">{t(gw ? "devices.r.emptyHint" : "devices.emptyHint")}</p></div></div> : <div className="card divide-y divide-line overflow-hidden">
+        <div className="px-1"><h2 className="font-semibold">{t(gw ? "devices.r.clients" : "devices.clients")} <span className="ml-1 text-muted">{data.clients.devices.length}</span></h2><p className="mt-1 text-[13px] leading-relaxed text-muted">{t(gw ? "devices.r.scope" : "devices.scope")}</p></div>
+        {status?.running && status.mode !== "rule" && <p className="px-1 text-[13px] text-warn">{t("devices.mode")}</p>}
+        {!data.clients.devices.length ? <div className="card flex items-start gap-3 p-5"><MonitorSmartphone size={22} className="shrink-0 text-muted" /><div><p className="font-medium">{t(gw ? "devices.r.empty" : "devices.empty")}</p><p className="mt-1 text-[13px] text-muted">{t(gw ? "devices.r.emptyHint" : "devices.emptyHint")}</p></div></div> : <div className="card divide-y divide-line overflow-hidden">
           {data.clients.devices.map(d => <div key={d.ip} className="px-5 py-4">
             <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 items-center gap-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[28%] bg-fg/[0.06] text-muted"><MonitorSmartphone size={18} /></span>
-                <div className="min-w-0"><p className="break-all font-medium">{d.name || d.ip}</p>{(d.name || d.mac) && <p className="select-text font-mono text-[12px] text-muted">{d.name ? d.ip : ""}{d.name && d.mac ? " · " : ""}{d.mac}</p>}<p className="mt-0.5 text-[11px] text-muted">{d.active ? t("devices.active", { n: d.active }) : t("devices.idle")}</p></div>
+                <div className="min-w-0"><p className="break-all font-medium">{d.name || d.ip}</p>{(d.name || d.mac) && <p className="select-text font-mono text-[13px] text-muted">{d.name ? d.ip : ""}{d.name && d.mac ? " · " : ""}{d.mac}</p>}<p className="mt-0.5 text-[12px] text-muted">{d.active ? t("devices.active", { n: d.active }) : t("devices.idle")}</p></div>
               </div>
-              <div className="shrink-0 text-right"><div className="text-[12px] tabular-nums">↑ {bytes(d.up)} <span className="ml-2">↓ {bytes(d.down)}</span></div><p className="mt-1 text-[10px] text-muted">{t("devices.retained")}</p></div>
+              <div className="shrink-0 text-right"><div className="text-[13px] tabular-nums">↑ {bytes(d.up)} <span className="ml-2">↓ {bytes(d.down)}</span></div><p className="mt-1 text-[11px] text-muted">{t("devices.retained")}</p></div>
             </div>
             <div className={`mt-3 ${busy ? "pointer-events-none opacity-60" : ""}`} aria-busy={busy === d.ip}>
               <RouteControl route={d.route} countries={countries} lines={lines} onChange={v => route(d, v)} wrap before={[{ value: "follow", label: t("devices.follow") }, { value: "proxy", label: t("devices.proxy") }, { value: "auto", label: t("apps.fastest"), disabled: countries.length === 0 }]} after={[{ value: "direct", label: t("apps.direct") }, { value: "reject", label: t("sites.r.reject") }]} />
             </div>
-            {d.route === "custom" && <p className="mt-2 break-all text-[11px] text-muted">{t("devices.custom")}: {d.policy}</p>}
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
+            {d.route === "custom" && <p className="mt-2 break-all text-[12px] text-muted">{t("devices.custom")}: {d.policy}</p>}
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[12px] text-muted">
               <span>{t("devices.lastSeen")} · {seen(d.last_seen)}</span>
               {!!d.recent.length && <button className="flex items-center gap-1 hover:text-fg" aria-expanded={expanded === d.ip} onClick={() => setExpanded(expanded === d.ip ? undefined : d.ip)}>{t("devices.recent")}<ChevronDown size={13} className={expanded === d.ip ? "rotate-180" : ""} /></button>}
             </div>
-            {expanded === d.ip && <div className="mt-3 space-y-2 border-t border-line pt-3">{d.recent.map(r => <div key={r.id} className="flex items-start justify-between gap-3 text-[11px]"><div className="min-w-0"><p className="break-all">{r.host || r.dest_ip}{r.dest_port ? `:${r.dest_port}` : ""}</p><p className="mt-0.5 break-all text-muted">{r.chain.join(" → ")} · {r.rule}</p></div><span className="shrink-0 text-muted">{seen(r.start)}</span></div>)}</div>}
+            {expanded === d.ip && <div className="mt-3 space-y-2 border-t border-line pt-3">{d.recent.map(r => <div key={r.id} className="flex items-start justify-between gap-3 text-[12px]"><div className="min-w-0"><p className="break-all">{r.host || r.dest_ip}{r.dest_port ? `:${r.dest_port}` : ""}</p><p className="mt-0.5 break-all text-muted">{r.chain.join(" → ")} · {r.rule}</p></div><span className="shrink-0 text-muted">{seen(r.start)}</span></div>)}</div>}
           </div>)}
         </div>}
-        <p className="px-1 text-[11px] leading-relaxed text-muted">{t("devices.precedence")}</p>
+        <p className="px-1 text-[12px] leading-relaxed text-muted">{t("devices.precedence")}</p>
       </section>}
     </div>
   </>;

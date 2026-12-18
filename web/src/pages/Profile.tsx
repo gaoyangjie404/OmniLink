@@ -91,17 +91,17 @@ export default function Profile() {
       </PageHeader>
       <div className="flex flex-1 flex-col gap-3 px-10 pb-10">
         {asking && !secrets && (
-          <div role="alertdialog" aria-label={t("prof.showSecrets")} className="rounded-lg border border-warn/40 bg-warn/10 p-3 text-[12px]">
+          <div role="alertdialog" aria-label={t("prof.showSecrets")} className="rounded-lg border border-warn/40 bg-warn/10 p-3 text-[13px]">
             <div className="flex gap-2">
               <AlertTriangle size={15} className="mt-0.5 shrink-0 text-warn" />
               <p>{t("prof.secretsWarn")}</p>
             </div>
             <div className="mt-2.5 flex justify-end gap-2">
-              <button className="btn-ghost h-7 px-3 text-[12px]" onClick={() => setAsking(false)}>
+              <button className="btn-ghost h-7 px-3 text-[13px]" onClick={() => setAsking(false)}>
                 {t("share.cancel")}
               </button>
               <button
-                className="btn-primary h-7 px-3 text-[12px]"
+                className="btn-primary h-7 px-3 text-[13px]"
                 onClick={() => {
                   setAsking(false);
                   load(true);
@@ -112,14 +112,14 @@ export default function Profile() {
             </div>
           </div>
         )}
-        {rev && !secrets && <p className="text-[12px] text-muted">{t("prof.secretsHidden")}</p>}
+        {rev && !secrets && <p className="text-[13px] text-muted">{t("prof.secretsHidden")}</p>}
         {!rev ? (
           <PageLoad error={loadError} onRetry={() => load()} />
         ) : (
           <textarea
             spellCheck={false}
             aria-label={t("prof.yamlLabel")}
-            className="card min-h-0 flex-1 resize-none p-4 font-mono text-[12px] leading-relaxed outline-none focus:ring-2 focus:ring-accent/30"
+            className="card min-h-0 flex-1 resize-none p-4 font-mono text-[13px] leading-relaxed outline-none focus:ring-2 focus:ring-accent/30"
             value={yaml}
             onChange={(e) => setYAML(e.target.value)}
           />

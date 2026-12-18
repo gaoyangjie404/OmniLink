@@ -227,9 +227,9 @@ export default function Logs() {
             </FilterSection>
           </FilterPopover>
           {/* What Linker keeps is a setting, not a filter: beside them, on its own. */}
-          <label className="ml-auto flex shrink-0 items-center gap-2 text-[12px] text-muted" title={t("logs.keepHint")}>
+          <label className="ml-auto flex shrink-0 items-center gap-2 text-[13px] text-muted" title={t("logs.keepHint")}>
             <span className="whitespace-nowrap">{t("logs.keep")}</span>
-            <select className="field h-8 w-auto py-0 text-[12.5px]" value={kept ?? "info"} onChange={(e) => setKeep(e.target.value)} data-logs-keep>
+            <select className="field h-8 w-auto py-0 text-[13.5px]" value={kept ?? "info"} onChange={(e) => setKeep(e.target.value)} data-logs-keep>
               {LEVELS.map((l) => (
                 <option key={l} value={l}>
                   {t(`logs.f.${l}` as Key)}
@@ -257,7 +257,7 @@ export default function Logs() {
             </Empty>
           </div>
         ) : (
-          <div ref={box} onScroll={onScroll} className="card min-w-0 flex-1 overflow-y-auto overflow-x-hidden py-1 font-mono text-[11.5px] leading-[1.55]" role="log" data-logs>
+          <div ref={box} onScroll={onScroll} className="card min-w-0 flex-1 overflow-y-auto overflow-x-hidden py-1 font-mono text-[12.5px] leading-[1.55]" role="log" data-logs>
             {Array.from({ length: Math.ceil(rows.length / BLOCK) }, (_, b) => (
               <div key={b} style={{ contentVisibility: "auto", containIntrinsicSize: `auto ${Math.min(BLOCK, rows.length - b * BLOCK) * 20}px` }}>
                 {rows.slice(b * BLOCK, (b + 1) * BLOCK).map((l) => (
@@ -276,7 +276,7 @@ const Line = memo(function Line({ l, label }: { l: LogEntry; label: string }) {
   return (
     <div className="flex gap-2 px-3 py-[1px] hover:bg-fg/[0.03]" data-log-level={l.level}>
       <span className="shrink-0 tabular-nums text-muted">{clock(l.time)}</span>
-      <span className={`h-[17px] w-12 shrink-0 rounded px-1 text-center text-[10.5px] leading-[17px] ${tone[l.level] ?? tone.debug}`}>{label}</span>
+      <span className={`h-[17px] w-12 shrink-0 rounded px-1 text-center text-[11.5px] leading-[17px] ${tone[l.level] ?? tone.debug}`}>{label}</span>
       <span className="w-12 shrink-0 truncate text-muted">{l.source}</span>
       <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">{l.text}</span>
     </div>

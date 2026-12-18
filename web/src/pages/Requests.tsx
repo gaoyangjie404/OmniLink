@@ -22,7 +22,7 @@ function AppBadge({ app, size = 20 }: { app?: string; size?: number }) {
   if (!app) return <span className="shrink-0 rounded bg-fg/[0.07]" style={{ width: size, height: size }} />;
   return (
     <span
-      className="flex shrink-0 items-center justify-center rounded text-[10px] font-bold text-white"
+      className="flex shrink-0 items-center justify-center rounded text-[11px] font-bold text-white"
       style={{ width: size, height: size, background: `hsl(${hue(app)} 22% 46%)` }}
     >
       {app[0].toUpperCase()}
@@ -44,7 +44,7 @@ function LayerTag({ layer, t }: { layer?: string; t: T }) {
   const text = layerText(layer, t);
   if (!text) return null;
   return (
-    <span className="inline-flex min-w-0 max-w-[12rem] shrink-0 items-center rounded border border-line px-1 py-px text-[10px] font-medium leading-none text-muted" title={text} data-layer={layer}>
+    <span className="inline-flex min-w-0 max-w-[12rem] shrink-0 items-center rounded border border-line px-1 py-px text-[11px] font-medium leading-none text-muted" title={text} data-layer={layer}>
       <span className="truncate">{text}</span>
     </span>
   );
@@ -197,7 +197,7 @@ export default function Requests() {
                 value={rule}
                 onChange={setRule}
                 max={6}
-                options={rules.map(([k, n]) => ({ key: k, label: <span className="truncate font-mono text-[11.5px]">{k || "—"}</span>, title: k, count: n }))}
+                options={rules.map(([k, n]) => ({ key: k, label: <span className="truncate font-mono text-[12.5px]">{k || "—"}</span>, title: k, count: n }))}
               />
             </FilterSection>
           </FilterPopover>
@@ -205,7 +205,7 @@ export default function Requests() {
         <ActiveFilters items={active} />
         <FilterSummary active={state !== "all" || active.length > 0 || needle} onClear={clear} text={t("req.shown", { n: matched.length, total: all.length })} />
         {paused && (
-          <div className="text-[12px] text-muted" role="status" data-testid="req-paused">
+          <div className="text-[13px] text-muted" role="status" data-testid="req-paused">
             {t("req.pausedNote")}
           </div>
         )}
@@ -263,20 +263,20 @@ const Row = memo(
           <AppBadge app={r.app} />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <span className="truncate text-[13px] font-medium">{r.host || r.dest_ip}</span>
+              <span className="truncate text-[14px] font-medium">{r.host || r.dest_ip}</span>
               {(r.count ?? 0) > 1 && (
-                <span className="shrink-0 rounded bg-fg/[0.07] px-1 font-mono text-[10.5px] tabular-nums text-muted" title={t("req.repeats", { n: r.count ?? 0 })} data-testid="req-count">
+                <span className="shrink-0 rounded bg-fg/[0.07] px-1 font-mono text-[11.5px] tabular-nums text-muted" title={t("req.repeats", { n: r.count ?? 0 })} data-testid="req-count">
                   ×{r.count}
                 </span>
               )}
               {r.active && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-good" title={t("req.active")} />}
               {r.error && (
-                <span className="shrink-0 rounded bg-bad/15 px-1 text-[10.5px] text-bad" title={connFailure(r, t)?.text}>
+                <span className="shrink-0 rounded bg-bad/15 px-1 text-[11.5px] text-bad" title={connFailure(r, t)?.text}>
                   {t("req.failed")}
                 </span>
               )}
             </div>
-            <div className="flex min-w-0 items-center gap-1.5 text-[11px] text-muted">
+            <div className="flex min-w-0 items-center gap-1.5 text-[12px] text-muted">
               <span className="truncate">{r.app || t("req.unknownApp")}</span>
               <span>·</span>
               <span
@@ -288,7 +288,7 @@ const Row = memo(
               <span className="truncate font-mono">{r.rule}</span>
             </div>
           </div>
-          <div className="shrink-0 pr-2 text-right font-mono text-[11px] tabular-nums text-muted">
+          <div className="shrink-0 pr-2 text-right font-mono text-[12px] tabular-nums text-muted">
             <div>{bytes(r.upload + r.download)}</div>
             <div>{r.active ? age(r.start) : clock(r.start)}</div>
           </div>
@@ -296,7 +296,7 @@ const Row = memo(
         <div className="w-24 shrink-0 pr-3 text-right">
           {!isIP(r.host) && (
             <button
-              className="btn-ghost h-7 px-2 text-[12px] opacity-0 focus:opacity-100 group-hover:opacity-100"
+              className="btn-ghost h-7 px-2 text-[13px] opacity-0 focus:opacity-100 group-hover:opacity-100"
               onClick={() => onPick(r.id, true)}
               title={t("req.siteFrom", { site: siteOf(r.host) })}
             >
@@ -366,7 +366,7 @@ function Detail({
   }, [routeFirst, r.id]);
   const fail = connFailure(r, t);
   const field = (label: string, value: React.ReactNode) => (
-    <div className="flex gap-3 py-1.5 text-[12px]">
+    <div className="flex gap-3 py-1.5 text-[13px]">
       <div className="w-20 shrink-0 text-muted">{label}</div>
       <div className="selectable min-w-0 flex-1 break-words">{value}</div>
     </div>
@@ -379,8 +379,8 @@ function Detail({
       <div className="flex items-start gap-2.5">
         <AppBadge app={r.app} size={28} />
         <div className="min-w-0 flex-1">
-          <div className="selectable break-all text-[14px] font-semibold">{r.host || r.dest_ip}</div>
-          <div className="truncate text-[12px] text-muted" title={r.process}>
+          <div className="selectable break-all text-[15px] font-semibold">{r.host || r.dest_ip}</div>
+          <div className="truncate text-[13px] text-muted" title={r.process}>
             {r.app || t("req.unknownApp")}
           </div>
         </div>
@@ -394,7 +394,7 @@ function Detail({
           <span key={i} className="flex items-center gap-1">
             {i > 0 && <ArrowRight size={10} className="text-muted" />}
             <span
-              className={`rounded px-1.5 py-px text-[12px] ${i === r.chain.length - 1 ? (n === "DIRECT" ? "bg-fg/[0.07]" : "bg-accent/15 font-medium text-accent-ink") : "text-muted"}`}
+              className={`rounded px-1.5 py-px text-[13px] ${i === r.chain.length - 1 ? (n === "DIRECT" ? "bg-fg/[0.07]" : "bg-accent/15 font-medium text-accent-ink") : "text-muted"}`}
             >
               {n}
             </span>
@@ -404,8 +404,8 @@ function Detail({
 
       {!isIP(r.host) && (
         <div className="mt-4 rounded-lg" ref={routeRef} data-route-site>
-          <div className="text-[13px] font-medium">{t("req.siteFrom", { site })}</div>
-          <div className="mb-2 mt-0.5 text-[11px] text-muted">{t("req.siteHint")}</div>
+          <div className="text-[14px] font-medium">{t("req.siteFrom", { site })}</div>
+          <div className="mb-2 mt-0.5 text-[12px] text-muted">{t("req.siteHint")}</div>
           <RouteControl
             route={route}
             countries={countries}
@@ -442,7 +442,7 @@ function Detail({
           </span>,
         )}
         {r.inbound && field(t("req.inbound"), <span className="font-mono">{r.inbound}</span>)}
-        {r.process && field(t("req.process"), <span className="font-mono text-[11px]">{r.process}</span>)}
+        {r.process && field(t("req.process"), <span className="font-mono text-[12px]">{r.process}</span>)}
         {fail &&
           field(
             t("req.error"),

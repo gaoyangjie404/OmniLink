@@ -25,7 +25,7 @@ function Field({ value, onCommit, label, width = "w-48", placeholder }: { value:
   };
   return (
     <input
-      className={`field ${width} font-mono text-[12px]`}
+      className={`field ${width} font-mono text-[13px]`}
       value={draft}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={commit}
@@ -55,16 +55,16 @@ function FakeIPFilter({ value, busy, save }: { value: string[]; busy: boolean; s
   return (
     <div className="border-b border-line/60 px-5 py-3.5" data-fake-ip-filter>
       <div className="font-medium">{t("set.fakeIPFilter")}</div>
-      <div className="mt-0.5 text-[12px] text-muted">{t("set.fakeIPFilter.hint")}</div>
+      <div className="mt-0.5 text-[13px] text-muted">{t("set.fakeIPFilter.hint")}</div>
       <textarea
-        className="field mt-2 h-28 w-full resize-y font-mono text-[12px]"
+        className="field mt-2 h-28 w-full resize-y font-mono text-[13px]"
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         placeholder={"+.example.com\ntime.apple.com\ngeosite:apple"}
         aria-label={t("set.fakeIPFilter")}
         spellCheck={false}
       />
-      <div className="mt-2 flex items-center justify-between gap-3 text-[12px] text-muted">
+      <div className="mt-2 flex items-center justify-between gap-3 text-[13px] text-muted">
         <span>{t("set.fakeIPFilter.count", { n: lines.length })}</span>
         <span className="flex gap-2">
           {dirty && (
@@ -87,7 +87,7 @@ function Row({ title, hint, children, anchor }: { title: string; hint: React.Rea
     <div className="flex items-center justify-between gap-6 border-b border-line/50 px-6 py-4 last:border-0" data-anchor={anchor}>
       <div className="min-w-0">
         <div className="font-medium">{title}</div>
-        <div className="mt-0.5 text-[12px] text-muted">{hint}</div>
+        <div className="mt-0.5 text-[13px] text-muted">{hint}</div>
       </div>
       <div className="shrink-0">{children}</div>
     </div>
@@ -128,7 +128,7 @@ function NotificationSettings() {
     <section className="card overflow-hidden" aria-label={t("set.notes")}>
       <div className="border-b border-line px-5 py-2.5">
         <div className="label">{t("set.notes")}</div>
-        <div className="mt-0.5 text-[12px] text-muted">{t("set.notes.hint")}</div>
+        <div className="mt-0.5 text-[13px] text-muted">{t("set.notes.hint")}</div>
       </div>
       {noteKinds.map((k) => (
         <Row key={k} title={t(`set.note.${k}`)} hint={t(`set.note.${k}.hint`)}>
@@ -357,7 +357,7 @@ export default function Settings() {
                     aria-pressed={currentCore === core.name}
                     aria-describedby={!core.available ? `${coreDetailsID}-${index}` : undefined}
                     onClick={() => pickCore(core.name)}
-                    className={`h-8 whitespace-nowrap rounded-full px-3 text-[13px] font-medium transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
+                    className={`h-8 whitespace-nowrap rounded-full px-3 text-[14px] font-medium transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
                       currentCore === core.name ? "bg-accent text-bg shadow-sm" : "text-muted hover:text-fg"
                     }`}
                   >
@@ -368,17 +368,17 @@ export default function Settings() {
             ) : coreListFailed ? (
               <button type="button" className="btn-ghost" onClick={() => void loadCores()}>{t("set.core.retry")}</button>
             ) : (
-              <span role="status" className="text-[12px] text-muted">{t("page.loading")}</span>
+              <span role="status" className="text-[13px] text-muted">{t("page.loading")}</span>
             )}
           </Row>
           <div aria-live="polite">
             {coreList?.cores?.map((core, index) => !core.available && (
-              <div key={core.name} id={`${coreDetailsID}-${index}`} className="break-words px-6 py-1.5 text-[12px] text-muted">
+              <div key={core.name} id={`${coreDetailsID}-${index}`} className="break-words px-6 py-1.5 text-[13px] text-muted">
                 {coreLabel(core.name)}: {core.detail || t("set.core.unavailable")}
               </div>
             ))}
             {switchWarnings.length > 0 && (
-              <ul className="space-y-1 px-6 py-2 text-[12px] text-warn">
+              <ul className="space-y-1 px-6 py-2 text-[13px] text-warn">
                 {switchWarnings.map((warning, index) => <li key={index}>{warning}</li>)}
               </ul>
             )}
@@ -484,14 +484,14 @@ export default function Settings() {
           {s.quick_links_trusted !== undefined && (
             <Row title={t("link.settings")} hint={t("link.settingsHint")}>
               {s.quick_links_trusted.length === 0 ? (
-                <span className="text-[12.5px] text-muted">{t("link.none")}</span>
+                <span className="text-[13.5px] text-muted">{t("link.none")}</span>
               ) : (
                 <div className="flex flex-col items-end gap-1.5">
                   {s.quick_links_trusted.map((k) => (
-                    <div key={k} className="flex items-center gap-2 text-[12.5px]">
+                    <div key={k} className="flex items-center gap-2 text-[13.5px]">
                       <span>{t(`link.kind.${k}` as "link.kind.mode")}</span>
                       <button
-                        className="btn-ghost h-7 px-2.5 text-[12px]"
+                        className="btn-ghost h-7 px-2.5 text-[13px]"
                         disabled={busy}
                         onClick={() => save({ quick_links_trusted: s.quick_links_trusted!.filter((x) => x !== k) })}
                       >
@@ -582,7 +582,7 @@ export default function Settings() {
 
         <details className="card overflow-hidden" data-advanced-network>
           <summary className="label cursor-pointer select-none px-5 py-2.5">{t("set.advanced")}</summary>
-          <p className="border-t border-line px-5 py-2.5 text-[12px] text-muted">{t("set.advanced.hint")}</p>
+          <p className="border-t border-line px-5 py-2.5 text-[13px] text-muted">{t("set.advanced.hint")}</p>
           <Row title={t("set.socks")} hint={t("set.socks.hint")}>
             <Field value={s.socks_listen ?? ""} label={t("set.socks")} placeholder="127.0.0.1:7892" onCommit={(v) => save({ socks_listen: v })} />
           </Row>
