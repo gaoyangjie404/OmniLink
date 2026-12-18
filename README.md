@@ -255,3 +255,11 @@ for privacy, CLI usage and activation-state behavior.
 ## Acknowledgements
 
 OmniLink is a fork of [Linker](https://github.com/chenhg5/linker) by chenhg5, with mihomo core support added. Thanks to the original author for the excellent agent-friendly foundation.
+
+### FlClash-style dashboard (v0.7.4)
+
+The home page now uses a FlClash-style dark dashboard: narrow icon rail,
+network speed card, large system-proxy / enhanced-mode toggles, larger type,
+a taller outbound-mode card with split-traffic stats (proxy/direct/block) and
+recent connections, and an editable site-test card (Google, YouTube, GitHub,
+ChatGPT, Baidu by default) with real latency checks.
