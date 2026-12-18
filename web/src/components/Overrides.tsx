@@ -35,12 +35,12 @@ export function OverridesLink({ items, label, onOpen }: { items: OverrideInfo[];
   const warned = items.some((o) => o.warnings?.length);
   if (!items.length)
     return (
-      <button type="button" className="text-[12px] text-muted hover:text-fg hover:underline" onClick={onOpen} data-overrides-link>
+      <button type="button" className="text-[13px] text-muted hover:text-fg hover:underline" onClick={onOpen} data-overrides-link>
         {label}
       </button>
     );
   return (
-    <button type="button" className="inline-flex min-w-0 items-center gap-1.5 text-[12px] text-accent2 hover:underline" onClick={onOpen} data-overrides-link>
+    <button type="button" className="inline-flex min-w-0 items-center gap-1.5 text-[13px] text-accent2 hover:underline" onClick={onOpen} data-overrides-link>
       <span className="truncate">{off ? t("ovr.countOff", { n: items.length, off }) : t("ovr.count", { n: items.length })}</span>
       {warned && <AlertTriangle size={12} className="shrink-0 text-warn" aria-label={t("ovr.hasWarnings")} />}
     </button>
@@ -98,13 +98,13 @@ export function CVRImport({ scope, onClose, onSaved }: { scope: string; onClose:
         </>
       }
     >
-      <div className="space-y-3 text-[13px]">
-        <p className="text-[12px] text-muted">{t("ovr.cvr.body")}</p>
+      <div className="space-y-3 text-[14px]">
+        <p className="text-[13px] text-muted">{t("ovr.cvr.body")}</p>
         <div className="flex flex-wrap items-center gap-2">
           <button className="btn-ghost" disabled={busy} onClick={() => file.current?.click()}>
             {t("ovr.cvr.file")}
           </button>
-          {fileName && <span className="truncate text-[12px] text-muted">{fileName}</span>}
+          {fileName && <span className="truncate text-[13px] text-muted">{fileName}</span>}
         </div>
         <input
           ref={file}
@@ -129,7 +129,7 @@ export function CVRImport({ scope, onClose, onSaved }: { scope: string; onClose:
           }}
         />
         <textarea
-          className="field h-36 w-full resize-none py-2 font-mono text-[12px]"
+          className="field h-36 w-full resize-none py-2 font-mono text-[13px]"
           aria-label={t("ovr.cvr.text")}
           placeholder={"prepend:\n  - DOMAIN-SUFFIX,example.com,DIRECT"}
           spellCheck={false}
@@ -150,7 +150,7 @@ export function CVRImport({ scope, onClose, onSaved }: { scope: string; onClose:
           <div className="rounded-lg bg-fg/[0.03] p-3" role="status" data-cvr-preview>
             <div className="mb-2 font-medium">{t("ovr.previewTitle", { name: fresh.override.name })}</div>
             <OverrideDiffView diff={fresh.diff} skipped={fresh.skipped} />
-            {!!fresh.rule_sets?.length && <div className="mt-2 text-[12px] text-muted">{t("ovr.cvr.ruleSets", { names: fresh.rule_sets.map((r) => r.name).join(", ") })}</div>}
+            {!!fresh.rule_sets?.length && <div className="mt-2 text-[13px] text-muted">{t("ovr.cvr.ruleSets", { names: fresh.rule_sets.map((r) => r.name).join(", ") })}</div>}
           </div>
         )}
       </div>
@@ -293,8 +293,8 @@ export function OverridesDialog({
         </>
       }
     >
-      <p className="mb-3 text-[12px] text-muted">{scope === SCOPE_ALL ? t("ovr.bodyAll") : t("ovr.bodySub")}</p>
-      {!items.length && <p className="rounded-lg bg-fg/[0.03] p-3 text-[13px] text-muted">{t("ovr.empty")}</p>}
+      <p className="mb-3 text-[13px] text-muted">{scope === SCOPE_ALL ? t("ovr.bodyAll") : t("ovr.bodySub")}</p>
+      {!items.length && <p className="rounded-lg bg-fg/[0.03] p-3 text-[14px] text-muted">{t("ovr.empty")}</p>}
       <ul className="space-y-2">
         {items.map((o, i) => (
           <li key={o.name} className="rounded-lg border border-line px-3 py-2.5" data-override={o.name}>
@@ -302,7 +302,7 @@ export function OverridesDialog({
               <Switch label={t("ovr.switch", { name: o.name })} on={on(o)} disabled={!!busy} onChange={(v) => toggle(o, v)} />
               <div className="min-w-0 flex-1">
                 <div className="truncate font-medium">{o.name}</div>
-                <div className="truncate text-[12px] text-muted">
+                <div className="truncate text-[13px] text-muted">
                   {on(o) ? (o.active ? opsSummary(o, t) : t("ovr.inactive")) : t("ovr.offHint")}
                 </div>
               </div>
@@ -321,7 +321,7 @@ export function OverridesDialog({
               </button>
             </div>
             {!!o.warnings?.length && (
-              <ul className="mt-1.5 space-y-0.5 text-[12px]">
+              <ul className="mt-1.5 space-y-0.5 text-[13px]">
                 {o.warnings.map((w, j) => (
                   <WarningLine key={j} w={w} />
                 ))}
@@ -329,7 +329,7 @@ export function OverridesDialog({
             )}
             {enabling?.name === o.name && (
               <div className="mt-2 rounded-lg bg-fg/[0.03] p-3" role="status" data-enable-preview>
-                <div className="mb-2 text-[13px] font-medium">{t("ovr.enableAsk", { name: o.name })}</div>
+                <div className="mb-2 text-[14px] font-medium">{t("ovr.enableAsk", { name: o.name })}</div>
                 <OverrideDiffView diff={enabling.res.diff} />
                 <div className="mt-3 flex justify-end gap-2">
                   <button className="btn-ghost" onClick={() => setEnabling(undefined)}>
@@ -350,7 +350,7 @@ export function OverridesDialog({
             )}
             {removing?.name === o.name && (
               <div className="mt-2 rounded-lg bg-fg/[0.03] p-3" role="status" data-remove-preview>
-                <div className="mb-2 text-[13px] font-medium">{t("ovr.deleteAsk", { name: o.name })}</div>
+                <div className="mb-2 text-[14px] font-medium">{t("ovr.deleteAsk", { name: o.name })}</div>
                 <OverrideDiffView diff={removing.res.diff} />
                 <div className="mt-3 flex justify-end gap-2">
                   <button className="btn-ghost" onClick={() => setRemoving(undefined)}>
@@ -392,7 +392,7 @@ function overrideOf(o: OverrideInfo): Override {
 // markShape is that quiet tag's look without its border colour, shared with
 // the Lines page's service tags (Unlock.tsx), which need a border that
 // stays visible on the current line's tint in dark mode.
-export const markShape = "inline-flex items-center gap-1 rounded border px-1 py-px text-[10px] font-medium leading-none text-muted";
+export const markShape = "inline-flex items-center gap-1 rounded border px-1 py-px text-[11px] font-medium leading-none text-muted";
 const markClass = `${markShape} border-line`;
 
 export function OverrideMark({ text, title, onOpen, tone = "" }: { text: string; title?: string; onOpen?: () => void; tone?: string }) {

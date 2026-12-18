@@ -18,11 +18,11 @@ function Chips({ items, more }: { items: string[]; more?: number }) {
   return (
     <div className="mt-1 flex flex-wrap gap-1">
       {items.map((s) => (
-        <span key={s} className="selectable rounded bg-fg/[0.07] px-1.5 py-px font-mono text-[11px]">
+        <span key={s} className="selectable rounded bg-fg/[0.07] px-1.5 py-px font-mono text-[12px]">
           {s}
         </span>
       ))}
-      {more ? <span className="px-1 text-[11px] text-muted">{t("mod.more", { n: more })}</span> : null}
+      {more ? <span className="px-1 text-[12px] text-muted">{t("mod.more", { n: more })}</span> : null}
     </div>
   );
 }
@@ -34,7 +34,7 @@ function PreviewBody({ pv }: { pv: ModulePreview }) {
     items && items.length > 0 ? (
       <div>
         <div className="label">{label}</div>
-        <div className="mt-1 max-h-40 overflow-y-auto rounded-lg bg-fg/[0.03] px-2.5 py-1.5 font-mono text-[11.5px]">
+        <div className="mt-1 max-h-40 overflow-y-auto rounded-lg bg-fg/[0.03] px-2.5 py-1.5 font-mono text-[12.5px]">
           {items.map((r) => (
             <div key={r} className={`selectable break-all ${tone}`}>
               {sign} {r}
@@ -44,11 +44,11 @@ function PreviewBody({ pv }: { pv: ModulePreview }) {
       </div>
     ) : null;
   return (
-    <div className="space-y-3 text-[13px]">
+    <div className="space-y-3 text-[14px]">
       <div>
         <div className="font-medium">{pv.name}</div>
-        {pv.description && <div className="text-[12px] text-muted">{pv.description}</div>}
-        <div className="mt-1 text-[12px] text-muted">{t("mod.counts", { rules: pv.rules, hosts: pv.hosts, dns: pv.dns_policy })}</div>
+        {pv.description && <div className="text-[13px] text-muted">{pv.description}</div>}
+        <div className="mt-1 text-[13px] text-muted">{t("mod.counts", { rules: pv.rules, hosts: pv.hosts, dns: pv.dns_policy })}</div>
       </div>
       {pv.sites.length > 0 && (
         <div>
@@ -57,7 +57,7 @@ function PreviewBody({ pv }: { pv: ModulePreview }) {
         </div>
       )}
       {pv.overrides && pv.overrides.length > 0 && (
-        <div className="rounded-lg bg-warn/10 px-3 py-2 text-[12px]">
+        <div className="rounded-lg bg-warn/10 px-3 py-2 text-[13px]">
           <div className="flex items-center gap-1.5 font-medium text-warn">
             <AlertCircle size={13} /> {t("mod.overrides")}
           </div>
@@ -81,12 +81,12 @@ function PreviewBody({ pv }: { pv: ModulePreview }) {
       {pv.skipped && pv.skipped.length > 0 && (
         <div>
           <div className="label">{t("mod.skipped")}</div>
-          <ul className="mt-1 space-y-0.5 text-[12px] text-muted">
+          <ul className="mt-1 space-y-0.5 text-[13px] text-muted">
             {pv.skipped.map((s, i) => (
               <li key={i}>{skipText(s, t)}</li>
             ))}
           </ul>
-          <div className="mt-1 text-[11px] text-muted">{t("mod.neverRun")}</div>
+          <div className="mt-1 text-[12px] text-muted">{t("mod.neverRun")}</div>
         </div>
       )}
     </div>
@@ -165,15 +165,15 @@ function AddModuleDialog({ onClose, onDone }: { onClose: () => void; onDone: () 
           {from === "url" ? (
             <label className="block">
               <span className="label">{t("mod.url")}</span>
-              <input autoFocus className="field mt-1 w-full font-mono text-[12px]" placeholder="https://…/x.sgmodule" value={url} onChange={(e) => setURL(e.target.value)} spellCheck={false} />
-              <span className="mt-1 block text-[11px] text-muted">{t("mod.urlHint")}</span>
+              <input autoFocus className="field mt-1 w-full font-mono text-[13px]" placeholder="https://…/x.sgmodule" value={url} onChange={(e) => setURL(e.target.value)} spellCheck={false} />
+              <span className="mt-1 block text-[12px] text-muted">{t("mod.urlHint")}</span>
             </label>
           ) : (
             <label className="block">
               <span className="label">{t("mod.text")}</span>
               <textarea
                 autoFocus
-                className="field mt-1 h-40 w-full resize-y py-2 font-mono text-[11.5px]"
+                className="field mt-1 h-40 w-full resize-y py-2 font-mono text-[12.5px]"
                 placeholder={"#!name=…\n[Rule]\nDOMAIN-SUFFIX,example.com,REJECT"}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
@@ -199,7 +199,7 @@ function AddModuleDialog({ onClose, onDone }: { onClose: () => void; onDone: () 
                 ]}
               />
             </div>
-            <span className="mt-1 block text-[11px] text-muted">{t("mod.viaHint")}</span>
+            <span className="mt-1 block text-[12px] text-muted">{t("mod.viaHint")}</span>
           </div>
         </div>
       )}
@@ -291,13 +291,13 @@ export function Modules({ onChanged }: { onChanged?: () => void }) {
           <div className="label flex items-center gap-1.5">
             <Package size={13} /> {t("mod.title")}
           </div>
-          <div className="mt-0.5 text-[12px] text-muted">{t("mod.hint")}</div>
+          <div className="mt-0.5 text-[13px] text-muted">{t("mod.hint")}</div>
         </div>
-        <button className="btn-ghost h-8 shrink-0 px-3 text-[12px]" onClick={() => setAdding(true)}>
+        <button className="btn-ghost h-8 shrink-0 px-3 text-[13px]" onClick={() => setAdding(true)}>
           <Plus size={13} /> {t("mod.add")}
         </button>
       </div>
-      {mods.length === 0 && <div className="px-5 py-3 text-[12px] text-muted">{t("mod.none")}</div>}
+      {mods.length === 0 && <div className="px-5 py-3 text-[13px] text-muted">{t("mod.none")}</div>}
       {mods.map((m) => {
         const expanded = open === m.name;
         return (
@@ -308,17 +308,17 @@ export function Modules({ onChanged }: { onChanged?: () => void }) {
               </button>
               <div className="min-w-[12rem] flex-1">
                 <div className={`font-medium ${m.enabled ? "" : "text-muted"}`}>{m.name}</div>
-                <div className="mt-0.5 text-[12px] text-muted">
+                <div className="mt-0.5 text-[13px] text-muted">
                   {t("mod.counts", { rules: m.rules.length, hosts: m.hosts, dns: m.dns_policy })}
                   {" · "}
                   <span className="break-all">{m.remote ? m.source : t("mod.pasted")}</span>
                   {m.left_out && m.left_out.length > 0 && <span className="text-warn"> · {t("mod.leftOut", { n: m.left_out.length })}</span>}
                 </div>
-                {m.last_error && <div className="mt-0.5 text-[12px] text-bad">{m.last_error}</div>}
+                {m.last_error && <div className="mt-0.5 text-[13px] text-bad">{m.last_error}</div>}
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 {m.update && (
-                  <button className="btn-primary h-8 px-3 text-[12px]" onClick={() => setUpdate(m.update)}>
+                  <button className="btn-primary h-8 px-3 text-[13px]" onClick={() => setUpdate(m.update)}>
                     <ArrowDownToLine size={13} /> {t("mod.updateAvailable")}
                   </button>
                 )}
@@ -334,9 +334,9 @@ export function Modules({ onChanged }: { onChanged?: () => void }) {
               </div>
             </div>
             {expanded && (
-              <div className="space-y-2 px-5 pb-3 pl-12 text-[12px]">
+              <div className="space-y-2 px-5 pb-3 pl-12 text-[13px]">
                 {m.description && <div className="text-muted">{m.description}</div>}
-                <div className="max-h-48 overflow-y-auto rounded-lg bg-fg/[0.03] px-2.5 py-1.5 font-mono text-[11.5px]">
+                <div className="max-h-48 overflow-y-auto rounded-lg bg-fg/[0.03] px-2.5 py-1.5 font-mono text-[12.5px]">
                   {m.rules.map((r, i) => (
                     <div key={i} className="selectable break-all">
                       {r}

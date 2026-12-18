@@ -104,7 +104,7 @@ function WrapChips({
   }
   return (
     <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={label}>
-      {!compact && <span className="w-11 shrink-0 text-[12px] text-muted">{label}</span>}
+      {!compact && <span className="w-11 shrink-0 text-[13px] text-muted">{label}</span>}
       <Chip on={value === "all"} onClick={() => onChange("all")}>
         {t("loc.all")}
       </Chip>
@@ -114,7 +114,7 @@ function WrapChips({
         </Chip>
       ))}
       {options.length > max && (
-        <button className="h-7 px-2 text-[12.5px] text-accent2 hover:underline" onClick={() => setOpen((v) => !v)}>
+        <button className="h-7 px-2 text-[13.5px] text-accent2 hover:underline" onClick={() => setOpen((v) => !v)}>
           {open ? t("loc.fewer") : t("loc.moreRegions", { n: options.length - max })}
         </button>
       )}
@@ -182,10 +182,10 @@ function FitChips({
           {head.map((o) => (
             <span key={o.key} className={chipClass(false)}>
               <span className="flex min-w-0 items-center gap-1.5 truncate">{o.label}</span>
-              {o.count !== undefined && <span className="shrink-0 text-[11.5px] tabular-nums">{o.count}</span>}
+              {o.count !== undefined && <span className="shrink-0 text-[12.5px] tabular-nums">{o.count}</span>}
             </span>
           ))}
-          <span className="h-7 whitespace-nowrap px-2 text-[12.5px]">{t("loc.moreRegions", { n: 99 })}</span>
+          <span className="h-7 whitespace-nowrap px-2 text-[13.5px]">{t("loc.moreRegions", { n: 99 })}</span>
         </div>
       </div>
       <Chip on={value === "all"} onClick={() => onChange("all")}>
@@ -200,7 +200,7 @@ function FitChips({
         <div className="relative shrink-0" ref={more.wrapRef} onBlur={more.onBlur}>
           <button
             ref={more.buttonRef}
-            className={`h-7 whitespace-nowrap rounded-full px-2 text-[12.5px] ${chosen && rest.includes(chosen) ? "bg-accent/[0.12] font-medium text-fg" : "text-accent2 hover:underline"}`}
+            className={`h-7 whitespace-nowrap rounded-full px-2 text-[13.5px] ${chosen && rest.includes(chosen) ? "bg-accent/[0.12] font-medium text-fg" : "text-accent2 hover:underline"}`}
             title={chosen && rest.includes(chosen) ? chosen.title : undefined}
             aria-expanded={more.open}
             aria-haspopup="dialog"
@@ -236,7 +236,7 @@ function FitChips({
 }
 
 const chipClass = (on: boolean) =>
-  `flex h-7 min-w-0 max-w-[16rem] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[12.5px] transition-colors ${
+  `flex h-7 min-w-0 max-w-[16rem] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[13.5px] transition-colors ${
     on ? "border-accent bg-accent/[0.12] font-medium text-fg" : "border-line text-muted hover:border-fg/20 hover:text-fg"
   }`;
 
@@ -244,7 +244,7 @@ export function Chip({ on, onClick, count, title, children }: { on: boolean; onC
   return (
     <button type="button" aria-pressed={on} title={title} onClick={onClick} className={chipClass(on)}>
       <span className="flex min-w-0 items-center gap-1.5 truncate">{children}</span>
-      {count !== undefined && <span className="shrink-0 tabular-nums text-[11.5px] opacity-70">{count}</span>}
+      {count !== undefined && <span className="shrink-0 tabular-nums text-[12.5px] opacity-70">{count}</span>}
     </button>
   );
 }
@@ -255,7 +255,7 @@ export function FilterSummary({ active, onClear, text }: { active: boolean; onCl
   const { t } = useT();
   if (!active) return null;
   return (
-    <div className="flex items-center gap-3 text-[12px] text-muted" data-shown>
+    <div className="flex items-center gap-3 text-[13px] text-muted" data-shown>
       <span className="tabular-nums">{text}</span>
       <button className="text-accent2 hover:underline" onClick={onClear}>
         {t("loc.clear")}
@@ -266,7 +266,7 @@ export function FilterSummary({ active, onClear, text }: { active: boolean; onCl
 
 // CurrentTag marks the item in use (the line, a group's member).
 export function CurrentTag({ children }: { children: ReactNode }) {
-  return <span className="shrink-0 rounded-full bg-accent px-2 py-px text-[11px] font-medium text-bg">{children}</span>;
+  return <span className="shrink-0 rounded-full bg-accent px-2 py-px text-[12px] font-medium text-bg">{children}</span>;
 }
 
 // currentRow: the accent bar and tint of the item in use; add `relative`.
@@ -282,7 +282,7 @@ export function DelayCell({ d, className = "", empty, inline }: { d?: Delay; cla
   const measured = !!(d && (d.ms || d.error));
   return (
     <span
-      className={`text-right text-[12px] font-medium tabular-nums ${stale ? "text-muted/60" : fail ? "text-bad" : d?.ms && d.ms < 150 ? "text-good" : d?.ms && d.ms < 300 ? "text-warn" : d?.ms ? "text-bad" : "text-muted"} ${className}`}
+      className={`text-right text-[13px] font-medium tabular-nums ${stale ? "text-muted/60" : fail ? "text-bad" : d?.ms && d.ms < 150 ? "text-good" : d?.ms && d.ms < 300 ? "text-warn" : d?.ms ? "text-bad" : "text-muted"} ${className}`}
       title={
         d?.at
           ? `${new Date(d.at).toLocaleString()}${stale ? ` · ${t("loc.stale")}` : ""}${fail ? ` · ${fail.cause ? `${fail.cause} — ${fail.raw}` : fail.raw}` : ""}`
@@ -292,7 +292,7 @@ export function DelayCell({ d, className = "", empty, inline }: { d?: Delay; cla
     >
       {fail ? fail.label : d?.ms ? `${d.ms} ms` : measured ? "" : empty}
       {measured && d?.at && (
-        <span className={`whitespace-nowrap text-muted/70 ${inline ? "ml-1.5 text-[11px]" : "block text-[10px] leading-tight"}`}>
+        <span className={`whitespace-nowrap text-muted/70 ${inline ? "ml-1.5 text-[12px]" : "block text-[11px] leading-tight"}`}>
           {inline ? `· ${ago(d.at, t)}` : ago(d.at, t)}
         </span>
       )}
@@ -403,7 +403,7 @@ export function FilterPopover({ count: n, children }: { count: number; children:
     <div className="relative shrink-0" ref={p.wrapRef} onBlur={p.onBlur}>
       <button
         ref={p.buttonRef}
-        className={`btn-ghost h-8 whitespace-nowrap px-2.5 text-[12.5px] ${n ? "border-accent text-fg" : ""}`}
+        className={`btn-ghost h-8 whitespace-nowrap px-2.5 text-[13.5px] ${n ? "border-accent text-fg" : ""}`}
         aria-expanded={p.open}
         aria-haspopup="dialog"
         onClick={p.toggle}
@@ -432,7 +432,7 @@ export function FilterPopover({ count: n, children }: { count: number; children:
 export function FilterSection({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <div className="text-[12px] font-medium text-muted">{label}</div>
+      <div className="text-[13px] font-medium text-muted">{label}</div>
       {children}
     </div>
   );
@@ -483,7 +483,7 @@ export function SearchToggle({
       <Search size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted" />
       <input
         ref={input}
-        className="field h-8 w-full pl-8 pr-8 text-[13px]"
+        className="field h-8 w-full pl-8 pr-8 text-[14px]"
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -551,7 +551,7 @@ export function ActiveFilters({ items }: { items: { key: string; label: string; 
       {items.map((f) => (
         <button
           key={f.key}
-          className="flex h-6 max-w-[18rem] items-center gap-1 rounded-full bg-accent/[0.12] pl-2.5 pr-1.5 text-[12px] hover:bg-accent/20"
+          className="flex h-6 max-w-[18rem] items-center gap-1 rounded-full bg-accent/[0.12] pl-2.5 pr-1.5 text-[13px] hover:bg-accent/20"
           onClick={f.clear}
           title={f.label}
           aria-label={t("req.removeFilter", { name: f.label })}

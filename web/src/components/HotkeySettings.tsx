@@ -25,7 +25,7 @@ function Binding({ action, view, busy, save }: { action: (typeof actions)[number
       <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
         <label className="font-medium" htmlFor={`hotkey-${action}`}>{label}</label>
         <div className="flex items-center gap-2">
-          <input id={`hotkey-${action}`} className="field w-44 font-mono text-[12px]" value={draft} disabled={busy || !view.ready}
+          <input id={`hotkey-${action}`} className="field w-44 font-mono text-[13px]" value={draft} disabled={busy || !view.ready}
             placeholder={t("hotkey.unbound")} aria-label={t("hotkey.input", { action: label })} aria-invalid={!!problem}
             aria-describedby={problem ? `hotkey-error-${action}` : undefined}
             onChange={(e) => { setDraft(e.target.value); setError(undefined); }}
@@ -33,19 +33,19 @@ function Binding({ action, view, busy, save }: { action: (typeof actions)[number
               if (e.key === "Enter" && !busy) { e.preventDefault(); void commit(draft); }
               if (e.key === "Escape") { setDraft(value); setError(undefined); }
             }} spellCheck={false} autoComplete="off" />
-          <button className="btn-ghost text-[12px]" disabled={busy || !view.ready || (draft === value && !!view.active[action]) || (!draft && !value)}
+          <button className="btn-ghost text-[13px]" disabled={busy || !view.ready || (draft === value && !!view.active[action]) || (!draft && !value)}
             onClick={() => void commit(draft)}>{t("hotkey.save")}</button>
-          <button className="btn-ghost text-[12px]" disabled={busy || !view.ready || (!value && !draft)}
+          <button className="btn-ghost text-[13px]" disabled={busy || !view.ready || (!value && !draft)}
             onClick={() => { setDraft(""); void commit(""); }} aria-label={t("hotkey.clearAction", { action: label })}>{t("hotkey.clear")}</button>
         </div>
       </div>
-      {problem && <div id={`hotkey-error-${action}`} className="mt-2 max-w-full break-words text-[12px] text-bad" role="alert">{t("hotkey.failed")} {problem}</div>}
-      {actionProblem && <div className="mt-2 max-w-full break-words text-[12px] text-bad" role="alert">{t("hotkey.actionFailed")} {actionProblem}</div>}
-      {notices.length > 0 && <div className="mt-2 max-w-full break-words text-[12px] text-warn" role="status">
+      {problem && <div id={`hotkey-error-${action}`} className="mt-2 max-w-full break-words text-[13px] text-bad" role="alert">{t("hotkey.failed")} {problem}</div>}
+      {actionProblem && <div className="mt-2 max-w-full break-words text-[13px] text-bad" role="alert">{t("hotkey.actionFailed")} {actionProblem}</div>}
+      {notices.length > 0 && <div className="mt-2 max-w-full break-words text-[13px] text-warn" role="status">
         {t("hotkey.notice")}
         <ul className="mt-1 space-y-1">{notices.map((notice, i) => <li key={i}>{notice}</li>)}</ul>
       </div>}
-      {!problem && value && view.active[action] && <div className="mt-1 text-[12px] text-muted">{t("hotkey.active")}</div>}
+      {!problem && value && view.active[action] && <div className="mt-1 text-[13px] text-muted">{t("hotkey.active")}</div>}
     </div>
   );
 }
@@ -89,9 +89,9 @@ export function HotkeySettings() {
     <section className="card overflow-hidden" aria-label={t("hotkey.title")}>
       <div className="border-b border-line px-5 py-3">
         <div className="label">{t("hotkey.title")}</div>
-        <div className="mt-1 text-[12px] text-muted">{t("hotkey.hint")}</div>
-        <div className="mt-1 text-[12px] text-muted">{t("hotkey.example")}</div>
-        {!view.ready && <div className="mt-1 text-[12px] text-muted">{t("hotkey.starting")}</div>}
+        <div className="mt-1 text-[13px] text-muted">{t("hotkey.hint")}</div>
+        <div className="mt-1 text-[13px] text-muted">{t("hotkey.example")}</div>
+        {!view.ready && <div className="mt-1 text-[13px] text-muted">{t("hotkey.starting")}</div>}
       </div>
       {actions.map((action) => <Binding key={action} action={action} view={view} busy={busy} save={save} />)}
     </section>

@@ -63,7 +63,7 @@ export function RouteDialog({ conn, onClose, onDone }: { conn: Connection; onClo
       <div className="mt-0.5 text-accent">{icon}</div>
       <div className="min-w-0">
         <div className="truncate font-medium">{title}</div>
-        <div className="truncate text-[11px] text-muted">{sub}</div>
+        <div className="truncate text-[12px] text-muted">{sub}</div>
       </div>
     </button>
   );
@@ -95,7 +95,7 @@ export function RouteDialog({ conn, onClose, onDone }: { conn: Connection; onClo
               <button
                 key={p}
                 onClick={() => setPolicy(p)}
-                className={`rounded-md border px-2.5 py-1 text-[12px] transition-colors ${
+                className={`rounded-md border px-2.5 py-1 text-[13px] transition-colors ${
                   policy === p ? "border-accent bg-accent text-bg" : "border-line hover:border-fg/20"
                 }`}
               >
@@ -104,17 +104,17 @@ export function RouteDialog({ conn, onClose, onDone }: { conn: Connection; onClo
             ))}
           </div>
         </label>
-        <div className="rounded-lg bg-fg/[0.03] p-3 text-[12px]">
+        <div className="rounded-lg bg-fg/[0.03] p-3 text-[13px]">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-muted">{t("route.now")}</span>
             <span className="rounded bg-fg/[0.07] px-1.5 py-px">{before?.chain?.join(" → ") ?? conn.chain.join(" → ")}</span>
             <ArrowRight size={12} className="text-muted" />
             <span className="rounded bg-accent px-1.5 py-px font-medium text-bg">{policy}</span>
           </div>
-          <div className="mt-2 font-mono text-[11px] text-muted">{rule}</div>
-          {scope === "app" && <div className="mt-1 text-[11px] text-muted">{t("route.appHint")}</div>}
+          <div className="mt-2 font-mono text-[12px] text-muted">{rule}</div>
+          {scope === "app" && <div className="mt-1 text-[12px] text-muted">{t("route.appHint")}</div>}
         </div>
-        <label className="flex items-center gap-2 text-[13px]">
+        <label className="flex items-center gap-2 text-[14px]">
           <input type="checkbox" checked={now} onChange={(e) => setNow(e.target.checked)} />
           {t("route.reconnect")}
         </label>

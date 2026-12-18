@@ -272,7 +272,7 @@ export function CheckButton({ u, lines, disabled }: { u: Unlock; lines: string[]
   );
 }
 
-const noteClass = "flex items-center gap-2 rounded-lg bg-accent/[0.08] px-3 py-2 text-[12.5px]";
+const noteClass = "flex items-center gap-2 rounded-lg bg-accent/[0.08] px-3 py-2 text-[13.5px]";
 
 // UnlockNotes are the lines under the toolbar: the check under way, the
 // first-use note (once on this device), services that asked to slow down.

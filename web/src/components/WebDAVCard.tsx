@@ -117,7 +117,7 @@ export function WebDAVCard({ onRestore }: { onRestore: (req: RestoreSource, labe
         <CloudUpload size={19} className="mt-0.5 shrink-0 text-muted" />
         <div className="min-w-0 flex-1">
           <h2 className="font-semibold">{t("webdav.title")}</h2>
-          <p className="mt-1 text-[12px] leading-relaxed text-muted">{t("webdav.hint")}</p>
+          <p className="mt-1 text-[13px] leading-relaxed text-muted">{t("webdav.hint")}</p>
         </div>
         {configured || open ? (
           <Switch label={t("webdav.title")} on={d.enabled} disabled={!!busy || !configured} onChange={(v) => apply({ enabled: v })} />
@@ -129,7 +129,7 @@ export function WebDAVCard({ onRestore }: { onRestore: (req: RestoreSource, labe
       </div>
       {(configured || open) && (
       <>
-      <div className="grid gap-3 text-[12.5px] sm:grid-cols-2">
+      <div className="grid gap-3 text-[13.5px] sm:grid-cols-2">
         <label className="space-y-1 sm:col-span-2">
           <span className="text-muted">{t("webdav.url")}</span>
           <input className="field w-full" value={url} placeholder="https://dav.example.com/linker" onChange={(e) => setURL(e.target.value)} spellCheck={false} autoComplete="off" data-webdav-url />
@@ -142,7 +142,7 @@ export function WebDAVCard({ onRestore }: { onRestore: (req: RestoreSource, labe
           <span className="flex items-center justify-between text-muted">
             {t("webdav.password")}
             {d.password_set && (
-              <button type="button" className="text-[11.5px] text-accent hover:underline disabled:opacity-50" disabled={!!busy} onClick={() => apply({ clear_password: true })} data-webdav-forget-password>
+              <button type="button" className="text-[12.5px] text-accent hover:underline disabled:opacity-50" disabled={!!busy} onClick={() => apply({ clear_password: true })} data-webdav-forget-password>
                 {t("webdav.forget")}
               </button>
             )}
@@ -159,13 +159,13 @@ export function WebDAVCard({ onRestore }: { onRestore: (req: RestoreSource, labe
         </label>
       </div>
       {isHTTP(url) && (
-        <p className="flex items-start gap-2 rounded-lg bg-warn/10 px-3 py-2 text-[12px] text-warn" role="alert" data-webdav-http>
+        <p className="flex items-start gap-2 rounded-lg bg-warn/10 px-3 py-2 text-[13px] text-warn" role="alert" data-webdav-http>
           <TriangleAlert size={14} className="mt-0.5 shrink-0" />
           {t("webdav.plainHTTP")}
         </p>
       )}
       <div className="space-y-2">
-        <label className="flex cursor-pointer items-start gap-2.5 text-[12px]">
+        <label className="flex cursor-pointer items-start gap-2.5 text-[13px]">
           <input type="checkbox" className="mt-0.5" checked={d.include_secrets} disabled={!!busy || (!d.passphrase_set && !passphrase)} onChange={(e) => apply({ include_secrets: e.target.checked, ...(passphrase ? { passphrase } : {}) })} data-webdav-secrets />
           <span>
             <span className="font-medium">{t("webdav.includeSecrets")}</span>
@@ -173,7 +173,7 @@ export function WebDAVCard({ onRestore }: { onRestore: (req: RestoreSource, labe
           </span>
         </label>
         <input
-          className="field ml-6 w-[calc(100%-1.5rem)] max-w-sm text-[12.5px]"
+          className="field ml-6 w-[calc(100%-1.5rem)] max-w-sm text-[13.5px]"
           type="password"
           value={passphrase}
           placeholder={d.passphrase_set ? t("webdav.saved.placeholder") : t("webdav.passphrase")}
@@ -185,7 +185,7 @@ export function WebDAVCard({ onRestore }: { onRestore: (req: RestoreSource, labe
         {d.passphrase_set && (
           <button
             type="button"
-            className="ml-2 text-[11.5px] text-accent hover:underline disabled:opacity-50"
+            className="ml-2 text-[12.5px] text-accent hover:underline disabled:opacity-50"
             disabled={!!busy || d.include_secrets}
             title={d.include_secrets ? t("webdav.forgetPassphraseHint") : undefined}
             onClick={() => apply({ clear_passphrase: true })}
@@ -195,7 +195,7 @@ export function WebDAVCard({ onRestore }: { onRestore: (req: RestoreSource, labe
           </button>
         )}
       </div>
-      <div className="grid gap-3 text-[12.5px] sm:grid-cols-2">
+      <div className="grid gap-3 text-[13.5px] sm:grid-cols-2">
         <label className="flex items-center justify-between gap-3">
           <span className="text-muted">{t("webdav.keep")}</span>
           <select className="field h-8 w-40 py-0" value={d.keep} disabled={!!busy} onChange={(e) => apply({ keep: Number(e.target.value) })}>
@@ -212,12 +212,12 @@ export function WebDAVCard({ onRestore }: { onRestore: (req: RestoreSource, labe
           <span className="text-muted">{t("webdav.deviceName")}</span>
           <input className="field h-8 w-40" value={device} maxLength={32} onChange={(e) => setDevice(e.target.value)} spellCheck={false} autoComplete="off" data-webdav-device />
         </label>
-        <label className="flex cursor-pointer items-center gap-2.5 text-[12px]">
+        <label className="flex cursor-pointer items-center gap-2.5 text-[13px]">
           <input type="checkbox" checked={d.via_proxy} disabled={!!busy} onChange={(e) => apply({ via_proxy: e.target.checked })} />
           <span>{t("webdav.viaProxy")}</span>
         </label>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3 text-[12px] text-muted">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3 text-[13px] text-muted">
         <span>
           {t("webdav.last", { when: when(d.last_upload) })} · {t("webdav.device", { name: d.device })} · {t(`webdav.store.${d.secret_store.kind === "keychain" ? "keychain" : d.secret_store.kind === "dpapi" ? "dpapi" : "file"}`)}
         </span>
@@ -242,11 +242,11 @@ export function WebDAVCard({ onRestore }: { onRestore: (req: RestoreSource, labe
             {listing ? <Loader2 size={13} className="animate-spin" /> : <CloudDownload size={13} />}
             {t("webdav.restoreFrom")}
           </button>
-          {files && files.length === 0 && <p className="mt-2 text-[12px] text-muted">{t("webdav.noFiles")}</p>}
+          {files && files.length === 0 && <p className="mt-2 text-[13px] text-muted">{t("webdav.noFiles")}</p>}
           {files && files.length > 0 && (
             <div className="mt-3 divide-y divide-line rounded-lg border border-line">
               {files.map((f) => (
-                <div key={f.name} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-[12px]" data-webdav-file={f.name}>
+                <div key={f.name} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-[13px]" data-webdav-file={f.name}>
                   <span className="min-w-0">
                     <span className="font-medium">{when(f.created_at)}</span>
                     <span className="text-muted">
@@ -259,7 +259,7 @@ export function WebDAVCard({ onRestore }: { onRestore: (req: RestoreSource, labe
                   <span className="flex items-center gap-2">
                     {f.encrypted && !d.passphrase_set && (
                       <input
-                        className="field h-7 w-40 text-[12px]"
+                        className="field h-7 w-40 text-[13px]"
                         type="password"
                         placeholder={t("webdav.passphrase")}
                         aria-label={t("webdav.passphrase")}
@@ -279,12 +279,12 @@ export function WebDAVCard({ onRestore }: { onRestore: (req: RestoreSource, labe
         </div>
       )}
       {d.secret_store.note && (
-        <p className="text-[11.5px] text-muted">
+        <p className="text-[12.5px] text-muted">
           {STORE_NOTES.includes(d.secret_store.note_code ?? "") ? t(`webdav.storeNote.${d.secret_store.note_code}` as Key) : d.secret_store.note}
         </p>
       )}
       {d.last_error && (
-        <p className="rounded-lg bg-bad/10 px-3 py-2 text-[12px] text-bad" role="alert">
+        <p className="rounded-lg bg-bad/10 px-3 py-2 text-[13px] text-bad" role="alert">
           {t("webdav.failed", { n: d.failures ?? 1 })} {d.last_error}
         </p>
       )}

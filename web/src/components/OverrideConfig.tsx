@@ -32,7 +32,7 @@ export function OverrideConfig() {
       setBusy(false);
     }
   };
-  const area = "field w-full font-mono text-[12px] leading-relaxed";
+  const area = "field w-full font-mono text-[13px] leading-relaxed";
   const block = (
     title: string,
     merge: string,
@@ -45,12 +45,12 @@ export function OverrideConfig() {
     onScriptOn: (v: boolean) => void,
   ) => (
     <div className="space-y-2 border-t border-line/60 px-5 py-4 first:border-0">
-      <div className="text-[13px] font-medium">{title}</div>
-      <label className="flex items-center gap-2 text-[12px] text-muted">
+      <div className="text-[14px] font-medium">{title}</div>
+      <label className="flex items-center gap-2 text-[13px] text-muted">
         <input type="checkbox" checked={mergeOn} onChange={(e) => onMergeOn(e.target.checked)} /> {t("ovc.merge")}
       </label>
       <textarea className={area} rows={5} value={merge} onChange={(e) => onMerge(e.target.value)} placeholder={"prepend-rules:\n  - DOMAIN-SUFFIX,example.com,DIRECT"} spellCheck={false} />
-      <label className="flex items-center gap-2 text-[12px] text-muted">
+      <label className="flex items-center gap-2 text-[13px] text-muted">
         <input type="checkbox" checked={scriptOn} onChange={(e) => onScriptOn(e.target.checked)} /> {t("ovc.script")}
       </label>
       <textarea className={area} rows={5} value={script} onChange={(e) => onScript(e.target.value)} placeholder={"function main(config) {\n  return config;\n}"} spellCheck={false} />
@@ -59,8 +59,8 @@ export function OverrideConfig() {
   return (
     <section className="card overflow-hidden">
       <div className="px-5 pt-4">
-        <div className="text-[14px] font-semibold">{t("ovc.title")}</div>
-        <p className="mt-0.5 text-[12px] text-muted">{t("ovc.hint")}</p>
+        <div className="text-[15px] font-semibold">{t("ovc.title")}</div>
+        <p className="mt-0.5 text-[13px] text-muted">{t("ovc.hint")}</p>
       </div>
       {block(t("ovc.global"), cfg.global_merge, cfg.global_merge_on, cfg.global_script, cfg.global_script_on,
         (v) => set({ global_merge: v }), (v) => set({ global_merge_on: v }),
@@ -71,12 +71,12 @@ export function OverrideConfig() {
           (v) => setSub(i, { script: v }), (v) => setSub(i, { script_on: v })),
       )}
       <div className="space-y-2 border-t border-line/60 px-5 py-4">
-        <div className="text-[13px] font-medium">{t("ovc.custom")}</div>
-        <p className="text-[12px] text-muted">{t("ovc.customHint")}</p>
+        <div className="text-[14px] font-medium">{t("ovc.custom")}</div>
+        <p className="text-[13px] text-muted">{t("ovc.customHint")}</p>
         <textarea className={area} rows={4} value={(cfg.custom_rules ?? []).join("\n")}
           onChange={(e) => set({ custom_rules: e.target.value.split("\n").map((x) => x.trim()).filter(Boolean) })} spellCheck={false} />
-        <div className="text-[13px] font-medium">{t("ovc.rulesets")}</div>
-        <p className="text-[12px] text-muted">{t("ovc.rulesetsHint")}</p>
+        <div className="text-[14px] font-medium">{t("ovc.rulesets")}</div>
+        <p className="text-[13px] text-muted">{t("ovc.rulesetsHint")}</p>
         <textarea className={area} rows={3} value={(cfg.rule_sets ?? []).map((r) => `${r.name},${r.url}`).join("\n")}
           onChange={(e) => set({ rule_sets: e.target.value.split("\n").map((x) => x.trim()).filter(Boolean).map((line) => {
             const i = line.indexOf(",");

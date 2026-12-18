@@ -49,11 +49,11 @@ function ConnectCard() {
       <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-accent/10 blur-3xl" />
       <div className="relative flex items-center gap-2">
         <Sparkles size={16} className="text-accent" />
-        <h2 className="text-[15px] font-semibold">{t("ag.connect")}</h2>
+        <h2 className="text-[16px] font-semibold">{t("ag.connect")}</h2>
       </div>
-      <p className="relative mt-1 text-[12px] text-muted">{t("ag.connectBody")}</p>
+      <p className="relative mt-1 text-[13px] text-muted">{t("ag.connectBody")}</p>
       <div className="relative mt-3 rounded-lg border border-line bg-bg/60 p-3">
-        <p className="selectable text-[13px] leading-relaxed">{text}</p>
+        <p className="selectable text-[14px] leading-relaxed">{text}</p>
         <div className="mt-3 flex justify-end">
           <button
             className="btn-primary"
@@ -68,7 +68,7 @@ function ConnectCard() {
           </button>
         </div>
       </div>
-      <ol className="relative mt-3 grid gap-2 text-[12px] text-muted sm:grid-cols-3">
+      <ol className="relative mt-3 grid gap-2 text-[13px] text-muted sm:grid-cols-3">
         <li>1. {t("ag.step1")}</li>
         <li>2. {t("ag.step2")}</li>
         <li>3. {t("ag.step3")}</li>
@@ -87,17 +87,17 @@ export default function Agents() {
         <section className="card p-5">
           <div className="flex items-center gap-2">
             <Plug size={16} className="text-accent" />
-            <h2 className="text-[14px] font-semibold">{t("ag.mcp")}</h2>
+            <h2 className="text-[15px] font-semibold">{t("ag.mcp")}</h2>
           </div>
-          <p className="mt-1 text-[12px] text-muted">{t("ag.mcpBody")}</p>
-          <code className="selectable mt-3 block rounded-lg bg-fg/[0.04] px-3 py-2 font-mono text-[12px]">claude mcp add linker -- linker mcp</code>
+          <p className="mt-1 text-[13px] text-muted">{t("ag.mcpBody")}</p>
+          <code className="selectable mt-3 block rounded-lg bg-fg/[0.04] px-3 py-2 font-mono text-[13px]">claude mcp add linker -- linker mcp</code>
         </section>
         <section className="card p-5">
           <div className="flex items-center gap-2">
             <Bot size={16} className="text-accent" />
-            <h2 className="text-[14px] font-semibold">{t("ag.built")}</h2>
+            <h2 className="text-[15px] font-semibold">{t("ag.built")}</h2>
           </div>
-          <ul className="mt-3 grid gap-2 text-[13px] text-fg/85 sm:grid-cols-2">
+          <ul className="mt-3 grid gap-2 text-[14px] text-fg/85 sm:grid-cols-2">
             {features.map(([en, cn, tw]) => (
               <li key={en}>• {pick(lang, en, cn, tw)}</li>
             ))}
@@ -106,13 +106,13 @@ export default function Agents() {
         <section className="card overflow-hidden">
           <div className="flex items-center gap-2 border-b border-line px-4 py-2.5">
             <Terminal size={14} className="text-muted" />
-            <h2 className="text-[14px] font-semibold">{t("ag.try")}</h2>
+            <h2 className="text-[15px] font-semibold">{t("ag.try")}</h2>
           </div>
           <div className="divide-y divide-line/60">
             {examples.map(([en, cn, tw, cmd]) => (
               <div key={cmd} className="flex items-center gap-4 px-4 py-2.5">
                 <div className="w-56 shrink-0 text-muted">{pick(lang, en, cn, tw)}</div>
-                <code className="selectable min-w-0 flex-1 truncate font-mono text-[12px]">{cmd}</code>
+                <code className="selectable min-w-0 flex-1 truncate font-mono text-[13px]">{cmd}</code>
               </div>
             ))}
           </div>

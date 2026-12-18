@@ -24,7 +24,7 @@ export function WarningLine({ w }: { w: OverrideWarning }) {
       <span className="min-w-0 break-words">
         {warnLabel(w, t)}
         {w.node && w.code !== "override.insecure" ? ` (${w.node})` : ""}
-        <span className="ml-1 font-mono text-[11px] text-muted">{w.text}</span>
+        <span className="ml-1 font-mono text-[12px] text-muted">{w.text}</span>
       </span>
     </li>
   );
@@ -34,12 +34,12 @@ function DiffSection({ title, children }: { title: string; children: ReactNode }
   return (
     <div className="space-y-1">
       <div className="label">{title}</div>
-      <ul className="space-y-0.5 text-[12px]">{children}</ul>
+      <ul className="space-y-0.5 text-[13px]">{children}</ul>
     </div>
   );
 }
 
-export const Mono = ({ children, className = "" }: { children: ReactNode; className?: string }) => <span className={`selectable break-all font-mono text-[11.5px] ${className}`}>{children}</span>;
+export const Mono = ({ children, className = "" }: { children: ReactNode; className?: string }) => <span className={`selectable break-all font-mono text-[12.5px] ${className}`}>{children}</span>;
 
 // securityChange: the change turns certificate checks off or sends
 // credentials unencrypted through another node.
@@ -62,7 +62,7 @@ export function OverrideDiffView({ diff, skipped }: { diff: OverrideDiff; skippe
   return (
     <div className="space-y-3" data-diff>
       {(!!diff.insecure?.length || security.length > 0) && (
-        <div className="rounded-lg border border-bad/40 bg-bad/[0.06] p-3 text-[12px] text-bad" role="alert" data-security>
+        <div className="rounded-lg border border-bad/40 bg-bad/[0.06] p-3 text-[13px] text-bad" role="alert" data-security>
           <div className="flex items-center gap-1.5 font-medium">
             <ShieldAlert size={13} /> {t("ovr.security")}
           </div>
@@ -70,12 +70,12 @@ export function OverrideDiffView({ diff, skipped }: { diff: OverrideDiff; skippe
           {security.map((w, i) => (
             <div key={i} className="mt-1 break-words">
               {warnLabel(w, t)}
-              {w.node ? ` (${w.node})` : ""} <span className="font-mono text-[11px] opacity-80">{w.text}</span>
+              {w.node ? ` (${w.node})` : ""} <span className="font-mono text-[12px] opacity-80">{w.text}</span>
             </div>
           ))}
         </div>
       )}
-      {nothing && <div className="text-[12px] text-muted">{t("ovr.noChange")}</div>}
+      {nothing && <div className="text-[13px] text-muted">{t("ovr.noChange")}</div>}
       {(!!n.added?.length || !!n.removed?.length || !!n.changed?.length) && (
         <DiffSection title={t("ovr.diff.nodes")}>
           {n.added?.map((x) => (
@@ -129,7 +129,7 @@ export function OverrideDiffView({ diff, skipped }: { diff: OverrideDiff; skippe
         <DiffSection title={t("ovr.diff.rules")}>
           {r.added?.map((x, i) => (
             <li key={`a${i}`} className="flex min-w-0 items-baseline gap-2">
-              <span className="w-10 shrink-0 text-right font-mono text-[11px] tabular-nums text-muted">#{x.at}</span>
+              <span className="w-10 shrink-0 text-right font-mono text-[12px] tabular-nums text-muted">#{x.at}</span>
               <Mono className="text-good">+ {x.line}</Mono>
             </li>
           ))}
@@ -141,9 +141,9 @@ export function OverrideDiffView({ diff, skipped }: { diff: OverrideDiff; skippe
           ))}
           {r.moved?.map((x, i) => (
             <li key={`m${i}`} className="flex min-w-0 items-baseline gap-2">
-              <span className="w-10 shrink-0 text-right font-mono text-[11px] tabular-nums text-muted">#{x.to}</span>
+              <span className="w-10 shrink-0 text-right font-mono text-[12px] tabular-nums text-muted">#{x.to}</span>
               <Mono>{x.line}</Mono>
-              <span className="shrink-0 text-[11px] text-muted">{t("ovr.diff.moved", { from: x.from, to: x.to })}</span>
+              <span className="shrink-0 text-[12px] text-muted">{t("ovr.diff.moved", { from: x.from, to: x.to })}</span>
             </li>
           ))}
         </DiffSection>

@@ -62,13 +62,13 @@
    the user picked dark. Settings → Appearance sets data-theme on <html>. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: 10 10 11;
-    --panel: 22 22 24;
-    --sidebar: 15 15 17;
-    --line: 40 40 44;
-    --fg: 236 236 238;
-    --muted: 142 142 150;
-    --soft: 90 90 98;
+    --bg: 25 22 22;
+    --panel: 38 34 34;
+    --sidebar: 30 27 27;
+    --line: 58 52 52;
+    --fg: 246 242 240;
+    --muted: 172 164 162;
+    --soft: 110 102 100;
     --good: 132 186 150;
     --warn: 218 182 118;
     --bad: 222 136 124;
@@ -82,13 +82,13 @@
 }
 
 :root[data-theme="dark"] {
-  --bg: 10 10 11;
-  --panel: 22 22 24;
-  --sidebar: 15 15 17;
-  --line: 40 40 44;
-  --fg: 236 236 238;
-  --muted: 142 142 150;
-  --soft: 90 90 98;
+  --bg: 25 22 22;
+  --panel: 38 34 34;
+  --sidebar: 30 27 27;
+  --line: 58 52 52;
+  --fg: 246 242 240;
+  --muted: 172 164 162;
+  --soft: 110 102 100;
   --good: 132 186 150;
   --warn: 218 182 118;
   --bad: 222 136 124;
@@ -156,7 +156,7 @@ body,
 
 body {
   @apply bg-bg text-fg font-sans antialiased;
-  font-size: 13px;
+  font-size: 14px;
   -webkit-user-select: none;
   user-select: none;
   cursor: default;
@@ -225,7 +225,7 @@ select,
     @apply bg-panel rounded-[20px] shadow-card border border-line/60;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-full px-4 h-9 text-[13px] font-medium transition-all disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-1.5 rounded-full px-4 h-9 text-[14px] font-medium transition-all disabled:opacity-50;
   }
   .btn-primary {
     @apply btn bg-accent text-bg;
@@ -240,10 +240,10 @@ select,
     @apply inline-flex items-center justify-center rounded-full w-8 h-8 text-muted hover:text-fg hover:bg-fg/[0.06];
   }
   .field {
-    @apply h-9 rounded-xl border border-line bg-panel px-3.5 text-[13px] outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 placeholder:text-muted/70;
+    @apply h-9 rounded-xl border border-line bg-panel px-3.5 text-[14px] outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 placeholder:text-muted/70;
   }
   .label {
-    @apply text-[11px] font-semibold uppercase tracking-wide text-muted;
+    @apply text-[12px] font-semibold uppercase tracking-wide text-muted;
   }
 }
 

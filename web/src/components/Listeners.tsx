@@ -60,13 +60,13 @@ export function Listeners() {
       <div className="label flex items-center gap-2 border-y border-line px-5 py-2">
         <span className="flex-1">{t("lis.title")}</span>
         {!editing && (
-          <button className="btn-ghost h-7 px-2.5 text-[12px] normal-case tracking-normal" disabled={busy} onClick={() => setEditing("new")} data-listener-add>
+          <button className="btn-ghost h-7 px-2.5 text-[13px] normal-case tracking-normal" disabled={busy} onClick={() => setEditing("new")} data-listener-add>
             <Plus size={13} />
             {t("lis.add")}
           </button>
         )}
       </div>
-      <p className="px-5 py-2.5 text-[12px] text-muted">{t("lis.hint")}</p>
+      <p className="px-5 py-2.5 text-[13px] text-muted">{t("lis.hint")}</p>
       {editing && (
         <ListenerForm
           initial={editing === "new" ? undefined : editing}
@@ -78,7 +78,7 @@ export function Listeners() {
           onSave={async (l) => (await run(() => api.setListener(l))) && setEditing(undefined)}
         />
       )}
-      {list.length === 0 && !editing && <div className="px-5 pb-3 text-[12px] text-muted">{t("lis.none")}</div>}
+      {list.length === 0 && !editing && <div className="px-5 pb-3 text-[13px] text-muted">{t("lis.none")}</div>}
       {list.map((l) => {
         const open = listenerOpen(l.listen);
         const bare = open && !l.users?.length;
@@ -89,11 +89,11 @@ export function Listeners() {
                 <span className="truncate font-medium">{l.name}</span>
                 {!!l.users?.length && <Lock size={12} className="shrink-0 text-muted" aria-label={t("lis.hasUsers")} />}
               </div>
-              <div className="truncate text-[12px] text-muted">
+              <div className="truncate text-[13px] text-muted">
                 <span className="font-mono">{l.listen}</span> · {t(`lis.type.${l.type}`)} · {routeText(l, t)}
               </div>
               {bare && (
-                <div className="mt-1 flex items-center gap-1.5 text-[12px] text-warn" data-listener-warning>
+                <div className="mt-1 flex items-center gap-1.5 text-[13px] text-warn" data-listener-warning>
                   <AlertTriangle size={12} className="shrink-0" />
                   {t("lis.openWarn")}
                 </div>
@@ -161,7 +161,7 @@ function ListenerForm({
       ...(username.trim() ? { users: [{ username: username.trim(), password }] } : {}),
     });
   const row = "flex flex-wrap items-center gap-3";
-  const lbl = "w-24 shrink-0 text-[13px]";
+  const lbl = "w-24 shrink-0 text-[14px]";
   return (
     <div className="space-y-3 border-t border-line/60 bg-fg/[0.02] px-5 py-4" data-listener-form>
       <div className={row}>
@@ -169,8 +169,8 @@ function ListenerForm({
           {t("lis.name")}
         </label>
         <input id="lis-name" className="field w-48" value={name} disabled={!!initial} placeholder="work" onChange={(e) => setName(e.target.value)} autoFocus={!initial} />
-        {clash && <span className="text-[12px] text-bad">{t("lis.nameTaken")}</span>}
-        {badName && <span className="text-[12px] text-bad">{t("lis.nameBad")}</span>}
+        {clash && <span className="text-[13px] text-bad">{t("lis.nameTaken")}</span>}
+        {badName && <span className="text-[13px] text-bad">{t("lis.nameBad")}</span>}
       </div>
       <div className={row}>
         <span className={lbl}>{t("lis.typeLabel")}</span>
@@ -189,7 +189,7 @@ function ListenerForm({
           {t("lis.listen")}
         </label>
         <input id="lis-listen" className="field w-48 font-mono" value={listen} onChange={(e) => setListen(e.target.value)} />
-        <span className="text-[12px] text-muted">{badListen ? <span className="text-bad">{t("lis.listenBad")}</span> : t("lis.listenHint")}</span>
+        <span className="text-[13px] text-muted">{badListen ? <span className="text-bad">{t("lis.listenBad")}</span> : t("lis.listenHint")}</span>
       </div>
       <div className={row}>
         <span className={lbl}>{t("lis.routeLabel")}</span>
@@ -217,9 +217,9 @@ function ListenerForm({
               ))}
             </select>
           ) : (
-            <span className="text-[12px] text-muted">{t("lis.noTables")}</span>
+            <span className="text-[13px] text-muted">{t("lis.noTables")}</span>
           )}
-          <span className="text-[12px] text-muted">{t("lis.tableHint")}</span>
+          <span className="text-[13px] text-muted">{t("lis.tableHint")}</span>
         </div>
       )}
       {route === "policy" && (
@@ -251,10 +251,10 @@ function ListenerForm({
           onFocus={() => password === "***" && setPassword("")}
           onChange={(e) => setPassword(e.target.value)}
         />
-        {halfUser && <span className="text-[12px] text-bad">{t("lis.userBoth")}</span>}
+        {halfUser && <span className="text-[13px] text-bad">{t("lis.userBoth")}</span>}
       </div>
       {bare && (
-        <div className="flex items-start gap-1.5 text-[12px] text-warn" data-listener-form-warning>
+        <div className="flex items-start gap-1.5 text-[13px] text-warn" data-listener-form-warning>
           <AlertTriangle size={13} className="mt-px shrink-0" />
           {t("lis.openWarn")}
         </div>

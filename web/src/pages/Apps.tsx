@@ -67,7 +67,7 @@ export default function Apps() {
         {setAside && (
           // Per-app choices are rules; Global and Direct set rules aside.
           <div className="card flex items-center gap-4 border-l-2 border-warn px-5 py-3.5">
-            <p className="flex-1 text-[13px] leading-relaxed">{t(`apps.modeNotice.${status!.mode as "global" | "direct"}`)}</p>
+            <p className="flex-1 text-[14px] leading-relaxed">{t(`apps.modeNotice.${status!.mode as "global" | "direct"}`)}</p>
             <button
               className="btn-ghost shrink-0"
               onClick={() =>
@@ -96,12 +96,12 @@ export default function Apps() {
                 <div key={a.path} className="flex items-center gap-4 px-5 py-3.5">
                   <AppIcon key={a.path} app={a} />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-[14px] font-medium">{a.name}</div>
+                    <div className="truncate text-[15px] font-medium">{a.name}</div>
                     {a.routes?.length ? (
                       // Where its open connections go now, by route: one app often
                       // talks to its server through a line and to a mainland
                       // service directly.
-                      <div className="flex items-center gap-1.5 truncate text-[12px] text-muted">
+                      <div className="flex items-center gap-1.5 truncate text-[13px] text-muted">
                         {t("apps.now")}
                         {a.routes.map((r, i) => {
                           const hosts = r.hosts ?? [];
@@ -118,7 +118,7 @@ export default function Apps() {
                         })}
                       </div>
                     ) : (
-                      <div className="flex items-center gap-1 truncate text-[12px] text-muted">
+                      <div className="flex items-center gap-1 truncate text-[13px] text-muted">
                         {via && t("apps.now")}
                         {p && <Flag code={p.code} size={13} />}
                         {via && ` ${via}`}
@@ -141,11 +141,11 @@ export default function Apps() {
           </div>
         ) : null}
         {hidden > 0 && (
-          <button className="px-1 text-[13px] text-accent2 hover:underline" onClick={() => setShowBackground((v) => !v)}>
+          <button className="px-1 text-[14px] text-accent2 hover:underline" onClick={() => setShowBackground((v) => !v)}>
             {showBackground ? t("apps.hideBackground") : t("apps.showBackground", { n: hidden })}
           </button>
         )}
-        <p className="px-1 text-[12px] leading-relaxed text-muted">{t("apps.note")}</p>
+        <p className="px-1 text-[13px] leading-relaxed text-muted">{t("apps.note")}</p>
       </div>
     </>
   );

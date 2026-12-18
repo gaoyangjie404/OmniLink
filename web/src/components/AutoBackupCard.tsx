@@ -54,11 +54,11 @@ export function AutoBackupCard({ onSaved }: { onSaved: () => void }) {
         <CalendarClock size={19} className="mt-0.5 shrink-0 text-muted" />
         <div className="min-w-0 flex-1">
           <h2 className="font-semibold">{t("autobackup.title")}</h2>
-          <p className="mt-1 text-[12px] leading-relaxed text-muted">{t("autobackup.hint")}</p>
+          <p className="mt-1 text-[13px] leading-relaxed text-muted">{t("autobackup.hint")}</p>
         </div>
         <Switch label={t("autobackup.title")} on={a.enabled} disabled={busy} onChange={(v) => set({ enabled: v })} />
       </div>
-      <div className="grid gap-3 text-[12.5px] sm:grid-cols-2">
+      <div className="grid gap-3 text-[13.5px] sm:grid-cols-2">
         <label className="flex items-center justify-between gap-3">
           <span className="text-muted">{t("autobackup.interval")}</span>
           <select className="field h-8 w-40 py-0" value={a.interval} disabled={busy} onChange={(e) => set({ interval: e.target.value })} data-autobackup-interval>
@@ -82,14 +82,14 @@ export function AutoBackupCard({ onSaved }: { onSaved: () => void }) {
           </select>
         </label>
       </div>
-      <label className="flex cursor-pointer items-start gap-2.5 text-[12px]">
+      <label className="flex cursor-pointer items-start gap-2.5 text-[13px]">
         <input type="checkbox" className="mt-0.5" checked={a.only_when_changed} disabled={busy} onChange={(e) => set({ only_when_changed: e.target.checked })} />
         <span>
           <span className="font-medium">{t("autobackup.onlyChanged")}</span>
           <span className="block text-muted">{t("autobackup.onlyChangedHint")}</span>
         </span>
       </label>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3 text-[12px] text-muted">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3 text-[13px] text-muted">
         <span>
           {t("autobackup.last", { when: when(a.last_run) })}
           {a.enabled && a.next_run ? ` · ${t("autobackup.next", { when: when(a.next_run) })}` : ""}
@@ -101,7 +101,7 @@ export function AutoBackupCard({ onSaved }: { onSaved: () => void }) {
         </button>
       </div>
       {a.last_error && (
-        <p className="rounded-lg bg-bad/10 px-3 py-2 text-[12px] text-bad" role="alert">
+        <p className="rounded-lg bg-bad/10 px-3 py-2 text-[13px] text-bad" role="alert">
           {t("autobackup.failed", { n: a.failures ?? 1 })} {a.last_error}
         </p>
       )}

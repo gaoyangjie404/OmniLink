@@ -68,14 +68,14 @@ export function LinesFromSwitch() {
           className={`${popoverClass} w-[20rem] space-y-2`}
           style={p.pos}
         >
-          <div className="px-1 text-[12px] leading-snug text-muted">{t("loc.linesNote")}</div>
+          <div className="px-1 text-[13px] leading-snug text-muted">{t("loc.linesNote")}</div>
           <div className="space-y-0.5" role="radiogroup" aria-label={t("loc.linesTitle")}>
             {options.map((o) => (
               <button
                 key={o.id || "all"}
                 role="radio"
                 aria-checked={o.id === cur}
-                className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] hover:bg-fg/[0.05] ${o.id === cur ? "font-medium" : ""}`}
+                className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[14px] hover:bg-fg/[0.05] ${o.id === cur ? "font-medium" : ""}`}
                 onClick={() => {
                   p.close(true);
                   use(o.id);
@@ -84,7 +84,7 @@ export function LinesFromSwitch() {
               >
                 <span className="flex w-4 shrink-0 justify-center text-accent">{o.id === cur && <Check size={14} />}</span>
                 <span className="min-w-0 flex-1 truncate">{o.label}</span>
-                <span className="shrink-0 text-[12px] tabular-nums text-muted">{o.lines}</span>
+                <span className="shrink-0 text-[13px] tabular-nums text-muted">{o.lines}</span>
               </button>
             ))}
           </div>
@@ -103,7 +103,7 @@ export function LinesFromNote() {
   const cur = status?.lines_from;
   if (!cur) return null;
   return (
-    <div className="flex items-center gap-2 rounded-lg bg-accent/[0.08] px-3 py-2 text-[12.5px]" role="status" data-lines-from>
+    <div className="flex items-center gap-2 rounded-lg bg-accent/[0.08] px-3 py-2 text-[13.5px]" role="status" data-lines-from>
       <Rss size={13} className="shrink-0 text-accent" />
       <span className="min-w-0 flex-1 truncate">{t("loc.linesOnly", { name: sourceName(cur, status, t) })}</span>
       <button className="shrink-0 text-accent2 hover:underline" onClick={() => use("")}>

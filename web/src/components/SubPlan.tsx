@@ -56,7 +56,7 @@ export function PlanBar({ usage, compact }: { usage: SubscriptionUsage; compact?
           <div className={`h-full rounded-full ${tone}`} style={{ width: `${Math.max(pct, 1)}%` }} />
         </div>
       )}
-      <div className={`mt-1 flex items-start gap-1.5 text-[12px] leading-snug ${bad ? "text-bad" : warn ? "text-warn" : "text-muted"}`}>
+      <div className={`mt-1 flex items-start gap-1.5 text-[13px] leading-snug ${bad ? "text-bad" : warn ? "text-warn" : "text-muted"}`}>
         {(bad || warn) && <AlertTriangle size={12} className="mt-0.5 shrink-0" />}
         <span className="min-w-0">
           {alertText(usage, t)}

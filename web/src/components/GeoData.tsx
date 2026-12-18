@@ -41,7 +41,7 @@ export function GeoBanner({ geo, onDownload, onCancel }: { geo: GeoDataStatus; o
       <div className="flex items-center justify-between gap-6">
         <div className="min-w-0">
           <div className="font-medium">{t("geo.needed")}</div>
-          <div className="mt-0.5 text-[12px] text-muted">
+          <div className="mt-0.5 text-[13px] text-muted">
             {geo.downloading ? t("geo.downloading", { progress: progressText(geo) }) : geo.error ? t("geo.failed", { error: geo.error }) : t("geo.needed.hint")}
           </div>
           {geo.downloading && geo.total ? (
@@ -80,7 +80,7 @@ export function GeoRow({ geo, onDownload }: { geo?: GeoDataStatus; onDownload: (
     <div className="flex items-center justify-between gap-6 border-b border-line/50 px-6 py-4 last:border-0" data-geo-row>
       <div className="min-w-0">
         <div className="font-medium">{t("geo.title")}</div>
-        <div className="mt-0.5 text-[12px] text-muted">{hint}</div>
+        <div className="mt-0.5 text-[13px] text-muted">{hint}</div>
       </div>
       <button className="btn-ghost shrink-0" disabled={geo.downloading} onClick={onDownload} data-geo-download>
         {geo.downloading ? t("geo.downloadingShort") : geo.installed ? t("geo.update") : t("geo.download")}

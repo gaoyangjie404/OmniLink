@@ -47,7 +47,7 @@ export function NetworkPolicies() {
           <div className="font-medium">
             {!data?.known ? t("np.reading") : !online ? t("np.offline") : <CurrentNetwork info={data} />}
           </div>
-          <div className="mt-0.5 text-[12px] text-muted">
+          <div className="mt-0.5 text-[13px] text-muted">
             {data?.policy ? t("np.inForce", { name: data.policy }) : t("np.hint")}
             {online && n?.ssid_hidden ? " " + t("np.ssidHidden") : ""}
           </div>
@@ -73,7 +73,7 @@ export function NetworkPolicies() {
           <div className="w-4 shrink-0 text-accent">{p.name === data?.policy && <Check size={14} aria-label={t("np.active")} />}</div>
           <div className="min-w-0 flex-1">
             <div className="truncate font-medium">{p.name}</div>
-            <div className="truncate text-[12px] text-muted" title={label(p).when}>
+            <div className="truncate text-[13px] text-muted" title={label(p).when}>
               {label(p).when} → {label(p).does}
             </div>
           </div>
@@ -99,7 +99,7 @@ function CurrentNetwork({ info }: { info: NetworkInfo }) {
   return (
     <span>
       {t("np.now", { kind })}
-      {details.length > 0 && <span className="ml-2 font-mono text-[12px] font-normal text-muted">{details.join(" · ")}</span>}
+      {details.length > 0 && <span className="ml-2 font-mono text-[13px] font-normal text-muted">{details.join(" · ")}</span>}
     </span>
   );
 }
@@ -149,16 +149,16 @@ function AddForm({
     });
   return (
     <div className="space-y-3 border-b border-line/60 bg-fg/[0.02] px-5 py-4">
-      <div className="text-[12px] text-muted">{t("np.formHint")}</div>
+      <div className="text-[13px] text-muted">{t("np.formHint")}</div>
       <div className="flex flex-wrap items-center gap-3">
-        <label className="w-20 shrink-0 text-[13px]" htmlFor="np-name">
+        <label className="w-20 shrink-0 text-[14px]" htmlFor="np-name">
           {t("np.name")}
         </label>
         <input id="np-name" className="field w-48" placeholder={t("np.namePlaceholder")} value={name} onChange={(e) => setName(e.target.value)} autoFocus />
-        {clash && <span className="text-[12px] text-bad">{t("np.nameTaken")}</span>}
+        {clash && <span className="text-[13px] text-bad">{t("np.nameTaken")}</span>}
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <span className="w-20 shrink-0 text-[13px]">{t("np.modeLabel")}</span>
+        <span className="w-20 shrink-0 text-[14px]">{t("np.modeLabel")}</span>
         <Segmented<ModeChoice>
           value={mode}
           onChange={setMode}
@@ -172,7 +172,7 @@ function AddForm({
       </div>
       {group && (
         <div className="flex flex-wrap items-center gap-3">
-          <label className="w-20 shrink-0 text-[13px]" htmlFor="np-line">
+          <label className="w-20 shrink-0 text-[14px]" htmlFor="np-line">
             {t("np.line", { group: group.name })}
           </label>
           <select id="np-line" className="field w-56" value={member} onChange={(e) => setMember(e.target.value)}>

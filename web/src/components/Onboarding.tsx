@@ -112,11 +112,11 @@ export function Onboarding({ onExit }: { onExit: (state: GuideState) => void }) 
     >
       <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-soft/30 text-accent">{icon}</span>
       <span className="min-w-0 flex-1">
-        <span className="flex flex-wrap items-center gap-2 text-[14px] font-semibold">
+        <span className="flex flex-wrap items-center gap-2 text-[15px] font-semibold">
           {title}
-          {badge && <span className="rounded-full bg-accent px-2 py-px text-[10.5px] font-medium text-bg">{badge}</span>}
+          {badge && <span className="rounded-full bg-accent px-2 py-px text-[11.5px] font-medium text-bg">{badge}</span>}
         </span>
-        <span className="mt-0.5 block text-[12.5px] leading-snug text-muted">{body}</span>
+        <span className="mt-0.5 block text-[13.5px] leading-snug text-muted">{body}</span>
       </span>
     </button>
   );
@@ -127,7 +127,7 @@ export function Onboarding({ onExit }: { onExit: (state: GuideState) => void }) 
       <div className="mx-auto w-full max-w-[640px] px-8 pb-10">
         <div className="flex items-center justify-between gap-4">
           <h1 className="text-[22px] font-semibold tracking-tight">{t("onb.title")}</h1>
-          <button className="shrink-0 text-[13px] text-muted hover:text-fg hover:underline" onClick={() => exit("skipped")}>
+          <button className="shrink-0 text-[14px] text-muted hover:text-fg hover:underline" onClick={() => exit("skipped")}>
             {t("onb.skip")}
           </button>
         </div>
@@ -135,13 +135,13 @@ export function Onboarding({ onExit }: { onExit: (state: GuideState) => void }) 
           {steps.map((s, i) => (
             <li key={s.n} className="flex min-w-0 flex-1 items-center gap-2" aria-current={s.n === step ? "step" : undefined}>
               <span
-                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold ${
+                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold ${
                   s.n < step ? "bg-good text-bg" : s.n === step ? "bg-accent text-bg" : "bg-fg/10 text-muted"
                 }`}
               >
                 {s.n < step ? <Check size={13} strokeWidth={3} /> : s.n}
               </span>
-              <span className={`truncate text-[13px] ${s.n === step ? "font-semibold" : "text-muted"}`}>{s.label}</span>
+              <span className={`truncate text-[14px] ${s.n === step ? "font-semibold" : "text-muted"}`}>{s.label}</span>
               {i < steps.length - 1 && <span className="h-px min-w-3 flex-1 bg-line" />}
             </li>
           ))}
@@ -149,7 +149,7 @@ export function Onboarding({ onExit }: { onExit: (state: GuideState) => void }) 
 
         {step === 1 && (
           <section className="mt-6 space-y-3">
-            <p className="text-[13px] leading-relaxed text-muted">{t("onb.importBody")}</p>
+            <p className="text-[14px] leading-relaxed text-muted">{t("onb.importBody")}</p>
             {found.slice(0, 1).map((p) => (
               <Card
                 key={p.id}
@@ -168,21 +168,21 @@ export function Onboarding({ onExit }: { onExit: (state: GuideState) => void }) 
         {step === 2 && (
           <section className="mt-6 space-y-3">
             <div className="card p-4">
-              <div className="text-[12px] text-muted">{t("onb.chosen")}</div>
-              <div className="mt-1 flex items-center gap-2 text-[16px] font-semibold">
+              <div className="text-[13px] text-muted">{t("onb.chosen")}</div>
+              <div className="mt-1 flex items-center gap-2 text-[17px] font-semibold">
                 <Sparkles size={16} className="text-accent" />
                 {chosen && chosen !== "DIRECT" ? lineName(status, chosen, t("home.auto")) : t("home.noLine")}
                 {chosen && delays?.[chosen] && (
-                  <span className={`text-[13px] font-medium ${delays[chosen].error ? "text-bad" : "text-good"}`}>
+                  <span className={`text-[14px] font-medium ${delays[chosen].error ? "text-bad" : "text-good"}`}>
                     {delays[chosen].error ? t("q.down") : t("net.ms", { ms: delays[chosen].ms ?? 0 })}
                   </span>
                 )}
               </div>
-              <p className="mt-1 text-[12.5px] leading-snug text-muted">{t("onb.chosenBody")}</p>
+              <p className="mt-1 text-[13.5px] leading-snug text-muted">{t("onb.chosenBody")}</p>
             </div>
             {!delays && (
               <div className="card flex flex-wrap items-center gap-3 p-4">
-                <p className="min-w-0 flex-1 text-[12.5px] leading-snug text-muted">{status.running ? t("onb.testBody") : t("onb.testStartBody")}</p>
+                <p className="min-w-0 flex-1 text-[13.5px] leading-snug text-muted">{status.running ? t("onb.testBody") : t("onb.testStartBody")}</p>
                 <button className="btn-primary shrink-0" disabled={busy} onClick={test}>
                   {busy && <Loader2 size={13} className="animate-spin" />} {t("onb.test")}
                 </button>
@@ -199,7 +199,7 @@ export function Onboarding({ onExit }: { onExit: (state: GuideState) => void }) 
                       role="listitem"
                       disabled={busy}
                       onClick={() => group && !active && run(async () => void (await api.select(group.name, m)))}
-                      className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-[13px] ${active ? "bg-soft/20" : "hover:bg-fg/[0.03]"}`}
+                      className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-[14px] ${active ? "bg-soft/20" : "hover:bg-fg/[0.03]"}`}
                     >
                       <span className="min-w-0 flex-1 truncate">{lineName(status, m, t("home.auto"))}</span>
                       <span className={`shrink-0 tabular-nums ${d?.error ? "text-bad" : "text-muted"}`}>{d ? (d.error ? t("q.down") : t("net.ms", { ms: d.ms ?? 0 })) : "—"}</span>
@@ -209,7 +209,7 @@ export function Onboarding({ onExit }: { onExit: (state: GuideState) => void }) 
                 })}
               </div>
             )}
-            {delays && lines.length > 0 && lines.every((m) => delays[m]?.error) && <p className="text-[12.5px] text-bad">{t("onb.allDown")}</p>}
+            {delays && lines.length > 0 && lines.every((m) => delays[m]?.error) && <p className="text-[13.5px] text-bad">{t("onb.allDown")}</p>}
             <div className="flex justify-between gap-2 pt-1">
               <button className="btn-ghost" onClick={() => setStep(1)}>
                 {t("onb.back")}
@@ -223,7 +223,7 @@ export function Onboarding({ onExit }: { onExit: (state: GuideState) => void }) 
 
         {step === 3 && !onWith && (
           <section className="mt-6 space-y-3">
-            <p className="text-[13px] leading-relaxed text-muted">{t("onb.onBody")}</p>
+            <p className="text-[14px] leading-relaxed text-muted">{t("onb.onBody")}</p>
             <Card
               icon={<Globe2 size={17} />}
               title={t("onb.proxy")}
@@ -263,12 +263,12 @@ export function Onboarding({ onExit }: { onExit: (state: GuideState) => void }) 
             <div className="card flex items-start gap-3 p-4">
               {unreachable ? <XCircle size={22} className="mt-0.5 shrink-0 text-bad" /> : <ShieldCheck size={22} className={`mt-0.5 shrink-0 ${checks ? "text-good" : "text-muted"}`} />}
               <div>
-                <div className="text-[16px] font-semibold">{t(!checks ? "onb.turnedOn" : unreachable ? "onb.onButDown" : "onb.online")}</div>
-                <p className="mt-0.5 text-[12.5px] text-muted">{t(onWith === "proxy" ? "onb.onlineProxy" : "onb.onlineTun")}</p>
+                <div className="text-[17px] font-semibold">{t(!checks ? "onb.turnedOn" : unreachable ? "onb.onButDown" : "onb.online")}</div>
+                <p className="mt-0.5 text-[13.5px] text-muted">{t(onWith === "proxy" ? "onb.onlineProxy" : "onb.onlineTun")}</p>
               </div>
             </div>
-            <div className="card p-4 text-[13px]">
-              <div className="text-[12px] text-muted">{t("onb.check")}</div>
+            <div className="card p-4 text-[14px]">
+              <div className="text-[13px] text-muted">{t("onb.check")}</div>
               {!checks ? (
                 <div className="mt-2 flex items-center gap-2 text-muted">
                   <Loader2 size={13} className="animate-spin" /> {t("onb.checking")}
@@ -286,7 +286,7 @@ export function Onboarding({ onExit }: { onExit: (state: GuideState) => void }) 
                   ))}
                 </ul>
               )}
-              {unreachable && <p className="mt-2 text-[12.5px] text-bad">{t("onb.checkFailed")}</p>}
+              {unreachable && <p className="mt-2 text-[13.5px] text-bad">{t("onb.checkFailed")}</p>}
             </div>
             <div className="flex justify-end">
               <button className="btn-primary" onClick={() => exit("done")}>

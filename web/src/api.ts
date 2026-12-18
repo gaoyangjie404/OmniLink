@@ -643,6 +643,12 @@ export interface DNSQueryResult {
   live_error?: string;
 }
 
+export interface Site {
+  id: string;
+  name: string;
+  url: string;
+}
+
 export interface SiteResult {
   id: string;
   name: string;
@@ -1075,7 +1081,7 @@ export const api = {
   answerLink: (id: string, allow: boolean, remember: boolean) =>
     call<{ done: boolean; change?: Change }>("POST", `/v1/app/action/${encodeURIComponent(id)}`, { allow, remember }),
   traffic: () => call<Traffic>("GET", "/v1/traffic"),
-  checkSites: () => call<SiteResult[]>("POST", "/v1/check", {}),
+  checkSites: (sites?: Site[]) => call<SiteResult[]>("POST", "/v1/check", sites ? { sites } : {}, 15000),
   apps: () => call<{ apps: AppInfo[] }>("GET", "/v1/apps"),
   diagnose: () => call<Diagnosis>("POST", "/v1/diagnose", {}),
   setNickname: (name: string, nickname: string) => call<Change>("POST", "/v1/nodes/nickname", { name, nickname }),

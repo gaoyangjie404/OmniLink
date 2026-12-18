@@ -76,9 +76,9 @@ export function RuleSets({ onChanged }: { onChanged?: () => void }) {
   };
 
   const status = (s: RuleSetInfo) => {
-    if (s.error) return <div className="mt-0.5 flex items-start gap-1 text-[12px] text-bad"><AlertCircle size={12} className="mt-[3px] shrink-0" /><span className="break-all">{t(s.updated_at ? "rs.failed" : "rs.failedFirst", { error: s.error })}</span></div>;
-    if (s.loaded === "core") return <div className="mt-0.5 text-[12px] text-muted">{t("rs.loaded.core")}</div>;
-    if (s.loaded === "waiting") return <div className="mt-0.5 text-[12px] text-warn">{t("rs.loaded.waiting")}</div>;
+    if (s.error) return <div className="mt-0.5 flex items-start gap-1 text-[13px] text-bad"><AlertCircle size={12} className="mt-[3px] shrink-0" /><span className="break-all">{t(s.updated_at ? "rs.failed" : "rs.failedFirst", { error: s.error })}</span></div>;
+    if (s.loaded === "core") return <div className="mt-0.5 text-[13px] text-muted">{t("rs.loaded.core")}</div>;
+    if (s.loaded === "waiting") return <div className="mt-0.5 text-[13px] text-warn">{t("rs.loaded.waiting")}</div>;
     return null;
   };
 
@@ -89,16 +89,16 @@ export function RuleSets({ onChanged }: { onChanged?: () => void }) {
           <div className="label flex items-center gap-1.5">
             <Database size={13} /> {t("rs.title")}
           </div>
-          <div className="mt-0.5 text-[12px] text-muted">{t("rs.hint")}</div>
+          <div className="mt-0.5 text-[13px] text-muted">{t("rs.hint")}</div>
         </div>
         {sets.length > 0 && (
-          <button className="btn-ghost h-8 shrink-0 px-3 text-[12px]" disabled={!!busy} onClick={() => update()}>
+          <button className="btn-ghost h-8 shrink-0 px-3 text-[13px]" disabled={!!busy} onClick={() => update()}>
             {busy === "*" ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />} {t("rs.updateAll")}
           </button>
         )}
       </div>
       {rd && pending.length > 0 && (
-        <div data-testid="rule-data" className={`flex items-start gap-2 border-b border-line px-5 py-2.5 text-[12px] ${rd.error && !rd.downloading ? "text-bad" : "text-warn"}`}>
+        <div data-testid="rule-data" className={`flex items-start gap-2 border-b border-line px-5 py-2.5 text-[13px] ${rd.error && !rd.downloading ? "text-bad" : "text-warn"}`}>
           {rd.downloading ? <Loader2 size={13} className="mt-[2px] shrink-0 animate-spin" /> : <AlertCircle size={13} className="mt-[2px] shrink-0" />}
           <span className="min-w-0 flex-1 break-words">
             {rd.downloading
@@ -108,21 +108,21 @@ export function RuleSets({ onChanged }: { onChanged?: () => void }) {
                 : t("rs.data.waiting", { names: pending.join(", ") })}
           </span>
           {!rd.downloading && (
-            <button className="btn-ghost h-7 shrink-0 px-2.5 text-[12px]" disabled={!!busy} onClick={() => run(pending)}>
+            <button className="btn-ghost h-7 shrink-0 px-2.5 text-[13px]" disabled={!!busy} onClick={() => run(pending)}>
               {busy === pending[0] ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />} {t("rs.data.retry")}
             </button>
           )}
         </div>
       )}
-      {data && sets.length === 0 && <div className="px-5 py-3 text-[12px] text-muted">{t("rs.none")}</div>}
+      {data && sets.length === 0 && <div className="px-5 py-3 text-[13px] text-muted">{t("rs.none")}</div>}
       {sets.map((s) => (
         <div key={s.name} className="flex items-start gap-4 border-b border-line/60 px-5 py-3 last:border-0">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <span className="break-all font-medium">{s.name}</span>
-              <span className="rounded bg-fg/[0.07] px-1.5 py-px text-[11px] text-muted">{t(`rs.kind.${s.kind}`)}</span>
+              <span className="rounded bg-fg/[0.07] px-1.5 py-px text-[12px] text-muted">{t(`rs.kind.${s.kind}`)}</span>
             </div>
-            <div className="mt-0.5 text-[12px] text-muted">
+            <div className="mt-0.5 text-[13px] text-muted">
               {s.updated_at ? t("rs.updated", { when: when(s.updated_at) }) : t("rs.never")}
               {s.bytes ? ` · ${bytes(s.bytes)}` : ""}
               {s.rules ? ` · ${t("rs.rules", { n: s.rules })}` : ""}
@@ -156,7 +156,7 @@ export function RuleSets({ onChanged }: { onChanged?: () => void }) {
             </>
           }
         >
-          <p className="text-[13px]">{t("rs.confirm.body", { names: confirm.reason })}</p>
+          <p className="text-[14px]">{t("rs.confirm.body", { names: confirm.reason })}</p>
         </Modal>
       )}
     </section>

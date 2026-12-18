@@ -41,6 +41,23 @@ async function main() {
         res.end(JSON.stringify({ calls: testCalls }));
         return;
       }
+      // Fake website test: real /v1/check would dial the internet
+      // through the self-test node (port 9). Answer from the request's
+      // own site list so edit/add flows see their sites come back.
+      if (req.url.startsWith("/v1/check") && req.method === "POST") {
+        let body = "";
+        req.on("data", (c) => (body += c));
+        req.on("end", () => {
+          let sites = [];
+          try { sites = JSON.parse(body || "{}").sites || []; } catch {}
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end(JSON.stringify(sites.map((x) => ({
+            ...x, ok: true, ms: x.id === "baidu.com" ? 18 : 118, status: 200,
+            via: x.id === "baidu.com" ? "DIRECT" : "Tokyo 01",
+          }))));
+        });
+        return;
+      }
       // Fake delays so Home's fastest-lines list has clickable rows.
       if (req.url.startsWith("/v1/delays")) {
         const at = new Date().toISOString();
@@ -133,6 +150,45 @@ async function main() {
     const stRules = await (await fetch(`${base}/v1/status`)).json();
     if (stRules.rules !== 1) throw new Error("status rules should be 1, got " + stRules.rules);
     console.log("PASS home core info card, status rules=1");
+    // Website-test card beside the core info, outbound card stretched
+    // so its bottom aligns with the core card's bottom.
+    const siteCard = page.locator("[data-site-test]");
+    if (!(await siteCard.count())) throw new Error("website-test card missing on Home");
+    const siteText = await siteCard.innerText();
+    if (!/网站测试|Website test/.test(siteText) || !siteText.includes("google.com") || !siteText.includes("baidu.com"))
+      throw new Error("website-test rows missing: " + siteText);
+    const align = await page.evaluate(() => {
+      const o = document.querySelector("[data-outbound-card]")?.getBoundingClientRect();
+      const c = document.querySelector("[data-core-info]")?.getBoundingClientRect();
+      const st = document.querySelector("[data-site-test]")?.getBoundingClientRect();
+      return { outbound: o?.bottom, core: c?.bottom, site: st?.bottom, siteLeft: st?.left, coreRight: c?.right };
+    });
+    if (Math.abs(align.outbound - align.core) > 2) throw new Error("outbound bottom not aligned with core: " + JSON.stringify(align));
+    if (Math.abs(align.site - align.core) > 2) throw new Error("site-test bottom not aligned with core: " + JSON.stringify(align));
+    if (!(align.siteLeft > align.coreRight)) throw new Error("site-test card not right of core info: " + JSON.stringify(align));
+    console.log("PASS website-test card, outbound/core/site bottoms aligned");
+    // Split stats (A+B) inside the outbound card: title + recent list.
+    const split = page.locator("[data-split-stats]");
+    if (!(await split.count())) throw new Error("split stats missing in outbound card");
+    const splitText = await split.innerText();
+    if (!/分流命中|Split/.test(splitText) || !/最近连接|Recent connections/.test(splitText))
+      throw new Error("split stats rows missing: " + splitText);
+    console.log("PASS split stats A+B in outbound card");
+    // Edit dialog: add a site, save, it persists and shows on the card.
+    await page.locator("[data-site-edit]").click();
+    await page.waitForTimeout(400);
+    await page.locator("[data-site-add]").click();
+    const nameInputs = page.locator('input[placeholder*="哔哩哔哩"], input[placeholder*="Bilibili"]');
+    const hostInputs = page.locator('input[placeholder*="bilibili.com"]');
+    await nameInputs.last().fill("哔哩哔哩");
+    await hostInputs.last().fill("bilibili.com");
+    await page.locator("[data-site-save]").click();
+    await page.waitForTimeout(600);
+    if (!(await page.locator('[data-site-row="bilibili.com"]').count()))
+      throw new Error("added site did not appear on website-test card");
+    const savedSites = await page.evaluate(() => localStorage.getItem("linker.siteTestSites") || "");
+    if (!savedSites.includes("bilibili.com")) throw new Error("site list not persisted: " + savedSites);
+    console.log("PASS website-test edit adds and persists a site");
     // Bundled MiSans subset actually loads and leads the font stack.
     const fontOK = await page.evaluate(async () => {
       await document.fonts.load('13px "MiSans"', "已连接");

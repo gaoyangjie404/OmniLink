@@ -49,11 +49,11 @@ export function DurationChoice({ value, onChange }: { value: Duration; onChange:
   const late = tonight().getTime() - Date.now() < 2 * 60e3;
   const end = endOf(value);
   const pill = (on: boolean) =>
-    `h-6 whitespace-nowrap rounded-md px-2.5 text-[12px] font-medium transition-colors ${on ? "bg-panel text-fg shadow-sm" : "text-muted hover:text-fg"}`;
+    `h-6 whitespace-nowrap rounded-md px-2.5 text-[13px] font-medium transition-colors ${on ? "bg-panel text-fg shadow-sm" : "text-muted hover:text-fg"}`;
   return (
     <div className="space-y-1.5 border-b border-line/70 px-2 pb-2.5 pt-1.5" role="group" aria-label={t("dur.label")} data-duration>
       <div className="flex items-center gap-2">
-        <span className="text-[12px] text-muted">{t("dur.label")}</span>
+        <span className="text-[13px] text-muted">{t("dur.label")}</span>
         <div className="inline-flex rounded-lg bg-fg/[0.06] p-0.5">
           <button type="button" className={pill(!temp)} aria-pressed={!temp} onClick={() => onChange("always")}>
             {t("dur.always")}
@@ -72,13 +72,13 @@ export function DurationChoice({ value, onChange }: { value: Duration; onChange:
                 type="button"
                 aria-pressed={value === d}
                 onClick={() => onChange(d)}
-                className={`h-6 rounded-md border px-2 text-[12px] ${value === d ? "border-accent bg-accent/10 text-fg" : "border-line text-muted hover:text-fg"}`}
+                className={`h-6 rounded-md border px-2 text-[13px] ${value === d ? "border-accent bg-accent/10 text-fg" : "border-line text-muted hover:text-fg"}`}
               >
                 {t(`dur.${d as "1h"}`)}
               </button>
             ))}
           </div>
-          <p className="text-[11.5px] leading-snug text-muted">
+          <p className="text-[12.5px] leading-snug text-muted">
             {t("dur.tempHint")}
             {end && ` ${t("dur.ends", { when: whenText(end.toISOString()) })}`}
           </p>
@@ -121,7 +121,7 @@ export function TempTag({ rule, onChanged }: { rule: TempRule; onChanged: () => 
     <div className="relative shrink-0" ref={p.wrapRef} onBlur={p.onBlur}>
       <button
         ref={p.buttonRef}
-        className="flex h-6 items-center gap-1 whitespace-nowrap rounded-md bg-accent/10 px-2 text-[11.5px] font-medium text-accent-ink hover:bg-accent/15"
+        className="flex h-6 items-center gap-1 whitespace-nowrap rounded-md bg-accent/10 px-2 text-[12.5px] font-medium text-accent-ink hover:bg-accent/15"
         aria-expanded={p.open}
         aria-haspopup="dialog"
         title={t("temp.ends", { when: whenText(rule.expires) })}
@@ -140,22 +140,22 @@ export function TempTag({ rule, onChanged }: { rule: TempRule; onChanged: () => 
           style={p.pos}
         >
           <div>
-            <div className="text-[13px] font-medium">{what}</div>
-            <div className="mt-0.5 text-[12px] text-muted">
+            <div className="text-[14px] font-medium">{what}</div>
+            <div className="mt-0.5 text-[13px] text-muted">
               {t("temp.ends", { when: whenText(rule.expires) })} · {left}
             </div>
-            <div className="mt-1 text-[11.5px] leading-snug text-muted">{t("dur.tempHint")}</div>
+            <div className="mt-1 text-[12.5px] leading-snug text-muted">{t("dur.tempHint")}</div>
           </div>
           <div className="flex items-center gap-2">
             <button
-              className="btn-ghost h-8 px-3 text-[12px]"
+              className="btn-ghost h-8 px-3 text-[13px]"
               aria-label={t("temp.extendAria", { what })}
               disabled={busy}
               onClick={() => act(() => api.extendTemp(rule.id, { until: new Date(new Date(rule.expires).getTime() + 3600e3).toISOString() }))}
             >
               {t("temp.extend")}
             </button>
-            <button className="btn-ghost h-8 px-3 text-[12px]" aria-label={t("temp.removeAria", { what })} disabled={busy} onClick={() => act(() => api.removeTemp(rule.id))}>
+            <button className="btn-ghost h-8 px-3 text-[13px]" aria-label={t("temp.removeAria", { what })} disabled={busy} onClick={() => act(() => api.removeTemp(rule.id))}>
               <X size={13} /> {t("temp.remove")}
             </button>
           </div>

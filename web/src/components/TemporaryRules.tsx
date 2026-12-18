@@ -47,7 +47,7 @@ export function TemporaryRules({ onChanged }: { onChanged?: () => void }) {
         <div className="label flex items-center gap-1.5">
           <Timer size={13} /> {t("temp.title")}
         </div>
-        <div className="mt-0.5 text-[12px] text-muted">{t("temp.hint")}</div>
+        <div className="mt-0.5 text-[13px] text-muted">{t("temp.hint")}</div>
       </div>
       {rules.map((r) => {
         const what = changeText({ summary: r.text, summary_code: r.code, summary_args: r.args }, t);
@@ -55,21 +55,21 @@ export function TemporaryRules({ onChanged }: { onChanged?: () => void }) {
           <div key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line/60 px-5 py-3 last:border-0">
             <div className="min-w-[12rem] flex-1">
               <div className="font-medium">{what}</div>
-              <div className="mt-0.5 text-[12px] text-muted" title={r.rules.join("\n")}>
+              <div className="mt-0.5 text-[13px] text-muted" title={r.rules.join("\n")}>
                 {t("temp.ends", { when: whenText(r.expires) })} · {t("temp.left", { left: leftText(r.expires, t) })}
                 {!r.switches_live && <span> · {t("temp.restart")}</span>}
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <button
-                className="btn-ghost h-8 px-3 text-[12px]"
+                className="btn-ghost h-8 px-3 text-[13px]"
                 aria-label={t("temp.extendAria", { what })}
                 disabled={busy === r.id}
                 onClick={() => act(r, () => api.extendTemp(r.id, { until: new Date(new Date(r.expires).getTime() + 3600e3).toISOString() }))}
               >
                 {t("temp.extend")}
               </button>
-              <button className="btn-ghost h-8 px-3 text-[12px]" aria-label={t("temp.removeAria", { what })} disabled={busy === r.id} onClick={() => act(r, () => api.removeTemp(r.id))}>
+              <button className="btn-ghost h-8 px-3 text-[13px]" aria-label={t("temp.removeAria", { what })} disabled={busy === r.id} onClick={() => act(r, () => api.removeTemp(r.id))}>
                 <X size={13} /> {t("temp.remove")}
               </button>
             </div>

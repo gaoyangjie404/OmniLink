@@ -20,9 +20,9 @@ function Collapsible({ title, hint, count, children }: { title: string; hint: Re
       >
         <div className="min-w-0">
           <div className="font-medium">{title}</div>
-          <div className="mt-0.5 text-[12px] text-muted">{hint}</div>
+          <div className="mt-0.5 text-[13px] text-muted">{hint}</div>
         </div>
-        <div className="flex shrink-0 items-center gap-1.5 text-[12px] text-muted">
+        <div className="flex shrink-0 items-center gap-1.5 text-[13px] text-muted">
           {t("set.dns.count", { n: count })}
           {open ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
         </div>
@@ -61,13 +61,13 @@ function Pairs({
   };
   return (
     <div className="overflow-hidden rounded-lg border border-line">
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2rem] gap-3 border-b border-line bg-fg/[0.03] px-3 py-1.5 text-[11px] font-medium uppercase tracking-wide text-muted">
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2rem] gap-3 border-b border-line bg-fg/[0.03] px-3 py-1.5 text-[12px] font-medium uppercase tracking-wide text-muted">
         <div>{heads[0]}</div>
         <div>{heads[1]}</div>
         <div />
       </div>
       {rows.map(([x, y], i) => (
-        <div key={x + i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2rem] items-center gap-3 border-b border-line/60 px-3 py-1.5 font-mono text-[12px]">
+        <div key={x + i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2rem] items-center gap-3 border-b border-line/60 px-3 py-1.5 font-mono text-[13px]">
           <div className="truncate" title={x}>{x}</div>
           <div className="truncate text-muted" title={y}>{y}</div>
           <button className="btn-icon h-7 w-7" disabled={busy} onClick={() => onRemove(i)} aria-label={t("set.dns.remove", { name: x })} title={t("set.dns.remove", { name: x })}>
@@ -76,9 +76,9 @@ function Pairs({
         </div>
       ))}
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2rem] items-center gap-3 px-3 py-2">
-        <input className="field w-full font-mono text-[12px]" value={a} placeholder={placeholders[0]} aria-label={heads[0]} spellCheck={false}
+        <input className="field w-full font-mono text-[13px]" value={a} placeholder={placeholders[0]} aria-label={heads[0]} spellCheck={false}
           onChange={(e) => setA(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} />
-        <input className="field w-full font-mono text-[12px]" value={b} placeholder={placeholders[1]} aria-label={heads[1]} spellCheck={false}
+        <input className="field w-full font-mono text-[13px]" value={b} placeholder={placeholders[1]} aria-label={heads[1]} spellCheck={false}
           onChange={(e) => setB(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} />
         <button className="btn-icon h-7 w-7" disabled={busy || !a.trim() || !b.trim()} onClick={add} aria-label={t("set.dns.add")} title={t("set.dns.add")}>
           <Plus size={14} />
@@ -166,10 +166,10 @@ export function DnsLookup() {
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <div className="min-w-0">
           <div className="font-medium">{t("set.dns.lookup")}</div>
-          <div className="mt-0.5 text-[12px] text-muted">{t("set.dns.lookup.hint")}</div>
+          <div className="mt-0.5 text-[13px] text-muted">{t("set.dns.lookup.hint")}</div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <input className="field w-56 font-mono text-[12px]" value={name} placeholder="example.com" aria-label={t("set.dns.lookup")} spellCheck={false}
+          <input className="field w-56 font-mono text-[13px]" value={name} placeholder="example.com" aria-label={t("set.dns.lookup")} spellCheck={false}
             onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && run()} />
           <Segmented value={type} options={[{ value: "A", label: "A" }, { value: "AAAA", label: "AAAA" }]} onChange={setType} />
           <button className="btn-ghost" disabled={busy || !name.trim()} onClick={run}>
@@ -179,13 +179,13 @@ export function DnsLookup() {
         </div>
       </div>
       {res && (
-        <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 rounded-lg bg-fg/[0.04] px-4 py-3 text-[12px]">
+        <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 rounded-lg bg-fg/[0.04] px-4 py-3 text-[13px]">
           <dt className="text-muted">{t("set.dns.server")}</dt>
           <dd className="break-all font-mono">{server}</dd>
           <dt className="text-muted">{t("set.dns.answer")}</dt>
           <dd className="flex flex-wrap items-center gap-2 font-mono">
             {answers.length ? answers.join(", ") : res.live ? `— (${res.rcode})` : "—"}
-            {res.fake_ip && <span className="rounded bg-accent/15 px-1.5 py-0.5 font-sans text-[11px] font-medium text-accent-ink">{t("set.dns.fake")}</span>}
+            {res.fake_ip && <span className="rounded bg-accent/15 px-1.5 py-0.5 font-sans text-[12px] font-medium text-accent-ink">{t("set.dns.fake")}</span>}
           </dd>
           <dt className="text-muted">{t("set.dns.why")}</dt>
           <dd>{dnsReason(t, res)}</dd>

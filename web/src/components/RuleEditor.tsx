@@ -75,7 +75,7 @@ function ValueInput({ cond, info, types, onChange }: { cond: Cond; info?: RuleTy
   }
   return (
     <input
-      className="field min-w-0 flex-1 font-mono text-[12px]"
+      className="field min-w-0 flex-1 font-mono text-[13px]"
       value={cond.value}
       placeholder={info?.example ?? ""}
       onChange={(e) => onChange(e.target.value)}
@@ -114,13 +114,13 @@ function CondEditor({
   return (
     <div className={depth > 0 ? "rounded-lg border border-line/80 bg-fg/[0.015] p-2" : ""}>
       <div className="flex items-center gap-2">
-        <select className="field w-[150px] shrink-0 font-mono text-[12px]" value={cond.type} onChange={(e) => setType(e.target.value)} aria-label={t("rules.type")}>
+        <select className="field w-[150px] shrink-0 font-mono text-[13px]" value={cond.type} onChange={(e) => setType(e.target.value)} aria-label={t("rules.type")}>
           {choices.map((x) => (
             <option key={x.type}>{x.type}</option>
           ))}
         </select>
         {isLogical(cond.type) ? (
-          <span className="flex-1 text-[12px] text-muted">{t(`rules.logic.${cond.type}` as "rules.logic.AND")}</span>
+          <span className="flex-1 text-[13px] text-muted">{t(`rules.logic.${cond.type}` as "rules.logic.AND")}</span>
         ) : (
           <ValueInput cond={cond} info={info} types={types} onChange={(value) => onChange({ ...cond, value })} />
         )}
@@ -145,7 +145,7 @@ function CondEditor({
           {(max === 0 || cond.children.length < max) && (
             <button
               type="button"
-              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[12px] text-accent2 hover:bg-fg/5"
+              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[13px] text-accent2 hover:bg-fg/5"
               onClick={() => onChange({ ...cond, children: [...cond.children, blank("DOMAIN-SUFFIX")] })}
             >
               <Plus size={12} /> {t("rules.addCond")}
@@ -278,7 +278,7 @@ export function RuleForm({
         <label className="block">
           <span className="label">{t("rules.line")}</span>
           <textarea
-            className="field mt-1.5 h-20 w-full resize-none py-2 font-mono text-[12px] leading-relaxed"
+            className="field mt-1.5 h-20 w-full resize-none py-2 font-mono text-[13px] leading-relaxed"
             value={text}
             onChange={(e) => setText(e.target.value)}
             spellCheck={false}
@@ -295,7 +295,7 @@ export function RuleForm({
                 <CondEditor cond={draft} types={types} depth={0} onChange={(c) => setDraft({ ...draft, ...c })} />
               </div>
               {info?.no_resolve && (
-                <label className="mt-2 flex items-center gap-2 text-[12.5px]">
+                <label className="mt-2 flex items-center gap-2 text-[13.5px]">
                   <input type="checkbox" checked={draft.noResolve} onChange={(e) => setDraft({ ...draft, noResolve: e.target.checked })} />
                   <span>no-resolve</span>
                   <span className="text-muted">{t("rules.noResolveHint")}</span>
@@ -312,8 +312,8 @@ export function RuleForm({
         </>
       )}
       <div className="rounded-lg bg-fg/[0.03] p-3">
-        <div className="selectable break-all font-mono text-[11.5px]">{line || "—"}</div>
-        <div className="mt-1.5 min-h-[18px] text-[12px]" aria-live="polite">
+        <div className="selectable break-all font-mono text-[12.5px]">{line || "—"}</div>
+        <div className="mt-1.5 min-h-[18px] text-[13px]" aria-live="polite">
           {!current ? (
             <span className="inline-flex items-center gap-1 text-muted">
               <Loader2 size={12} className="animate-spin" /> {t("rules.checking")}
@@ -327,12 +327,12 @@ export function RuleForm({
               <span className="inline-flex items-center gap-1 font-medium">
                 <AlertCircle size={12} /> {current.error}
               </span>
-              {current.suggestion && <div className="mt-0.5 font-mono text-[11px] text-muted">{current.suggestion}</div>}
+              {current.suggestion && <div className="mt-0.5 font-mono text-[12px] text-muted">{current.suggestion}</div>}
             </div>
           )}
         </div>
       </div>
-      {adding && draft.type === "SRC-IP-CIDR" && mode === "form" && <div className="text-[12px] text-muted">{t("rules.deviceHint")}</div>}
+      {adding && draft.type === "SRC-IP-CIDR" && mode === "form" && <div className="text-[13px] text-muted">{t("rules.deviceHint")}</div>}
     </form>
   );
 }

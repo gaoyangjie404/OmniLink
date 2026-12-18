@@ -13,9 +13,9 @@ export function Switch({ on, onChange, disabled, label }: { on: boolean; onChang
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!on)}
-      className={`relative h-[26px] w-[46px] shrink-0 rounded-full transition-colors disabled:opacity-50 ${on ? "bg-accent2" : "bg-fg/15"}`}
+      className={`relative h-[30px] w-[54px] shrink-0 rounded-full transition-colors disabled:opacity-50 ${on ? "bg-fg" : "bg-fg/15"}`}
     >
-      <span className={`absolute top-[3px] h-[20px] w-[20px] rounded-full bg-white shadow transition-all ${on ? "left-[23px]" : "left-[3px]"}`} />
+      <span className={`absolute top-[3px] h-[24px] w-[24px] rounded-full shadow transition-all ${on ? "left-[27px] bg-bg" : "left-[3px] bg-white"}`} />
     </button>
   );
 }
@@ -28,7 +28,7 @@ export function Segmented<T extends string>({ value, options, onChange, compact 
           key={o.value}
           type="button"
           onClick={() => onChange(o.value)}
-          className={`h-8 whitespace-nowrap rounded-full ${compact ? "px-3" : "px-4"} text-[13px] font-medium transition-all ${
+          className={`h-8 whitespace-nowrap rounded-full ${compact ? "px-3" : "px-4"} text-[14px] font-medium transition-all ${
             value === o.value ? "bg-accent text-bg shadow-sm" : "text-muted hover:text-fg"
           }`}
         >
@@ -56,14 +56,14 @@ export function Latency({ ms, error, code, detail, stale }: { ms?: number; error
   if (f) {
     const tip = f.cause ? `${f.cause} — ${f.raw}` : f.raw;
     return (
-      <span className={`whitespace-nowrap text-[11px] ${stale ? "text-muted/70" : "text-bad"}`} title={tip}>
+      <span className={`whitespace-nowrap text-[12px] ${stale ? "text-muted/70" : "text-bad"}`} title={tip}>
         {f.label}
         {detail && f.cause && <span className={stale ? "" : "text-bad/80"}> · {f.cause}</span>}
       </span>
     );
   }
-  if (ms === undefined) return <span className="font-mono text-[11px] text-muted/60">—</span>;
-  return <span className={`font-mono text-[11px] tabular-nums ${stale ? "text-muted/70" : latencyTone(ms)}`}>{ms} ms</span>;
+  if (ms === undefined) return <span className="font-mono text-[12px] text-muted/60">—</span>;
+  return <span className={`font-mono text-[12px] tabular-nums ${stale ? "text-muted/70" : latencyTone(ms)}`}>{ms} ms</span>;
 }
 
 // STALE_MS: a latency measured longer ago than this is shown greyed out,
@@ -88,7 +88,7 @@ export function DelayAge({ at }: { at?: string }) {
   if (!at) return null;
   const text = ago(at, t);
   return (
-    <span className="block whitespace-nowrap text-[10px] leading-tight text-muted/70" title={new Date(at).toLocaleString()}>
+    <span className="block whitespace-nowrap text-[11px] leading-tight text-muted/70" title={new Date(at).toLocaleString()}>
       {text}
     </span>
   );
@@ -99,7 +99,7 @@ export function PageHeader({ title, subtitle, children }: { title: string; subti
     <div className="drag flex shrink-0 flex-wrap items-end justify-between gap-x-4 gap-y-3 px-10 pb-6 pt-10">
       <div className="min-w-[12rem] flex-1">
         <h1 className="truncate text-[26px] font-semibold tracking-tight">{title}</h1>
-        {subtitle && <p className="mt-1 line-clamp-2 text-[13px] text-muted">{subtitle}</p>}
+        {subtitle && <p className="mt-1 line-clamp-2 text-[14px] text-muted">{subtitle}</p>}
       </div>
       <div className="no-drag flex items-center gap-2">{children}</div>
     </div>
@@ -110,8 +110,8 @@ export function Empty({ icon, title, children }: { icon: ReactNode; title: strin
   return (
     <div className="card flex flex-col items-center gap-3 px-6 py-12 text-center">
       <div className="text-muted">{icon}</div>
-      <div className="text-[14px] font-semibold">{title}</div>
-      {children && <div className="max-w-md text-[13px] text-muted">{children}</div>}
+      <div className="text-[15px] font-semibold">{title}</div>
+      {children && <div className="max-w-md text-[14px] text-muted">{children}</div>}
     </div>
   );
 }
@@ -175,7 +175,7 @@ export function Modal({ title, onClose, children, footer, wide }: { title: strin
         onKeyDown={onKeyDown}
       >
         <div className="flex items-center justify-between border-b border-line px-4 py-3">
-          <div className="text-[14px] font-semibold">{title}</div>
+          <div className="text-[15px] font-semibold">{title}</div>
           <button className="btn-icon" onClick={onClose} aria-label={t("common.close")}>
             <X size={15} />
           </button>
@@ -244,14 +244,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {items.map((t) => (
           <div
             key={t.id}
-            className={`card pointer-events-auto px-3.5 py-2.5 text-[13px] shadow-lg ${t.kind === "error" ? "border-l-[3px] border-bad" : ""}`}
+            className={`card pointer-events-auto px-3.5 py-2.5 text-[14px] shadow-lg ${t.kind === "error" ? "border-l-[3px] border-bad" : ""}`}
             title={t.raw}
           >
             <div className={t.kind === "error" ? "font-medium text-bad" : t.kind === "info" ? "font-medium" : ""}>{t.text}</div>
-            {t.hint && <div className="mt-0.5 text-[12px] text-muted">{t.hint}</div>}
+            {t.hint && <div className="mt-0.5 text-[13px] text-muted">{t.hint}</div>}
             {t.action && (
               <button
-                className="btn-ghost mt-2 h-7 px-2.5 text-[12px]"
+                className="btn-ghost mt-2 h-7 px-2.5 text-[13px]"
                 onClick={() => {
                   setItems((xs) => xs.filter((x) => x.id !== t.id));
                   t.action?.run();
@@ -285,13 +285,13 @@ export function PageLoad({ error, onRetry }: { error?: unknown; onRetry: () => v
   const { t } = useT();
   if (!error)
     return (
-      <p className="text-[13px] text-muted" role="status">
+      <p className="text-[14px] text-muted" role="status">
         {t("page.loading")}
       </p>
     );
   return (
     <div className="card space-y-2 p-5" role="alert">
-      <p className="text-[13px]">{t("page.loadFailed", { reason: errorMessage(error, t) })}</p>
+      <p className="text-[14px]">{t("page.loadFailed", { reason: errorMessage(error, t) })}</p>
       <button className="btn-ghost" onClick={onRetry}>
         {t("page.retry")}
       </button>

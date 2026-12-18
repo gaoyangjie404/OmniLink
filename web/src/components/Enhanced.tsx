@@ -54,7 +54,7 @@ export function EnhancedSwitch() {
     <>
       <span className="flex shrink-0 items-center gap-2">
         {busy && (
-          <span className="whitespace-nowrap text-[11.5px] text-muted" title={busy === "on" ? t("tun.installingHint") : undefined}>
+          <span className="whitespace-nowrap text-[12.5px] text-muted" title={busy === "on" ? t("tun.installingHint") : undefined}>
             {t(busy === "check" ? "audit.scanning" : busy === "off" ? "tun.stopping" : "tun.installing")}
           </span>
         )}
@@ -92,8 +92,8 @@ export function EnhancedSwitch() {
             </>
           }
         >
-          <p className="text-[13px] leading-relaxed text-muted">{t("audit.planBody")}</p>
-          {plan.known_software?.includes("tailscale") && <p className="mt-3 text-[13px] text-warn">{t("audit.planLimits")}</p>}
+          <p className="text-[14px] leading-relaxed text-muted">{t("audit.planBody")}</p>
+          {plan.known_software?.includes("tailscale") && <p className="mt-3 text-[14px] text-warn">{t("audit.planLimits")}</p>}
         </Modal>
       )}
     </>
@@ -122,7 +122,7 @@ export function EnhancedState({ busy }: { busy?: boolean }) {
     return (
       <span className="block">
         <span className="block">{t(status.helper === "outdated" ? "tun.manualOutdated" : "tun.manualMissing")}</span>
-        <code className="selectable mt-1 inline-block rounded-md bg-fg/[0.06] px-1.5 py-0.5 font-mono text-[11.5px] text-fg">{setup.command}</code>
+        <code className="selectable mt-1 inline-block rounded-md bg-fg/[0.06] px-1.5 py-0.5 font-mono text-[12.5px] text-fg">{setup.command}</code>
         <span className="mt-1 block">{t(setup.mode === "run" ? "tun.manualRun" : "tun.manualInstall")}</span>
       </span>
     );
@@ -148,7 +148,7 @@ function HelperApproval() {
   return (
     <span className="block" data-testid="helper-approval">
       <span className="block">{t("tun.approval")}</span>
-      <button type="button" className="btn-ghost mt-1.5 h-7 px-2.5 text-[12px]" onClick={open}>{t("tun.approvalOpen")}</button>
+      <button type="button" className="btn-ghost mt-1.5 h-7 px-2.5 text-[13px]" onClick={open}>{t("tun.approvalOpen")}</button>
     </span>
   );
 }
@@ -177,8 +177,8 @@ export function ElevateBanner() {
   return (
     <div className="card flex shrink-0 items-center gap-4 border-l-2 border-warn px-5 py-3.5" data-testid="tun-needs-admin">
       <div className="min-w-0 flex-1">
-        <p className="text-[13px] font-medium">{t("tun.needsAdminTitle")}</p>
-        <p className="mt-0.5 text-[12px] leading-relaxed text-muted">{t("tun.needsAdminBody")}</p>
+        <p className="text-[14px] font-medium">{t("tun.needsAdminTitle")}</p>
+        <p className="mt-0.5 text-[13px] leading-relaxed text-muted">{t("tun.needsAdminBody")}</p>
       </div>
       <button className="btn-primary shrink-0" onClick={restart} disabled={busy}>
         {busy ? t("tun.restarting") : t("tun.restartAsAdmin")}
@@ -216,8 +216,8 @@ export function HelperStaleBanner() {
   return (
     <div className="card flex shrink-0 items-center gap-4 border-l-2 border-warn px-5 py-3.5" data-testid="helper-stale">
       <div className="min-w-0 flex-1">
-        <p className="text-[13px] font-medium">{t("helper.staleTitle")}</p>
-        <p className="mt-0.5 text-[12px] leading-relaxed text-muted">{t("helper.staleBody")}</p>
+        <p className="text-[14px] font-medium">{t("helper.staleTitle")}</p>
+        <p className="mt-0.5 text-[13px] leading-relaxed text-muted">{t("helper.staleBody")}</p>
       </div>
       <button className="btn-primary shrink-0" onClick={update} disabled={busy}>
         {busy ? t("helper.updating") : t("helper.update")}
@@ -243,7 +243,7 @@ export function HelperStaleNote() {
   const { t } = useT();
   if (!status?.helper_stale) return null;
   return (
-    <button className="text-left text-[12px] text-warn hover:underline" onClick={() => goTo("home")} data-testid="helper-stale-note">
+    <button className="text-left text-[13px] text-warn hover:underline" onClick={() => goTo("home")} data-testid="helper-stale-note">
       {t("helper.staleNote")}
     </button>
   );

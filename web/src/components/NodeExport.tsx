@@ -16,22 +16,22 @@ function SecretsSwitch({ on, onChange, warning }: { on: boolean; onChange: (v: b
       <div className="flex items-center justify-between gap-4">
         <div>
           <div className="font-medium">{t("share.secrets")}</div>
-          <div className="text-[12px] text-muted">{on ? t("share.secretsOn") : t("share.secretsOff")}</div>
+          <div className="text-[13px] text-muted">{on ? t("share.secretsOn") : t("share.secretsOff")}</div>
         </div>
         <Switch label={t("share.secrets")} on={on || asking} onChange={(v) => (v ? setAsking(true) : (setAsking(false), onChange(false)))} />
       </div>
       {asking && !on && (
-        <div role="alertdialog" aria-label={t("share.secrets")} className="rounded-lg border border-warn/40 bg-warn/10 p-3 text-[12px]">
+        <div role="alertdialog" aria-label={t("share.secrets")} className="rounded-lg border border-warn/40 bg-warn/10 p-3 text-[13px]">
           <div className="flex gap-2">
             <AlertTriangle size={15} className="mt-0.5 shrink-0 text-warn" />
             <p>{warning}</p>
           </div>
           <div className="mt-2.5 flex justify-end gap-2">
-            <button className="btn-ghost h-7 px-3 text-[12px]" onClick={() => setAsking(false)}>
+            <button className="btn-ghost h-7 px-3 text-[13px]" onClick={() => setAsking(false)}>
               {t("share.cancel")}
             </button>
             <button
-              className="btn-primary h-7 px-3 text-[12px]"
+              className="btn-primary h-7 px-3 text-[13px]"
               onClick={() => {
                 setAsking(false);
                 onChange(true);
@@ -66,7 +66,7 @@ function useCopy() {
 function Notes({ items, tone = "muted" }: { items: string[]; tone?: "muted" | "warn" }) {
   if (!items.length) return null;
   return (
-    <ul className={`space-y-1 text-[12px] ${tone === "warn" ? "text-warn" : "text-muted"}`}>
+    <ul className={`space-y-1 text-[13px] ${tone === "warn" ? "text-warn" : "text-muted"}`}>
       {items.map((x) => (
         <li key={x}>· {x}</li>
       ))}
@@ -91,7 +91,7 @@ export function ShareDialog({ name, onClose }: { name: string; onClose: () => vo
   return (
     <Modal title={t("share.title", { name })} onClose={onClose}>
       {err ? (
-        <p className="text-[13px] text-bad" role="alert">
+        <p className="text-[14px] text-bad" role="alert">
           {err}
         </p>
       ) : (
@@ -100,7 +100,7 @@ export function ShareDialog({ name, onClose }: { name: string; onClose: () => vo
             <div className="min-w-0 flex-1 space-y-2">
               <textarea
                 readOnly
-                className="field h-28 w-full resize-none py-2 font-mono text-[11px] leading-relaxed"
+                className="field h-28 w-full resize-none py-2 font-mono text-[12px] leading-relaxed"
                 value={res?.uri ?? ""}
                 aria-label={t("share.link")}
                 onFocus={(e) => e.target.select()}
@@ -114,7 +114,7 @@ export function ShareDialog({ name, onClose }: { name: string; onClose: () => vo
               {res?.secrets ? (
                 <QRCodeSVG value={res.uri} size={132} marginSize={4} title={name} className="rounded-lg bg-white" />
               ) : (
-                <div className="flex h-[132px] items-center justify-center rounded-lg border border-dashed border-line p-3 text-center text-[11px] leading-relaxed text-muted">
+                <div className="flex h-[132px] items-center justify-center rounded-lg border border-dashed border-line p-3 text-center text-[12px] leading-relaxed text-muted">
                   {t("share.qrNeedsSecrets")}
                 </div>
               )}
@@ -180,11 +180,11 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
         />
         <textarea
           readOnly
-          className="field h-40 w-full resize-none py-2 font-mono text-[11px] leading-relaxed"
+          className="field h-40 w-full resize-none py-2 font-mono text-[12px] leading-relaxed"
           value={res?.content ?? ""}
           aria-label={t("export.title")}
         />
-        <div className="text-[12px] text-muted">{res ? t("export.count", { n: res.nodes.length }) : "…"}</div>
+        <div className="text-[13px] text-muted">{res ? t("export.count", { n: res.nodes.length }) : "…"}</div>
         <SecretsSwitch on={secrets} onChange={setSecrets} warning={t("export.warn")} />
         {subs.length > 0 && <Notes tone="warn" items={[t("export.fromSub", { list: subs.map((s) => s.name).join(", ") })]} />}
         <Notes items={(res?.skipped ?? []).map((s) => t("export.skipped", { name: s.name, reason: s.code === "no-link" ? t("export.noLink") : s.reason }))} />

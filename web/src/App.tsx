@@ -186,8 +186,8 @@ export default function App() {
         >
           <Logo />
           <span className="min-w-0">
-            <span className="block text-[16px] font-semibold leading-tight">OmniLink</span>
-            <span className="mt-0.5 flex items-center gap-1.5 text-[11.5px] text-muted">
+            <span className="block text-[17px] font-semibold leading-tight">OmniLink</span>
+            <span className="mt-0.5 flex items-center gap-1.5 text-[12.5px] text-muted">
               <span className={`h-1.5 w-1.5 rounded-full ${offline ? "bg-bad" : paused ? "bg-warn" : running ? "bg-good" : "bg-muted/50"}`} />
               {offline ? t("state.offline") : paused ? t("home.paused") : running ? t("home.connected") : t("home.notConnected")}
             </span>
@@ -203,15 +203,34 @@ export default function App() {
           </div>
         </div>
       </header>
-      {/* Bottom padding keeps page ends clear of the floating dock. */}
       <div className="flex min-h-0 flex-1">
+      {/* FlClash-style narrow icon rail: the five everyday entries,
+          everything else under More. */}
+      <nav className="no-drag flex w-[76px] shrink-0 flex-col items-center gap-1.5 px-2 pb-4 pt-2" aria-label={t("nav.home")}>
+        {dock.map((d) => {
+          const Icon = d.icon;
+          const active = d.id === page && !showMore;
+          return (
+            <button key={d.id} onClick={() => go(d.id)} aria-current={active ? "page" : undefined} title={t(d.label)}
+              className={`flex h-[54px] w-[60px] flex-col items-center justify-center gap-1 rounded-[18px] text-[11px] transition-colors ${active ? "bg-fg/[0.13] font-semibold text-fg" : "text-fg/60 hover:bg-fg/[0.06] hover:text-fg"}`}>
+              <Icon size={20} strokeWidth={active ? 2.1 : 1.7} />
+              {t(d.label)}
+            </button>
+          );
+        })}
+        <button onClick={() => setShowMore((v) => !v)} aria-expanded={showMore} title={t("nav.more")}
+          className={`flex h-[54px] w-[60px] flex-col items-center justify-center gap-1 rounded-[18px] text-[11px] transition-colors ${showMore || inMore ? "bg-fg/[0.13] font-semibold text-fg" : "text-fg/60 hover:bg-fg/[0.06] hover:text-fg"}`}>
+          <Ellipsis size={20} strokeWidth={showMore || inMore ? 2.1 : 1.7} />
+          {t("nav.more")}
+        </button>
+      </nav>
       {sidebar && (
-        <aside className="no-drag hidden w-52 shrink-0 overflow-y-auto px-3 pb-[104px] pt-1 min-[1100px]:block" aria-label={t("nav.more")}>
+        <aside className="no-drag hidden w-52 shrink-0 overflow-y-auto px-3 pb-4 pt-1 min-[1100px]:block" aria-label={t("nav.more")}>
           {pages.filter((p) => offered(p.id)).map((p) => {
             const Icon = p.icon; const active = p.id === page;
             return (
               <button key={p.id} onClick={() => go(p.id)} aria-current={active ? "page" : undefined}
-                className={`flex h-10 w-full items-center gap-2.5 rounded-xl px-3 text-left text-[13px] transition-colors ${active ? "bg-accent/[0.16] font-semibold text-fg" : "text-fg/70 hover:bg-fg/[0.05] hover:text-fg"}`}>
+                className={`flex h-10 w-full items-center gap-2.5 rounded-xl px-3 text-left text-[14px] transition-colors ${active ? "bg-accent/[0.16] font-semibold text-fg" : "text-fg/70 hover:bg-fg/[0.05] hover:text-fg"}`}>
                 <Icon size={16} strokeWidth={active ? 2.1 : 1.7} className={active ? "text-accent2" : ""} />
                 <span className="truncate">{t(p.label)}</span>
               </button>
@@ -219,7 +238,7 @@ export default function App() {
           })}
         </aside>
       )}
-      <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden pb-[104px]">
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden pb-2">
         <div className="mx-auto flex w-full max-w-[1600px] min-h-0 flex-1 flex-col">
           <PageBoundary key={page} title={t("page.errorTitle")} body={t("page.errorBody")} retry={t("page.retry")}>
             {offline ? <Offline /> : (<Suspense fallback={<div className="flex flex-1 items-center justify-center text-muted"><Loader2 size={18} className="animate-spin" /></div>}><Page /></Suspense>)}
@@ -235,21 +254,21 @@ export default function App() {
           <div
             ref={moreRef}
             aria-modal="true"
-            className="glass absolute bottom-[104px] left-1/2 max-h-[70vh] w-[min(560px,92vw)] -translate-x-1/2 overflow-y-auto rounded-[28px] p-5"
+            className="glass absolute bottom-6 left-[92px] max-h-[76vh] w-[min(560px,calc(92vw-92px))] overflow-y-auto rounded-[28px] p-5"
             onMouseDown={(e) => e.stopPropagation()}
             onKeyDown={(e) => handleDialogKeys(e, () => setShowMore(false))}
             role="dialog"
             aria-label={t("nav.more")}
           >
             <div className="mb-2 flex items-center justify-between">
-              <span className="text-[15px] font-semibold">{t("nav.more")}</span>
+              <span className="text-[16px] font-semibold">{t("nav.more")}</span>
               <button className="btn-icon" onClick={() => setShowMore(false)} aria-label={t("nav.more")}>
                 <X size={16} />
               </button>
             </div>
             {moreGroups.map((g) => (
               <div key={g.label} className="mt-3">
-                <div className="px-2 pb-1.5 text-[11px] font-medium text-muted">{t(g.label)}</div>
+                <div className="px-2 pb-1.5 text-[12px] font-medium text-muted">{t(g.label)}</div>
                 <div className="grid grid-cols-2 gap-1.5">
                   {g.ids.filter(offered).map((id) => {
                     const p = pages.find((x) => x.id === id)!;
@@ -260,7 +279,7 @@ export default function App() {
                         key={id}
                         onClick={() => go(id)}
                         aria-current={active ? "page" : undefined}
-                        className={`flex h-11 items-center gap-2.5 rounded-2xl px-3.5 text-left text-[13.5px] transition-colors ${
+                        className={`flex h-11 items-center gap-2.5 rounded-2xl px-3.5 text-left text-[14.5px] transition-colors ${
                           active ? "bg-accent/[0.16] font-semibold text-fg" : "bg-fg/[0.04] text-fg/80 hover:bg-fg/[0.08] hover:text-fg"
                         }`}
                       >
@@ -301,39 +320,6 @@ export default function App() {
         />
       )}
 
-      {/* Floating glass dock, centred; dialogs (z-40) sit above it. */}
-      <nav
-        className="glass no-drag fixed bottom-5 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-full p-1.5"
-        aria-label={t("nav.home")}
-      >
-        {dock.map((d) => {
-          const Icon = d.icon;
-          const active = d.id === page && !showMore;
-          return (
-            <button
-              key={d.id}
-              onClick={() => go(d.id)}
-              aria-current={active ? "page" : undefined}
-              className={`flex h-12 min-w-[76px] flex-col items-center justify-center gap-0.5 rounded-full px-3 text-[11px] transition-colors ${
-                active ? "bg-accent/[0.18] font-semibold text-fg" : "text-fg/65 hover:bg-fg/[0.05] hover:text-fg"
-              }`}
-            >
-              <Icon size={19} strokeWidth={active ? 2.1 : 1.7} className={active ? "text-accent2" : ""} />
-              {t(d.label)}
-            </button>
-          );
-        })}
-        <button
-          onClick={() => setShowMore((v) => !v)}
-          aria-expanded={showMore}
-          className={`flex h-12 min-w-[76px] flex-col items-center justify-center gap-0.5 rounded-full px-3 text-[11px] transition-colors ${
-            showMore || inMore ? "bg-accent/[0.18] font-semibold text-fg" : "text-fg/65 hover:bg-fg/[0.05] hover:text-fg"
-          }`}
-        >
-          <Ellipsis size={19} strokeWidth={showMore || inMore ? 2.1 : 1.7} className={showMore || inMore ? "text-accent2" : ""} />
-          {t("nav.more")}
-        </button>
-      </nav>
     </div>
   );
 }
@@ -344,7 +330,7 @@ function LiveSpeed() {
   const traffic = useTraffic();
   if (!traffic) return null;
   return (
-    <span className="hidden font-mono text-[11px] tabular-nums text-muted sm:block">
+    <span className="hidden font-mono text-[12px] tabular-nums text-muted sm:block">
       ↓ {speed(traffic.down_bps)} · ↑ {speed(traffic.up_bps)}
     </span>
   );
@@ -353,7 +339,7 @@ function LiveSpeed() {
 function LiveConnectionCount() {
   const traffic = useTraffic();
   if (!traffic?.connections) return null;
-  return <span className="rounded-full bg-fg/[0.07] px-1.5 text-[10px] tabular-nums text-muted">{traffic.connections}</span>;
+  return <span className="rounded-full bg-fg/[0.07] px-1.5 text-[11px] tabular-nums text-muted">{traffic.connections}</span>;
 }
 
 // Command palette (Cmd/Ctrl+K): search every page and common actions.
@@ -392,7 +378,7 @@ function CommandPalette({ pages: pageList, actions, onPage, onClose }: {
           <Search size={16} className="text-muted" />
           <input ref={search} value={q} onChange={(e) => { setQ(e.target.value); setSel(0); }}
             aria-label={t("cmd.placeholder")} placeholder={t("cmd.placeholder")}
-            className="w-full bg-transparent text-[14px] outline-none placeholder:text-muted"
+            className="w-full bg-transparent text-[15px] outline-none placeholder:text-muted"
             onKeyDown={(e) => {
               if (e.nativeEvent.isComposing) return;
               if (e.key === "ArrowDown") { e.preventDefault(); setSel((v) => Math.min(v + 1, Math.max(0, items.length - 1))); }
@@ -403,9 +389,9 @@ function CommandPalette({ pages: pageList, actions, onPage, onClose }: {
         <div ref={list} className="max-h-[50vh] overflow-y-auto">
           {items.map((it, i) => (
             <button key={it.key} data-command-selected={i === sel} onMouseEnter={() => setSel(i)} onClick={it.run}
-              className={`flex h-10 w-full items-center gap-3 rounded-xl px-3 text-left text-[13.5px] ${i === sel ? "bg-accent/[0.16] font-semibold" : "text-fg/80"}`}>
+              className={`flex h-10 w-full items-center gap-3 rounded-xl px-3 text-left text-[14.5px] ${i === sel ? "bg-accent/[0.16] font-semibold" : "text-fg/80"}`}>
               <span className="flex-1 truncate">{it.label}</span>
-              <span className="text-[11px] text-muted">{it.group}</span>
+              <span className="text-[12px] text-muted">{it.group}</span>
             </button>
           ))}
         </div>
@@ -446,13 +432,13 @@ function Offline() {
     return (
       <div className="flex flex-1 items-center justify-center p-8" role="alert">
         <div className="card max-w-sm p-6 text-center">
-          <div className="text-[15px] font-semibold">{t("offline.title")}</div>
+          <div className="text-[16px] font-semibold">{t("offline.title")}</div>
           <p className="mt-2 text-muted">
             {before}
             <code className="selectable rounded bg-fg/5 px-1 font-mono">linker daemon run</code>
             {after}
           </p>
-          <p className="mt-3 flex items-center justify-center gap-1.5 text-[12px] text-muted">
+          <p className="mt-3 flex items-center justify-center gap-1.5 text-[13px] text-muted">
             <Loader2 size={12} className="animate-spin" /> {progress}
           </p>
         </div>
@@ -470,17 +456,17 @@ function Offline() {
   return (
     <div className="flex flex-1 items-center justify-center p-8" role="alert">
       <div className="card max-w-sm p-6 text-center">
-        <div className="text-[15px] font-semibold">{t("offline.appTitle")}</div>
-        <p className="mt-2 flex items-center justify-center gap-1.5 text-[12.5px] text-muted">
+        <div className="text-[16px] font-semibold">{t("offline.appTitle")}</div>
+        <p className="mt-2 flex items-center justify-center gap-1.5 text-[13.5px] text-muted">
           <Loader2 size={12} className="animate-spin" /> {progress}
         </p>
         {secs >= 30 && inApp.restart && (
           <div className="mt-4 space-y-2">
-            <p className="text-[12.5px] leading-relaxed text-muted">{t("offline.restartBody")}</p>
+            <p className="text-[13.5px] leading-relaxed text-muted">{t("offline.restartBody")}</p>
             <button className="btn-primary" disabled={restart === "busy"} onClick={doRestart}>
               {restart === "busy" && <Loader2 size={13} className="animate-spin" />} {t(restart === "busy" ? "offline.restarting" : "offline.restart")}
             </button>
-            {restart === "failed" && <p className="text-[12px] text-bad">{t("offline.restartFailed")}</p>}
+            {restart === "failed" && <p className="text-[13px] text-bad">{t("offline.restartFailed")}</p>}
           </div>
         )}
       </div>

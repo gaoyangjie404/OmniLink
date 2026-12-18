@@ -74,7 +74,7 @@ export function SubscriptionEditor({ sub, onClose, onDone }: { sub: Subscription
         </>
       }
     >
-      <div className="space-y-4 text-[13px]">
+      <div className="space-y-4 text-[14px]">
         <label className="flex items-center gap-3">
           <span className="w-24 shrink-0">{t("subEdit.interval")}</span>
           <select className="field w-56" value={interval} onChange={(e) => setInterval(e.target.value)}>
@@ -84,7 +84,7 @@ export function SubscriptionEditor({ sub, onClose, onDone }: { sub: Subscription
               </option>
             ))}
           </select>
-          {sub.suggested_interval && <span className="text-[12px] text-muted">{t("subEdit.suggested", { interval: every(sub.suggested_interval) })}</span>}
+          {sub.suggested_interval && <span className="text-[13px] text-muted">{t("subEdit.suggested", { interval: every(sub.suggested_interval) })}</span>}
         </label>
         <label className="flex items-center gap-3">
           <span className="w-24 shrink-0">{t("subEdit.filter")}</span>
@@ -124,20 +124,20 @@ export function SubscriptionEditor({ sub, onClose, onDone }: { sub: Subscription
         <div className="flex items-center gap-3">
           <span className="w-24 shrink-0">{t("subEdit.flag")}</span>
           <Switch label={t("subEdit.flag")} on={flag} onChange={setFlag} />
-          <span className="text-[12px] text-muted">{t("subEdit.flagHint")}</span>
+          <span className="text-[13px] text-muted">{t("subEdit.flagHint")}</span>
         </div>
 
         <div className="rounded-lg border border-line">
-          <div className="flex items-center justify-between border-b border-line px-3 py-2 text-[12px]">
+          <div className="flex items-center justify-between border-b border-line px-3 py-2 text-[13px]">
             <span className="font-medium">{t("subEdit.preview")}</span>
             {preview && !problem && <span className="text-muted">{t("subEdit.counts", { kept: preview.kept, total: preview.total, renamed: preview.renamed })}</span>}
           </div>
           {problem ? (
-            <div className="px-3 py-3 text-[12px] text-bad">{problem}</div>
+            <div className="px-3 py-3 text-[13px] text-bad">{problem}</div>
           ) : preview && preview.total === 0 ? (
-            <div className="px-3 py-3 text-[12px] text-muted">{t("subEdit.noCache")}</div>
+            <div className="px-3 py-3 text-[13px] text-muted">{t("subEdit.noCache")}</div>
           ) : (
-            <ul className="max-h-56 overflow-y-auto py-1 text-[12px]">
+            <ul className="max-h-56 overflow-y-auto py-1 text-[13px]">
               {preview?.nodes.map((n, i) => (
                 <li key={i} className={`flex items-center gap-2 px-3 py-1 ${n.kept ? "" : "text-muted line-through decoration-muted/60"}`}>
                   <span className="truncate">{n.name}</span>
@@ -147,7 +147,7 @@ export function SubscriptionEditor({ sub, onClose, onDone }: { sub: Subscription
             </ul>
           )}
           {(preview?.follow?.length ?? 0) > 0 && !problem && (
-            <div className="border-t border-line px-3 py-2 text-[12px] text-muted">
+            <div className="border-t border-line px-3 py-2 text-[13px] text-muted">
               {t("subEdit.follow")}
               {preview!.follow!.map((f) => (
                 <div key={f.name} className="truncate">
@@ -157,7 +157,7 @@ export function SubscriptionEditor({ sub, onClose, onDone }: { sub: Subscription
             </div>
           )}
           {(preview?.lost?.length ?? 0) > 0 && !problem && (
-            <div className="border-t border-line px-3 py-2 text-[12px] text-bad">
+            <div className="border-t border-line px-3 py-2 text-[13px] text-bad">
               {t("subEdit.lost")}
               {preview!.lost!.map((l) => (
                 <div key={l.name} className="truncate">

@@ -313,7 +313,7 @@ export default function Backups() {
             <Archive size={19} className="mt-0.5 shrink-0 text-muted" />
             <div className="min-w-0">
               <h2 className="font-semibold">{t("backup.export")}</h2>
-              <p className="mt-1 text-[12px] leading-relaxed text-muted">
+              <p className="mt-1 text-[13px] leading-relaxed text-muted">
                 {t("backup.scope")}
               </p>
             </div>
@@ -346,7 +346,7 @@ export default function Backups() {
             />
             <button className="btn-ghost" disabled={busy} onClick={() => setMigration(true)}>{t("migration.entry")}</button>
           </div>
-          <label className="flex cursor-pointer items-start gap-2.5 text-[12px]">
+          <label className="flex cursor-pointer items-start gap-2.5 text-[13px]">
             <input
               type="checkbox"
               checked={secrets}
@@ -360,7 +360,7 @@ export default function Backups() {
             />
             <span>{t("backup.include")}</span>
           </label>
-          <label className="flex cursor-pointer items-start gap-2.5 text-[12px]">
+          <label className="flex cursor-pointer items-start gap-2.5 text-[13px]">
             <input
               type="checkbox"
               checked={encrypt}
@@ -377,7 +377,7 @@ export default function Backups() {
           {encrypt && (
             <div className="space-y-2 pl-6">
               {savedSet && (
-                <label className="flex cursor-pointer items-center gap-2 text-[12px]">
+                <label className="flex cursor-pointer items-center gap-2 text-[13px]">
                   <input type="checkbox" checked={useSaved} disabled={busy} onChange={(e) => setUseSaved(e.target.checked)} className="accent-[rgb(var(--accent))]" />
                   {t("backup.useSaved")}
                 </label>
@@ -386,7 +386,7 @@ export default function Backups() {
                 <div className="flex flex-wrap gap-2">
                   <input
                     type="password"
-                    className="field h-8 w-60 text-[12.5px]"
+                    className="field h-8 w-60 text-[13.5px]"
                     autoComplete="new-password"
                     value={pass}
                     placeholder={t("webdav.passphrase")}
@@ -396,7 +396,7 @@ export default function Backups() {
                   />
                   <input
                     type="password"
-                    className="field h-8 w-60 text-[12.5px]"
+                    className="field h-8 w-60 text-[13.5px]"
                     autoComplete="new-password"
                     value={pass2}
                     placeholder={t("backup.passphraseAgain")}
@@ -406,18 +406,18 @@ export default function Backups() {
                   />
                 </div>
               )}
-              {passMismatch && <p className="text-[12px] text-bad" role="alert">{t("backup.passphraseMismatch")}</p>}
+              {passMismatch && <p className="text-[13px] text-bad" role="alert">{t("backup.passphraseMismatch")}</p>}
             </div>
           )}
           {(secrets || encrypt) && (
             <p
-              className={`rounded-xl p-3 text-[12px] leading-relaxed ${encrypt ? "bg-fg/5" : "bg-warn/10 text-warn"}`}
+              className={`rounded-xl p-3 text-[13px] leading-relaxed ${encrypt ? "bg-fg/5" : "bg-warn/10 text-warn"}`}
               role="status"
             >
               {t(encrypt ? "backup.encryptedNote" : "backup.sensitive")}
             </p>
           )}
-          <details className="text-[11px] leading-relaxed text-muted">
+          <details className="text-[12px] leading-relaxed text-muted">
             <summary className="cursor-pointer select-none">{t("backup.more")}</summary>
             <p className="mt-1.5">{t("backup.preserve")}</p>
             <p className="mt-1">{t("backup.onlinePreview")}</p>
@@ -425,7 +425,7 @@ export default function Backups() {
         </section>
         {!!notice && (
           <p
-            className="rounded-xl bg-fg/5 p-4 text-[12px] leading-relaxed"
+            className="rounded-xl bg-fg/5 p-4 text-[13px] leading-relaxed"
             role="status"
           >
             {notice}
@@ -433,7 +433,7 @@ export default function Backups() {
         )}
         {locked && (
           <section className="card space-y-3 p-5" aria-label={t("backup.preview")} data-backup-locked>
-            <p className="break-all text-[12px]">{t("backup.openEncrypted", { name: locked.name })}</p>
+            <p className="break-all text-[13px]">{t("backup.openEncrypted", { name: locked.name })}</p>
             <form
               className="flex flex-wrap items-center gap-2"
               onSubmit={(e) => {
@@ -443,7 +443,7 @@ export default function Backups() {
             >
               <input
                 type="password"
-                className="field h-8 w-60 text-[12.5px]"
+                className="field h-8 w-60 text-[13.5px]"
                 autoComplete="off"
                 autoFocus
                 value={openPass}
@@ -460,7 +460,7 @@ export default function Backups() {
                 {t("backup.cancel")}
               </button>
             </form>
-            {locked.error && <p className="text-[12px] text-bad" role="alert">{locked.error}</p>}
+            {locked.error && <p className="text-[13px] text-bad" role="alert">{locked.error}</p>}
           </section>
         )}
         {preview && (
@@ -470,13 +470,13 @@ export default function Backups() {
           >
             <div className="space-y-1 border-b border-line px-5 py-4">
               <h2 className="font-semibold">{t("backup.preview")}</h2>
-              <p className="break-all text-[12px] text-muted">
+              <p className="break-all text-[13px] text-muted">
                 {source} · {t("backup.changes", { n: preview.changes.length })}
               </p>
             </div>
             <div className="space-y-4 p-5">
               {preview.includes_secrets && (
-                <p className="text-[12px] text-warn">
+                <p className="text-[13px] text-warn">
                   {t(
                     request?.backup_id
                       ? "backup.pointSensitive"
@@ -486,7 +486,7 @@ export default function Backups() {
               )}
               {!!preview.issues.length && (
                 <div
-                  className="space-y-2 rounded-xl bg-warn/10 p-3 text-[12px]"
+                  className="space-y-2 rounded-xl bg-warn/10 p-3 text-[13px]"
                   role="alert"
                 >
                   <p className="font-medium">{t("backup.blocked")}</p>
@@ -499,7 +499,7 @@ export default function Backups() {
                 </div>
               )}
               {!preview.changes.length && (
-                <p className="text-[12px] text-muted">
+                <p className="text-[13px] text-muted">
                   {t("backup.noChanges")}
                 </p>
               )}
@@ -509,7 +509,7 @@ export default function Backups() {
                     key={i}
                     className="rounded-xl border border-line px-3 py-2.5"
                   >
-                    <summary className="cursor-pointer break-all text-[12px]">
+                    <summary className="cursor-pointer break-all text-[13px]">
                       <span className="mr-2 text-muted">
                         {kinds[change.kind] || change.kind}
                       </span>
@@ -525,11 +525,11 @@ export default function Backups() {
                       </span>
                     </summary>
                     {!!change.fields?.length && (
-                      <p className="mt-2 break-all text-[11px] text-muted">
+                      <p className="mt-2 break-all text-[12px] text-muted">
                         {change.fields.map(label).join(" · ")}
                       </p>
                     )}
-                    <div className="mt-3 grid min-w-0 gap-3 text-[11px] md:grid-cols-2">
+                    <div className="mt-3 grid min-w-0 gap-3 text-[12px] md:grid-cols-2">
                       <div className="min-w-0">
                         <p className="mb-1 font-medium text-muted">
                           {t("backup.before")}
@@ -550,14 +550,14 @@ export default function Backups() {
                   </details>
                 ))}
               </div>
-              <p className="text-[12px] leading-relaxed text-muted">
+              <p className="text-[13px] leading-relaxed text-muted">
                 {t("backup.confirmHint")}
               </p>
               {preview.warning_details
                 .map(messageText)
                 .filter(Boolean)
                 .map((warning, i) => (
-                  <p className="text-[11px] leading-relaxed text-muted" key={i}>
+                  <p className="text-[12px] leading-relaxed text-muted" key={i}>
                     {warning}
                   </p>
                 ))}
@@ -596,26 +596,26 @@ export default function Backups() {
         <section className="space-y-3">
           <div className="px-1">
             <h2 className="font-semibold">{t("backup.history")}</h2>
-            <p className="mt-1 text-[12px] leading-relaxed text-muted">
+            <p className="mt-1 text-[13px] leading-relaxed text-muted">
               {t("backup.localHint")}
             </p>
             {!!data?.unreadable?.length && (
-              <p className="mt-2 rounded-lg bg-warn/10 px-3 py-2 text-[12px] text-warn" role="status" data-backup-unreadable>
+              <p className="mt-2 rounded-lg bg-warn/10 px-3 py-2 text-[13px] text-warn" role="status" data-backup-unreadable>
                 {t("backup.unreadable", { n: data.unreadable.length })}
               </p>
             )}
           </div>
           {error ? (
             <div className="card p-5" role="alert">
-              <p className="text-[12px]">{t("backup.loadFailed")}</p>
+              <p className="text-[13px]">{t("backup.loadFailed")}</p>
               <button className="btn-ghost mt-3" onClick={reload}>
                 {t("page.retry")}
               </button>
             </div>
           ) : !data ? (
-            <p className="text-[12px] text-muted">{t("backup.loading")}</p>
+            <p className="text-[13px] text-muted">{t("backup.loading")}</p>
           ) : !data.backups.length ? (
-            <div className="card p-5 text-[12px] text-muted">
+            <div className="card p-5 text-[13px] text-muted">
               {t("backup.empty")}
             </div>
           ) : (
@@ -626,15 +626,15 @@ export default function Backups() {
                   className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
                 >
                   <div className="min-w-0">
-                    <p className="flex items-center gap-2 text-[13px] font-medium">
+                    <p className="flex items-center gap-2 text-[14px] font-medium">
                       {time(point.created_at)}
                       {point.kind === "auto" && (
-                        <span className="rounded bg-accent/15 px-1.5 text-[10.5px] font-normal text-accent-ink" data-backup-kind="auto">
+                        <span className="rounded bg-accent/15 px-1.5 text-[11.5px] font-normal text-accent-ink" data-backup-kind="auto">
                           {t("backup.kindAuto")}
                         </span>
                       )}
                     </p>
-                    <p className="mt-1 break-all text-[11px] text-muted">
+                    <p className="mt-1 break-all text-[12px] text-muted">
                       {reasons[point.reason] || overrideReason(point.reason) || point.reason} ·{" "}
                       {bytes(point.size)}
                     </p>
@@ -668,7 +668,7 @@ export default function Backups() {
         <section className="space-y-3" data-backup-auto>
           <div className="px-1">
             <h2 className="font-semibold">{t("backup.auto")}</h2>
-            <p className="mt-1 text-[12px] leading-relaxed text-muted">{t("backup.autoHint")}</p>
+            <p className="mt-1 text-[13px] leading-relaxed text-muted">{t("backup.autoHint")}</p>
           </div>
           <AutoBackupCard onSaved={reload} />
           <WebDAVCard onRestore={inspect} />

@@ -202,7 +202,7 @@ function Progress({ u }: { u?: UpdateInfo }) {
         />
       </span>
       {label && (
-        <span className="whitespace-nowrap text-right text-[12px] tabular-nums text-muted" data-progress>
+        <span className="whitespace-nowrap text-right text-[13px] tabular-nums text-muted" data-progress>
           {label}
         </span>
       )}
@@ -217,11 +217,11 @@ export function UpdateRow() {
   const { info: u, step, check, updateNow, cancel, restart } = useUpdate();
   const phase = phaseOf(u, step);
   const notesLink = u?.newer && u.notes && (
-    <button className="text-[12px] text-accent2 hover:underline" onClick={openReleaseNotes} data-release-notes>
+    <button className="text-[13px] text-accent2 hover:underline" onClick={openReleaseNotes} data-release-notes>
       {t("upd.whatsNew")}
     </button>
   );
-  const quiet = (children: ReactNode, tone = "text-muted") => <span className={`text-[12px] ${tone}`}>{children}</span>;
+  const quiet = (children: ReactNode, tone = "text-muted") => <span className={`text-[13px] ${tone}`}>{children}</span>;
   let right: ReactNode = null;
   switch (phase) {
     case "disabled":
@@ -293,7 +293,7 @@ export function UpdateRow() {
     case "failed":
       right = (
         <>
-          <span className="max-w-[16rem] truncate text-[12px] text-bad" title={u?.download_error}>
+          <span className="max-w-[16rem] truncate text-[13px] text-bad" title={u?.download_error}>
             {updateFailure(u ?? {}, t)}
           </span>
           {notesLink}
@@ -328,7 +328,7 @@ export function UpdateRow() {
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-line/60 px-5 py-3.5 last:border-0" data-update={phase}>
       <div className="flex min-w-0 items-baseline gap-2">
         <span className="font-medium">{t("upd.title")}</span>
-        {u && <span className="font-mono text-[12px] text-muted">{u.current}</span>}
+        {u && <span className="font-mono text-[13px] text-muted">{u.current}</span>}
       </div>
       <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-2">{right}</div>
     </div>
@@ -355,11 +355,11 @@ export function UpdateNotice() {
   const pct = percent(u);
   return (
     <div
-      className="relative flex flex-col gap-0.5 rounded-xl bg-accent/10 px-3 py-2.5 text-[12px] text-muted ring-1 ring-inset ring-accent/30"
+      className="relative flex flex-col gap-0.5 rounded-xl bg-accent/10 px-3 py-2.5 text-[13px] text-muted ring-1 ring-inset ring-accent/30"
       role="status"
       data-update-notice
     >
-      <b className="flex items-center gap-1.5 pr-4 text-[12.5px] font-semibold text-fg">
+      <b className="flex items-center gap-1.5 pr-4 text-[13.5px] font-semibold text-fg">
         <ArrowUpCircle size={14} className="shrink-0 text-accent" />
         {phase === "downloaded" ? t("upd.ready", { v: u.latest }) : t("upd.out", { v: u.latest })}
       </b>
@@ -374,11 +374,11 @@ export function UpdateNotice() {
       {(phase === "newer" || phase === "failed" || phase === "downloaded") && (
         <span className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 whitespace-nowrap">
           {u.can_install ? (
-            <button className="btn-primary h-[26px] px-3 text-[12px]" onClick={phase === "downloaded" ? restart : updateNow}>
+            <button className="btn-primary h-[26px] px-3 text-[13px]" onClick={phase === "downloaded" ? restart : updateNow}>
               {phase === "downloaded" ? t("upd.restart") : phase === "failed" ? t("upd.retry") : t("upd.updateTo", { v: u.latest })}
             </button>
           ) : (
-            <button className="btn-ghost h-[26px] px-3 text-[12px]" onClick={() => goTo("settings")}>
+            <button className="btn-ghost h-[26px] px-3 text-[13px]" onClick={() => goTo("settings")}>
               {t("upd.how")}
             </button>
           )}
@@ -453,7 +453,7 @@ export function ReleaseNotesDialog() {
         </>
       }
     >
-      <div className="space-y-2.5 text-[13px] leading-relaxed" data-release-notes-body>
+      <div className="space-y-2.5 text-[14px] leading-relaxed" data-release-notes-body>
         <Markdown text={notesFor(u.notes, lang)} />
       </div>
     </Modal>
@@ -542,7 +542,7 @@ function inline(s: string): ReactNode {
     if (m[1] !== undefined) out.push(<strong key={m.index}>{m[1]}</strong>);
     else if (m[2] !== undefined)
       out.push(
-        <code key={m.index} className="rounded bg-fg/[0.07] px-1 font-mono text-[12px]">
+        <code key={m.index} className="rounded bg-fg/[0.07] px-1 font-mono text-[13px]">
           {m[2]}
         </code>,
       );

@@ -83,14 +83,14 @@ export function ImportDialog({ onClose, onDone, onSubscribe }: { onClose: () => 
         </>
       }
     >
-      <p className="mb-2 text-[12px] text-muted">{t("imp.body")}</p>
+      <p className="mb-2 text-[13px] text-muted">{t("imp.body")}</p>
       <button className="btn-ghost mb-2" disabled={busy} onClick={() => file.current?.click()}>{t("imp.file")}</button>
       <input ref={file} type="file" accept=".conf,.yaml,.yml,.txt" className="hidden" aria-label={t("imp.file")} onChange={async e => {const selected=e.target.files?.[0];if(selected){if(selected.size>8*1024*1024){toast.fail(t("backup.tooLarge"));}else{try{changeText(await selected.text());}catch{toast.fail(t("backup.readFailed"));}}}e.target.value="";}}/>
-      {configuration && <p className="mb-2 text-[12px] text-warn" role="status">{t("imp.replace",{format})}</p>}
+      {configuration && <p className="mb-2 text-[13px] text-warn" role="status">{t("imp.replace",{format})}</p>}
       <textarea
         autoFocus
         disabled={busy}
-        className="field h-40 w-full resize-none py-2 font-mono text-[12px]"
+        className="field h-40 w-full resize-none py-2 font-mono text-[13px]"
         placeholder={"vless://…#US\ntrojan://…#HK"}
         value={text}
         onChange={(e) => {
@@ -98,14 +98,14 @@ export function ImportDialog({ onClose, onDone, onSubscribe }: { onClose: () => 
         }}
       />
       {sub && (
-        <div className="mt-3 flex items-start gap-2.5 rounded-lg bg-accent/[0.08] p-3 text-[12px]" role="status">
+        <div className="mt-3 flex items-start gap-2.5 rounded-lg bg-accent/[0.08] p-3 text-[13px]" role="status">
           <Rss size={14} className="mt-0.5 shrink-0 text-accent2" />
           <div className="min-w-0 flex-1">
             <div className="font-medium">{t("imp.looksLikeSub")}</div>
             <div className="mt-0.5 text-muted">{t("imp.looksLikeSubHint")}</div>
           </div>
           {onSubscribe && (
-            <button className="btn-primary h-7 shrink-0 px-2.5 text-[12px]" onClick={() => onSubscribe(sub)}>
+            <button className="btn-primary h-7 shrink-0 px-2.5 text-[13px]" onClick={() => onSubscribe(sub)}>
               {t("imp.addAsSub")}
             </button>
           )}
@@ -115,7 +115,7 @@ export function ImportDialog({ onClose, onDone, onSubscribe }: { onClose: () => 
         <ProfileImportPreview result={counts} override={override} onOverride={setOverride} />
       ) : (
         preview && (
-          <div className="mt-3 rounded-lg bg-fg/[0.03] p-3 text-[12px]">
+          <div className="mt-3 rounded-lg bg-fg/[0.03] p-3 text-[13px]">
             <div className="font-medium">{t("imp.found", { n: preview.imported.length, format: formats[preview.format] ? t(formats[preview.format] as "imp.fmt.links") : preview.format })}</div>
             <div className="mt-1 text-muted">{preview.imported.join(", ")}</div>
             {preview.skipped?.map((s, i) => (
@@ -168,13 +168,13 @@ export function AddSubscriptionDialog({ onClose, onDone, initialURL = "" }: { on
       <div className="space-y-3">
         <label className="block">
           <span className="label">{t("sub.url")}</span>
-          <input autoFocus className="field mt-1 w-full font-mono text-[12px]" placeholder="https://…" value={url} onChange={(e) => setURL(e.target.value)} />
-          <span className="mt-1 block text-[11px] text-muted">{t("sub.urlHint")}</span>
+          <input autoFocus className="field mt-1 w-full font-mono text-[13px]" placeholder="https://…" value={url} onChange={(e) => setURL(e.target.value)} />
+          <span className="mt-1 block text-[12px] text-muted">{t("sub.urlHint")}</span>
         </label>
         <label className="block">
           <span className="label">{t("sub.name")}</span>
           <input className="field mt-1 w-full" placeholder={url.trim() ? fallback : t("sub.namePlaceholder")} value={name} onChange={(e) => setName(e.target.value)} />
-          <span className="mt-1 block text-[11px] text-muted">{t("sub.nameOptional")}</span>
+          <span className="mt-1 block text-[12px] text-muted">{t("sub.nameOptional")}</span>
         </label>
       </div>
     </Modal>

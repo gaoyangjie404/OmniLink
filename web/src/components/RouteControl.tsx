@@ -82,7 +82,7 @@ export function RouteControl({
   const line = route.startsWith("node:") ? lines.find((l) => `node:${l.name}` === route) : undefined;
   const extra = extras.find((x) => x.value === route);
   const seg = (active: boolean) =>
-    `flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-[13px] font-medium transition-all ${active ? "bg-panel text-fg shadow-sm" : "text-muted hover:text-fg"}`;
+    `flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-[14px] font-medium transition-all ${active ? "bg-panel text-fg shadow-sm" : "text-muted hover:text-fg"}`;
   const button = (s: RouteSeg) => (
     <button key={s.value} className={seg(s.active ? s.active(route) : route === s.value)} onClick={() => onChange(s.value)} disabled={s.disabled}>
       {s.label}
@@ -96,7 +96,7 @@ export function RouteControl({
   // With a temporary duration a choice that is already in force is still
   // a change (it becomes temporary), so no check marks then.
   const on = (via: string) => !temp && route === via;
-  const item = "flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-[13px] hover:bg-fg/[0.05] focus:bg-fg/[0.05] focus:outline-none";
+  const item = "flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-[14px] hover:bg-fg/[0.05] focus:bg-fg/[0.05] focus:outline-none";
   const segItems = temp ? [...head, ...tail].filter((s) => !s.disabled && !noTemporary.includes(s.value)) : [];
   const extraItems = temp ? extras.filter((x) => !noTemporary.includes(x.value)) : extras;
   return (
@@ -134,7 +134,7 @@ export function RouteControl({
           }}
         >
           {onTemporary && <DurationChoice value={dur} onChange={setDur} />}
-          {temp && segItems.length > 0 && <div className="px-3 pb-1 pt-2 text-[12px] text-muted">{t("dur.pick")}</div>}
+          {temp && segItems.length > 0 && <div className="px-3 pb-1 pt-2 text-[13px] text-muted">{t("dur.pick")}</div>}
           {segItems.map((s) => (
             <button key={s.value} role="menuitem" onClick={() => pick(s.value)} className={item}>
               <span className="flex-1 truncate">{s.label}</span>
@@ -147,7 +147,7 @@ export function RouteControl({
             </button>
           ))}
           {countries.length > 0 && (
-            <div className={`px-3 pb-1 pt-2 text-[12px] text-muted ${extraItems.length || segItems.length ? "mt-1 border-t border-line/70 pt-2.5" : ""}`}>
+            <div className={`px-3 pb-1 pt-2 text-[13px] text-muted ${extraItems.length || segItems.length ? "mt-1 border-t border-line/70 pt-2.5" : ""}`}>
               {temp ? t("apps.pickCountryFor") : t("apps.pickCountry")}
             </div>
           )}
@@ -155,18 +155,18 @@ export function RouteControl({
             <button key={c.code} role="menuitem" onClick={() => pick(c.code)} className={item}>
               <Flag code={c.code} size={16} />
               <span className="flex-1 truncate">{c.place}</span>
-              <span className="text-[12px] text-muted">{t("apps.nodes", { n: c.nodes })}</span>
+              <span className="text-[13px] text-muted">{t("apps.nodes", { n: c.nodes })}</span>
               {on(c.code) && <Check size={13} className="text-accent" />}
             </button>
           ))}
           {lines.length > 0 && (
-            <div className="mt-1 border-t border-line/70 px-3 pb-1 pt-2.5 text-[12px] text-muted">{temp ? t("apps.pickLineFor") : t("apps.pickLine")}</div>
+            <div className="mt-1 border-t border-line/70 px-3 pb-1 pt-2.5 text-[13px] text-muted">{temp ? t("apps.pickLineFor") : t("apps.pickLine")}</div>
           )}
           {lines.map((l) => (
             <button key={l.name} role="menuitem" onClick={() => pick(`node:${l.name}`)} className={item} title={l.name}>
               <Flag code={l.code} size={16} />
               <span className="flex-1 truncate">{l.label}</span>
-              {l.ms ? <span className="text-[12px] tabular-nums text-muted">{l.ms} ms</span> : null}
+              {l.ms ? <span className="text-[13px] tabular-nums text-muted">{l.ms} ms</span> : null}
               {on(`node:${l.name}`) && <Check size={13} className="text-accent" />}
             </button>
           ))}

@@ -31,12 +31,12 @@ function NameList({ label, values, options, onChange }: { label: string; values:
   const left = options.filter((o) => !values.includes(o));
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-      <span className="w-24 shrink-0 text-[12px] text-muted">{label}</span>
+      <span className="w-24 shrink-0 text-[13px] text-muted">{label}</span>
       {values.map((v) => (
         <button
           key={v}
           type="button"
-          className="flex h-6 max-w-[14rem] items-center gap-1 rounded-full bg-accent/[0.12] pl-2.5 pr-1.5 text-[12px] hover:bg-accent/20"
+          className="flex h-6 max-w-[14rem] items-center gap-1 rounded-full bg-accent/[0.12] pl-2.5 pr-1.5 text-[13px] hover:bg-accent/20"
           onClick={() => onChange(values.filter((x) => x !== v))}
           title={v}
           aria-label={t("ovr.removeName", { name: v })}
@@ -46,7 +46,7 @@ function NameList({ label, values, options, onChange }: { label: string; values:
         </button>
       ))}
       <select
-        className="field h-7 w-36 px-2 text-[12px]"
+        className="field h-7 w-36 px-2 text-[13px]"
         value=""
         aria-label={t("ovr.addTo", { list: label })}
         onChange={(e) => e.target.value && onChange([...values, e.target.value])}
@@ -65,8 +65,8 @@ function Section({ title, hint, children, action }: { title: string; hint?: stri
     <section className="space-y-2">
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <div className="text-[13px] font-medium">{title}</div>
-          {hint && <div className="text-[12px] text-muted">{hint}</div>}
+          <div className="text-[14px] font-medium">{title}</div>
+          {hint && <div className="text-[13px] text-muted">{hint}</div>}
         </div>
         {action}
       </div>
@@ -76,7 +76,7 @@ function Section({ title, hint, children, action }: { title: string; hint?: stri
 }
 
 const addButton = (label: string, onClick: () => void, disabled?: boolean) => (
-  <button type="button" className="btn-ghost h-7 shrink-0 px-2.5 text-[12px]" onClick={onClick} disabled={disabled}>
+  <button type="button" className="btn-ghost h-7 shrink-0 px-2.5 text-[13px]" onClick={onClick} disabled={disabled}>
     <Plus size={12} /> {label}
   </button>
 );
@@ -98,10 +98,10 @@ function MatchCount({ pattern, names }: { pattern: string; names: string[] }) {
   const { t } = useT();
   if (!pattern) return null;
   const re = jsRegex(pattern);
-  if (!re) return <span className="shrink-0 text-[12px] text-bad">{t("ovr.badPattern")}</span>;
+  if (!re) return <span className="shrink-0 text-[13px] text-bad">{t("ovr.badPattern")}</span>;
   const n = names.filter((x) => re.test(x)).length;
   return (
-    <span className={`shrink-0 text-[12px] tabular-nums ${n ? "text-muted" : "text-warn"}`} data-matches={n}>
+    <span className={`shrink-0 text-[13px] tabular-nums ${n ? "text-muted" : "text-warn"}`} data-matches={n}>
       {t("ovr.matches", { n })}
     </span>
   );
@@ -163,7 +163,7 @@ function FieldInput({ field, value, onChange }: { field: string; value: unknown;
   if (listFields.includes(field))
     return (
       <input
-        className="field min-w-0 flex-1 font-mono text-[12px]"
+        className="field min-w-0 flex-1 font-mono text-[13px]"
         aria-label={field}
         placeholder={t("ovr.commaList")}
         value={Array.isArray(value) ? value.join(", ") : ""}
@@ -174,7 +174,7 @@ function FieldInput({ field, value, onChange }: { field: string; value: unknown;
     const m = (value && typeof value === "object" ? value : {}) as Record<string, string>;
     return (
       <textarea
-        className="field h-16 min-w-0 flex-1 resize-none py-1.5 font-mono text-[12px]"
+        className="field h-16 min-w-0 flex-1 resize-none py-1.5 font-mono text-[13px]"
         aria-label={field}
         placeholder="Header: value"
         defaultValue={Object.entries(m)
@@ -193,7 +193,7 @@ function FieldInput({ field, value, onChange }: { field: string; value: unknown;
       />
     );
   }
-  return <input className="field min-w-0 flex-1 font-mono text-[12px]" aria-label={field} value={typeof value === "string" ? value : ""} onChange={(e) => onChange(e.target.value)} />;
+  return <input className="field min-w-0 flex-1 font-mono text-[13px]" aria-label={field} value={typeof value === "string" ? value : ""} onChange={(e) => onChange(e.target.value)} />;
 }
 
 // ---- Tabs ----
@@ -253,7 +253,7 @@ function RulesTab({ draft, set, types, rules }: { draft: Override; set: (o: Over
       </Section>
       <Section title={t("ovr.rules.delete")} hint={t("ovr.rules.deleteHint")}>
         {lines("delete")}
-        <select className="field w-full font-mono text-[12px]" value="" aria-label={t("ovr.rules.deletePick")} onChange={(e) => e.target.value && put("delete", [...(r.delete ?? []), e.target.value])}>
+        <select className="field w-full font-mono text-[13px]" value="" aria-label={t("ovr.rules.deletePick")} onChange={(e) => e.target.value && put("delete", [...(r.delete ?? []), e.target.value])}>
           <option value="">{t("ovr.rules.deletePick")}</option>
           {own
             .filter((l) => !(r.delete ?? []).includes(l))
@@ -287,7 +287,7 @@ function NodesTab({ draft, set, names, patchFields, policies }: { draft: Overrid
           {(n.remove ?? []).map((p, i) => (
             <li key={i} className="flex min-w-0 items-center gap-2">
               <input
-                className="field min-w-0 flex-1 font-mono text-[12px]"
+                className="field min-w-0 flex-1 font-mono text-[13px]"
                 aria-label={t("ovr.nodes.pattern")}
                 placeholder="^Expire|Traffic"
                 value={p}
@@ -308,8 +308,8 @@ function NodesTab({ draft, set, names, patchFields, policies }: { draft: Overrid
           return (
             <div key={i} className="space-y-2 rounded-lg border border-line p-3" data-patch>
               <div className="flex min-w-0 items-center gap-2">
-                <span className="w-28 shrink-0 text-[12px] text-muted">{t("ovr.nodes.match")}</span>
-                <input className="field min-w-0 flex-1 font-mono text-[12px]" aria-label={t("ovr.nodes.match")} placeholder="HK|JP" value={p.match} onChange={(e) => setPatch(i, { ...p, match: e.target.value })} />
+                <span className="w-28 shrink-0 text-[13px] text-muted">{t("ovr.nodes.match")}</span>
+                <input className="field min-w-0 flex-1 font-mono text-[13px]" aria-label={t("ovr.nodes.match")} placeholder="HK|JP" value={p.match} onChange={(e) => setPatch(i, { ...p, match: e.target.value })} />
                 <MatchCount pattern={p.match} names={names} />
                 <button type="button" className="btn-icon shrink-0" aria-label={t("ovr.remove")} onClick={() => put({ patch: patches.filter((_, j) => j !== i) })}>
                   <Trash2 size={13} />
@@ -317,11 +317,11 @@ function NodesTab({ draft, set, names, patchFields, policies }: { draft: Overrid
               </div>
               {Object.entries(set_).map(([f, v]) => (
                 <div key={f} className="flex min-w-0 items-center gap-2">
-                  <span className={`w-28 shrink-0 truncate font-mono text-[11.5px] ${f === "tls.insecure" && v === true ? "text-bad" : "text-muted"}`} title={f}>
+                  <span className={`w-28 shrink-0 truncate font-mono text-[12.5px] ${f === "tls.insecure" && v === true ? "text-bad" : "text-muted"}`} title={f}>
                     {f}
                   </span>
                   <FieldInput field={f} value={v} onChange={(x) => setPatch(i, { ...p, set: { ...set_, [f]: x } })} />
-                  {f === "tls.insecure" && v === true && <span className="text-[12px] text-bad">{t("ovr.insecureField")}</span>}
+                  {f === "tls.insecure" && v === true && <span className="text-[13px] text-bad">{t("ovr.insecureField")}</span>}
                   <span className="flex-1" />
                   <button
                     type="button"
@@ -334,11 +334,11 @@ function NodesTab({ draft, set, names, patchFields, policies }: { draft: Overrid
                 </div>
               ))}
               <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <span className="w-28 shrink-0 text-[12px] text-muted">{t("ovr.nodes.via")}</span>
+                <span className="w-28 shrink-0 text-[13px] text-muted">{t("ovr.nodes.via")}</span>
                 <input className="field min-w-0 flex-1" list="ovr-policies" aria-label={t("ovr.nodes.via")} placeholder={t("ovr.none")} value={p.via ?? ""} onChange={(e) => setPatch(i, { ...p, via: e.target.value || undefined })} />
                 {unused.length > 0 && (
                   <select
-                    className="field h-8 w-40 text-[12px]"
+                    className="field h-8 w-40 text-[13px]"
                     value=""
                     aria-label={t("ovr.nodes.addField")}
                     onChange={(e) => e.target.value && setPatch(i, { ...p, set: { ...set_, [e.target.value]: boolFields.includes(e.target.value) ? true : intFields.includes(e.target.value) ? 0 : listFields.includes(e.target.value) ? [] : e.target.value === "transport.headers" ? {} : "" } })}
@@ -361,9 +361,9 @@ function NodesTab({ draft, set, names, patchFields, policies }: { draft: Overrid
             return (
               <li key={i} className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg bg-fg/[0.03] px-2.5 py-1.5" data-added={name}>
                 <span className="min-w-0 flex-1 truncate font-medium">{name || "—"}</span>
-                <span className="shrink-0 font-mono text-[11px] text-muted">{e.uri ? e.uri.split("://")[0] : e.type}</span>
+                <span className="shrink-0 font-mono text-[12px] text-muted">{e.uri ? e.uri.split("://")[0] : e.type}</span>
                 <input
-                  className="field h-7 w-40 text-[12px]"
+                  className="field h-7 w-40 text-[13px]"
                   list="ovr-policies"
                   aria-label={t("ovr.nodes.viaFor", { name })}
                   placeholder={t("ovr.nodes.via")}
@@ -382,7 +382,7 @@ function NodesTab({ draft, set, names, patchFields, policies }: { draft: Overrid
             );
           })}
         </ul>
-        <textarea className="field h-20 w-full resize-none py-2 font-mono text-[12px]" placeholder={"vless://…#US\ntrojan://…#HK"} aria-label={t("ovr.nodes.links")} value={links} onChange={(e) => setLinks(e.target.value)} />
+        <textarea className="field h-20 w-full resize-none py-2 font-mono text-[13px]" placeholder={"vless://…#US\ntrojan://…#HK"} aria-label={t("ovr.nodes.links")} value={links} onChange={(e) => setLinks(e.target.value)} />
         <div className="flex justify-end">
           {addButton(
             t("ovr.nodes.addLinks"),
@@ -478,8 +478,8 @@ function GroupsTab({ draft, set, types, subs }: { draft: Override; set: (o: Over
             {subs.length > 0 && <NameList label={t("ovr.groups.use")} values={x.use ?? []} options={subs} onChange={(v) => setAdded(at, i, { ...x, use: v })} />}
             {!!x.use?.length && (
               <div className="flex min-w-0 items-center gap-1.5">
-                <span className="w-20 shrink-0 text-[12px] text-muted">{t("subEdit.filter")}</span>
-                <input className="field min-w-0 flex-1 font-mono text-[12px]" aria-label={t("subEdit.filter")} value={x.filter ?? ""} onChange={(e) => setAdded(at, i, { ...x, filter: e.target.value || undefined })} />
+                <span className="w-20 shrink-0 text-[13px] text-muted">{t("subEdit.filter")}</span>
+                <input className="field min-w-0 flex-1 font-mono text-[13px]" aria-label={t("subEdit.filter")} value={x.filter ?? ""} onChange={(e) => setAdded(at, i, { ...x, filter: e.target.value || undefined })} />
               </div>
             )}
           </div>
@@ -623,7 +623,7 @@ export function OverrideEditor({
       footer={
         phase === "edit" ? (
           <>
-            <span className="mr-auto self-center text-[12px] text-muted">{t("ovr.previewFirst")}</span>
+            <span className="mr-auto self-center text-[13px] text-muted">{t("ovr.previewFirst")}</span>
             <button className="btn-ghost" onClick={onClose}>
               {t("route.cancel")}
             </button>
@@ -633,7 +633,7 @@ export function OverrideEditor({
           </>
         ) : (
           <>
-            <span className="mr-auto self-center text-[12px] text-muted">{t("ovr.savesPoint")}</span>
+            <span className="mr-auto self-center text-[13px] text-muted">{t("ovr.savesPoint")}</span>
             <button className="btn-ghost" onClick={() => setPhase("edit")}>
               {t("ovr.back")}
             </button>
@@ -646,11 +646,11 @@ export function OverrideEditor({
     >
       {phase === "preview" && fresh ? (
         <div className="space-y-3" data-preview>
-          <div className="text-[13px] font-medium">{t("ovr.previewTitle", { name: (fresh.override ?? clean(draft)).name })}</div>
+          <div className="text-[14px] font-medium">{t("ovr.previewTitle", { name: (fresh.override ?? clean(draft)).name })}</div>
           <OverrideDiffView diff={fresh.diff} />
         </div>
       ) : (
-        <div className="space-y-4 text-[13px]">
+        <div className="space-y-4 text-[14px]">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <label className="flex min-w-[14rem] flex-1 items-center gap-2">
               <span className="shrink-0 text-muted">{t("ovr.name")}</span>
@@ -706,9 +706,9 @@ export function OverrideEditor({
             <GroupsTab draft={draft} set={setDraft} types={types} subs={subs} />
           ) : (
             <div className="space-y-2">
-              <p className="text-[12px] text-muted">{t("ovr.yamlHint")}</p>
+              <p className="text-[13px] text-muted">{t("ovr.yamlHint")}</p>
               <textarea
-                className="field h-72 w-full resize-y py-2 font-mono text-[12px] leading-relaxed"
+                className="field h-72 w-full resize-y py-2 font-mono text-[13px] leading-relaxed"
                 aria-label={t("ovr.tab.yaml")}
                 spellCheck={false}
                 autoCapitalize="off"

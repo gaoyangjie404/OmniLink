@@ -125,20 +125,20 @@ export function QuickLinkConfirm() {
         </>
       }
     >
-      <p className="text-[12.5px] text-muted">{t("link.from")}</p>
-      <p className="mt-1.5 text-[14px] font-medium">{what}</p>
+      <p className="text-[13.5px] text-muted">{t("link.from")}</p>
+      <p className="mt-1.5 text-[15px] font-medium">{what}</p>
       {a.kind === "install-config" && a.insecure && (
-        <p className="mt-3 rounded-xl bg-warn/10 p-3 text-[12px] leading-relaxed text-warn" role="status">
+        <p className="mt-3 rounded-xl bg-warn/10 p-3 text-[13px] leading-relaxed text-warn" role="status">
           {t("link.insecure")}
         </p>
       )}
       {(a.kind === "mode" || a.kind === "select" || a.kind === "route") && (
-        <label className="mt-4 flex items-center gap-2 text-[12.5px]">
+        <label className="mt-4 flex items-center gap-2 text-[13.5px]">
           <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
           {t(a.kind === "mode" ? "link.rememberMode" : a.kind === "route" ? "link.rememberRoute" : "link.rememberSelect")}
         </label>
       )}
-      <p className="mt-3 text-[11.5px] text-muted">{t(a.kind === "install-config" ? "link.installHint" : "link.hint")}</p>
+      <p className="mt-3 text-[12.5px] text-muted">{t(a.kind === "install-config" ? "link.installHint" : "link.hint")}</p>
     </Modal>
   );
 }

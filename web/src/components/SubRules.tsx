@@ -86,41 +86,41 @@ export function SubRules({ onChanged }: { onChanged?: () => void }) {
       <div className="label flex items-center gap-2 border-b border-line px-5 py-2.5">
         <span className="flex-1">{t("sub2.title")}</span>
       </div>
-      <p className="border-b border-line/60 px-5 py-2.5 text-[12px] text-muted">{t("sub2.hint")}</p>
+      <p className="border-b border-line/60 px-5 py-2.5 text-[13px] text-muted">{t("sub2.hint")}</p>
       <div className="flex flex-wrap items-center gap-1.5 border-b border-line/60 px-5 py-2.5" role="tablist" aria-label={t("sub2.title")}>
         {tables.map((x) => (
           <button
             key={x.name}
             role="tab"
             aria-selected={sel === x.name}
-            className={`rounded-md px-2.5 py-1 text-[12px] ${sel === x.name ? "bg-accent/15 font-medium text-accent-ink" : "text-muted hover:bg-fg/5"}`}
+            className={`rounded-md px-2.5 py-1 text-[13px] ${sel === x.name ? "bg-accent/15 font-medium text-accent-ink" : "text-muted hover:bg-fg/5"}`}
             onClick={() => pick(x)}
             data-sub-rules-tab={x.name}
           >
             {x.name}
           </button>
         ))}
-        <button role="tab" aria-selected={sel === ""} className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[12px] ${sel === "" ? "bg-accent/15 font-medium text-accent-ink" : "text-muted hover:bg-fg/5"}`} onClick={() => pick()} data-sub-rules-new>
+        <button role="tab" aria-selected={sel === ""} className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[13px] ${sel === "" ? "bg-accent/15 font-medium text-accent-ink" : "text-muted hover:bg-fg/5"}`} onClick={() => pick()} data-sub-rules-new>
           <Plus size={12} />
           {t("sub2.new")}
         </button>
       </div>
       {sel === undefined ? (
-        <div className="px-5 py-3 text-[12px] text-muted">{t("sub2.none")}</div>
+        <div className="px-5 py-3 text-[13px] text-muted">{t("sub2.none")}</div>
       ) : (
         <div className="space-y-2.5 px-5 py-3.5">
           {sel === "" ? (
             <div className="flex flex-wrap items-center gap-3">
-              <label className="text-[13px]" htmlFor="sub2-name">
+              <label className="text-[14px]" htmlFor="sub2-name">
                 {t("sub2.name")}
               </label>
               <input id="sub2-name" className="field w-48" value={name} placeholder="work" onChange={(e) => setName(e.target.value)} autoFocus />
             </div>
           ) : (
-            <div className="text-[12px] text-muted">{used.length ? t("sub2.used", { what: used.join(t("np.and")) }) : t("sub2.unused")}</div>
+            <div className="text-[13px] text-muted">{used.length ? t("sub2.used", { what: used.join(t("np.and")) }) : t("sub2.unused")}</div>
           )}
           <textarea
-            className="field block h-40 w-full resize-y py-2 font-mono text-[12px] leading-5"
+            className="field block h-40 w-full resize-y py-2 font-mono text-[13px] leading-5"
             spellCheck={false}
             aria-label={t("sub2.rules", { name: target || t("sub2.new") })}
             placeholder={"DOMAIN-SUFFIX,corp.example.com,DIRECT\nGEOIP,cn,DIRECT\nMATCH,Proxy"}
@@ -133,13 +133,13 @@ export function SubRules({ onChanged }: { onChanged?: () => void }) {
             data-sub-rules-text
           />
           {!endsWithMatch(rules) && (
-            <div className="flex items-start gap-1.5 text-[12px] text-muted" data-sub-rules-fallback>
+            <div className="flex items-start gap-1.5 text-[13px] text-muted" data-sub-rules-fallback>
               <Info size={13} className="mt-px shrink-0" />
               {t("sub2.fallsBack")}
             </div>
           )}
           {problem && (
-            <div className="text-[12px] text-bad" role="alert" data-sub-rules-problem>
+            <div className="text-[13px] text-bad" role="alert" data-sub-rules-problem>
               {problem}
             </div>
           )}
