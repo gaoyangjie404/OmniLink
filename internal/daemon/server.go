@@ -483,6 +483,13 @@ func routes(s *Service) http.Handler {
 		return s.PickBySpeed(r.Context())
 	})
 	h("POST /v1/diagnose", func(r *http.Request) (any, error) { return s.Diagnose(r.Context()) })
+	h("POST /v1/trace", func(r *http.Request) (any, error) {
+		var req api.TraceRequest
+		if err := decode(r, &req); err != nil {
+			return nil, err
+		}
+		return s.Trace(r.Context(), req)
+	})
 	h("POST /v1/nodes/nickname", func(r *http.Request) (any, error) {
 		var req api.Nickname
 		if err := decode(r, &req); err != nil {

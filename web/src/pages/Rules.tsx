@@ -4,6 +4,7 @@ import { AlertCircle, ArrowRight, ChevronDown, ChevronUp, FlaskConical, GripVert
 import { api, type Explanation, type OverrideRule, type Rule, type RuleSource, type RuleTypes } from "../api";
 import { useApp } from "../state";
 import { useT, type T } from "../i18n";
+import { usePrivacy } from "../privacy";
 import { PageHeader, PageLoad, usePoll, useToast } from "../components/ui";
 import { RuleEditor } from "../components/RuleEditor";
 import { TemporaryRules } from "../components/TemporaryRules";
@@ -47,6 +48,7 @@ function SourceTag({ source, t }: { source?: RuleSource; t: T }) {
 // RuleTest asks the daemon which rule a website, IP, app or port would hit.
 function RuleTest({ onResult }: { onResult: (ex?: Explanation) => void }) {
   const { t } = useT();
+  const pv = usePrivacy();
   const [host, setHost] = useState("");
   const [app, setApp] = useState("");
   const [port, setPort] = useState("");
@@ -85,7 +87,7 @@ function RuleTest({ onResult }: { onResult: (ex?: Explanation) => void }) {
         }}
       >
         <FlaskConical size={15} className="shrink-0 text-muted" aria-hidden />
-        <input className="field min-w-[150px] flex-[2]" placeholder={t("rules.test.host")} value={host} onChange={(e) => setHost(e.target.value)} aria-label={t("rules.test.host")} spellCheck={false} autoCapitalize="off" />
+        <input className="field min-w-[150px] flex-[2]" type={pv.privacy ? "password" : "text"} placeholder={t("rules.test.host")} value={host} onChange={(e) => setHost(e.target.value)} aria-label={t("rules.test.host")} spellCheck={false} autoCapitalize="off" />
         <input className="field min-w-[100px] flex-1" placeholder={t("rules.test.app")} value={app} onChange={(e) => setApp(e.target.value)} aria-label={t("rules.test.app")} spellCheck={false} />
         <input className="field w-[76px]" placeholder={t("rules.test.port")} inputMode="numeric" value={port} onChange={(e) => setPort(e.target.value.replace(/\D/g, "").slice(0, 5))} aria-label={t("rules.test.port")} />
         <button className="btn-ghost" type="submit" disabled={busy || !host.trim()}>
@@ -143,6 +145,11 @@ export default function Rules() {
   const { refresh } = useApp();
   const toast = useToast();
   const { t } = useT();
+  const pv = usePrivacy();
+  const policyLabel = (r: Rule) => {
+    const v = policyOf(r, t);
+    return v === "DIRECT" || v === "REJECT" ? v : pv.name(v);
+  };
   const { data, error, reload } = usePoll(api.rules, 10000);
   const [types, setTypes] = useState<RuleTypes>();
   const [editing, setEditing] = useState<{ rule?: Rule; index?: number }>();
@@ -220,14 +227,14 @@ export default function Rules() {
       <td className="whitespace-nowrap px-2 py-1.5">{typePill(r)}</td>
       <td className="max-w-0 px-2 py-1.5">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="selectable max-w-[60%] shrink-0 truncate font-mono text-[13px]" title={r.error ? `${r.line}\n${r.error}` : (r.value ?? r.line)}>
-            {r.error ? r.line : (r.value ?? "")}
+          <span className="selectable max-w-[60%] shrink-0 truncate font-mono text-[13px]" title={pv.text(r.error ? `${r.line}\n${r.error}` : (r.value ?? r.line))}>
+            {pv.text(r.error ? r.line : (r.value ?? ""))}
           </span>
           {r.no_resolve && <span className="shrink-0 text-[11px] text-muted">no-resolve</span>}
           <OverrideMark text={t("ovr.mark.from", { name: r.override })} title={t("ovr.mark.readOnly", { name: r.override })} />
         </div>
       </td>
-      <td className="truncate whitespace-nowrap px-2 py-1.5 font-medium" title={policyOf(r, t)}>{policyOf(r, t)}</td>
+      <td className="truncate whitespace-nowrap px-2 py-1.5 font-medium" title={policyLabel(r)}>{policyLabel(r)}</td>
       <td className="whitespace-nowrap px-2 py-1.5 text-right">
         <button
           className="rounded px-1.5 py-0.5 text-[13px] text-accent2 hover:underline"
@@ -308,8 +315,8 @@ export default function Rules() {
         <td className={`whitespace-nowrap px-2 py-1.5 ${r.removed_by ? "opacity-50" : ""}`}>{typePill(r)}</td>
         <td className="max-w-0 px-2 py-1.5">
           <div className="flex min-w-0 items-center">
-            <span className={`selectable truncate font-mono text-[13px] ${r.removed_by ? "max-w-[60%] shrink-0" : ""} ${r.removed_by ? "text-muted line-through" : ""}`} title={r.error ? `${r.line}\n${r.error}` : (r.value ?? r.line)}>
-              {r.error ? r.line : fixed ? <span className="font-sans text-muted">{t("rules.everythingElse")}</span> : (r.value ?? "")}
+            <span className={`selectable truncate font-mono text-[13px] ${r.removed_by ? "max-w-[60%] shrink-0" : ""} ${r.removed_by ? "text-muted line-through" : ""}`} title={pv.text(r.error ? `${r.line}\n${r.error}` : (r.value ?? r.line))}>
+              {r.error ? pv.text(r.line) : fixed ? <span className="font-sans text-muted">{t("rules.everythingElse")}</span> : pv.text(r.value ?? "")}
             </span>
             {r.no_resolve && <span className="ml-1.5 shrink-0 text-[11px] text-muted">no-resolve</span>}
             <SourceTag source={r.source} t={t} />
@@ -319,9 +326,9 @@ export default function Rules() {
               </span>
             )}
           </div>
-          {r.error && <div className="truncate text-[12px] text-bad">{r.error}</div>}
+          {r.error && <div className="truncate text-[12px] text-bad">{pv.text(r.error)}</div>}
         </td>
-        <td className={`truncate whitespace-nowrap px-2 py-1.5 font-medium ${r.removed_by ? "text-muted line-through" : ""}`} title={policyOf(r, t)}>{policyOf(r, t)}</td>
+        <td className={`truncate whitespace-nowrap px-2 py-1.5 font-medium ${r.removed_by ? "text-muted line-through" : ""}`} title={policyLabel(r)}>{policyLabel(r)}</td>
         <td className="whitespace-nowrap px-2 py-1.5 text-right">
           <button className="btn-icon opacity-0 focus:opacity-100 group-hover:opacity-100" aria-label={`${t("rules.editBtn")} ${i}`} title={t("rules.editBtn")} onClick={() => openEditor({ rule: r, index: i })}>
             <Pencil size={12} />
@@ -334,7 +341,7 @@ export default function Rules() {
               <button className="btn-icon hidden opacity-0 focus:opacity-100 group-hover:opacity-100 disabled:invisible lg:inline-flex" disabled={i >= hi} aria-label={t("rules.down")} title={t("rules.down")} onClick={() => move(i, i + 1)}>
                 <ChevronDown size={13} />
               </button>
-              <button className="btn-icon opacity-0 focus:opacity-100 group-hover:opacity-100" aria-label={`${t("rules.remove")} ${r.line}`} title={t("rules.remove")} onClick={() => remove(i)}>
+              <button className="btn-icon opacity-0 focus:opacity-100 group-hover:opacity-100" aria-label={`${t("rules.remove")} ${pv.text(r.line)}`} title={t("rules.remove")} onClick={() => remove(i)}>
                 <Trash2 size={13} />
               </button>
             </>
@@ -362,7 +369,7 @@ export default function Rules() {
       </PageHeader>
       <div className="flex-1 overflow-y-auto px-10 pb-10">
         <RuleTest onResult={onTest} />
-        <input className="field mb-4 w-full" placeholder={t("rules.search")} value={query} onChange={(e) => setQuery(e.target.value)} spellCheck={false} />
+        <input className="field mb-4 w-full" type={pv.privacy ? "password" : "text"} placeholder={t("rules.search")} value={query} onChange={(e) => setQuery(e.target.value)} spellCheck={false} />
         <TemporaryRules onChanged={reload} />
         <Modules onChanged={reload} />
 

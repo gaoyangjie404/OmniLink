@@ -109,6 +109,9 @@ export interface Status {
   // Absent from Linkers older than the setting.
   accent?: string;
   accent_chosen?: boolean;
+  // Privacy mode: the UI masks IPs, domains, node/subscription names
+  // and links, and MCP results are redacted the same way.
+  privacy_mode?: boolean;
   // Rule data the running core waits for (no copy yet: its rules match
   // nothing meanwhile); absent when every rule set has a copy.
   rule_data?: RuleDataState;
@@ -596,6 +599,7 @@ export interface Settings {
   quick_links_trusted?: string[]; // only in the app: linker:// kinds that run without asking
   accent?: string; // the UI's accent colour (mist, sage, mint, clay, mono)
   accent_chosen?: boolean;
+  privacy_mode?: boolean; // screenshot masking, kept by the daemon
 }
 
 export interface NodeShare {
@@ -675,6 +679,56 @@ export interface Diagnosis {
   line?: Probe;
   node?: string;
   checked_at: string;
+}
+
+// Link diagnosis for one host (POST /v1/trace). Segments that could
+// not be measured are absent, never guessed.
+export interface TraceProbe {
+  ok: boolean;
+  status?: number;
+  total_ms: number;
+  connect_ms?: number;
+  tls_ms?: number;
+  ttfb_ms?: number;
+  error?: string;
+}
+
+export interface TraceFailure {
+  host: string;
+  via: string; // proxy, direct, reject
+  error?: string;
+  error_code?: string;
+  count: number;
+  last: string;
+  fix: "proxy" | "direct" | "allow";
+}
+
+export interface TraceResult {
+  host: string;
+  port: number;
+  scheme: string;
+  checked_at: string;
+  running: boolean;
+  mode?: string;
+  core?: string;
+  listen?: string;
+  system_proxy: boolean;
+  tun: boolean;
+  dns?: DNSQueryResult;
+  dns_ms?: number;
+  rule?: string;
+  policy?: string;
+  chain?: string[];
+  node?: string;
+  uncertain?: boolean;
+  via: string; // proxy, direct, reject
+  node_type?: string;
+  node_delay_ms?: number;
+  exit?: Region;
+  probe?: TraceProbe;
+  verdict: "ok" | "blocked" | "unreachable" | "off";
+  dns_leak_risk?: boolean;
+  failures: TraceFailure[];
 }
 
 export interface SiteRoute {
@@ -1084,6 +1138,7 @@ export const api = {
   checkSites: (sites?: Site[]) => call<SiteResult[]>("POST", "/v1/check", sites ? { sites } : {}, 15000),
   apps: () => call<{ apps: AppInfo[] }>("GET", "/v1/apps"),
   diagnose: () => call<Diagnosis>("POST", "/v1/diagnose", {}),
+  trace: (host: string, port?: number) => call<TraceResult>("POST", "/v1/trace", { host, ...(port ? { port } : {}) }, 20000),
   setNickname: (name: string, nickname: string) => call<Change>("POST", "/v1/nodes/nickname", { name, nickname }),
   setVia: (name: string, via: string) => call<Change>("POST", "/v1/nodes/via", { name, via }),
   routeApp: (name: string, via: string, tmp: Temporary = {}) => call<Change>("POST", "/v1/apps/route", { name, via, ...tmp }),

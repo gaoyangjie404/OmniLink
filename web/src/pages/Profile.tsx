@@ -4,12 +4,14 @@ import { AlertTriangle, Check, Eye, EyeOff, RotateCcw, Save } from "lucide-react
 import { api } from "../api";
 import { useApp } from "../state";
 import { useT } from "../i18n";
+import { usePrivacy } from "../privacy";
 import { PageHeader, useToast, PageLoad } from "../components/ui";
 
 export default function Profile() {
   const { refresh } = useApp();
   const toast = useToast();
   const { t } = useT();
+  const pv = usePrivacy();
   const [yaml, setYAML] = useState("");
   const [orig, setOrig] = useState("");
   const [rev, setRev] = useState("");
@@ -118,6 +120,8 @@ export default function Profile() {
         ) : (
           <textarea
             spellCheck={false}
+            readOnly={pv.privacy}
+            style={pv.privacy ? { filter: "blur(7px)" } : undefined}
             aria-label={t("prof.yamlLabel")}
             className="card min-h-0 flex-1 resize-none p-4 font-mono text-[13px] leading-relaxed outline-none focus:ring-2 focus:ring-accent/30"
             value={yaml}

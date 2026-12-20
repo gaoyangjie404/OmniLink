@@ -17,8 +17,10 @@ import { MigrationDialog } from "../components/MigrationDialog";
 import { Onboarding } from "../components/Onboarding";
 import { setGuideState, showGuide } from "../onboarding";
 import { AppIcon } from "../components/AppIcon";
+import { usePrivacy } from "../privacy";
 
 export default function Home() {
+  const pv = usePrivacy();
   const { status, refresh, delays, regions } = useApp();
   const traffic = useTraffic();
   const { t, lang } = useT();
@@ -72,7 +74,7 @@ export default function Home() {
     try {
       await api.patchSettings({ [issue.setting]: freeListen });
       await api.start(true);
-      toast.ok(t("home.movedPort", { addr: freeListen }));
+      toast.ok(t("home.movedPort", { addr: pv.text(freeListen) }));
     } catch (e) {
       toast.fail(e);
     } finally {
@@ -100,7 +102,7 @@ export default function Home() {
         const ch = await api.start(true);
         if (status.mode === "direct") await api.setMode(lastMode);
         const proxied = !ch.warnings?.some((w) => w.startsWith("system proxy"));
-        toast.ok(proxied ? t("home.onToast") : t("ov.startedNoProxy", { addr: status.listen }));
+        toast.ok(proxied ? t("home.onToast") : t("ov.startedNoProxy", { addr: pv.text(status.listen) }));
       }
     } catch (e) {
       toast.fail(e);
@@ -213,8 +215,8 @@ export default function Home() {
         </div>
         {(startError || freeListen) && !on && (
           <p className="flex items-center gap-2 text-[14px]">
-            {startError && <span className="text-bad" title={startError.raw}>{startError.text}{startError.hint && !freeListen && <span className="ml-1 text-muted">{startError.hint}</span>}</span>}
-            {issue?.reason === "port_in_use" && issue.holder_pid ? <span className="text-muted" data-port-holder>{issue.holder_linker ? t("home.portHolderLinker", { pid: issue.holder_pid }) : t("home.portHolder", { name: issue.holder_name || "?", pid: issue.holder_pid })}</span> : null}
+            {startError && <span className="text-bad" title={pv.text(startError.raw)}>{pv.text(startError.text)}{startError.hint && !freeListen && <span className="ml-1 text-muted">{pv.text(startError.hint)}</span>}</span>}
+            {issue?.reason === "port_in_use" && issue.holder_pid ? <span className="text-muted" data-port-holder>{issue.holder_linker ? t("home.portHolderLinker", { pid: issue.holder_pid }) : t("home.portHolder", { name: issue.holder_name ? pv.name(issue.holder_name) : "?", pid: issue.holder_pid })}</span> : null}
             {freeListen && <button className="btn-ghost h-7 px-2.5 text-[13px]" disabled={busy} onClick={useFreePort}>{t("home.useFreePort", { port: freeListen.split(":").pop() ?? freeListen })}</button>}
           </p>
         )}
@@ -230,7 +232,7 @@ export default function Home() {
             </div>
             <div className="mt-3 flex-1"><Spark history={on ? traffic?.history ?? [] : []} height={124} id="home-spark" /></div>
             <div className="mt-2 flex items-center justify-between text-[12.5px] text-muted">
-              <span>{paused ? t("home.pausedBodyMode") : on ? (direct ? t("home.usingDirect") : place ? t("home.using", { place: isAuto ? t("home.autoPlace", { place: place.place }) : place.place }) : t("home.usingUnknown")) : t("home.tapToConnect")}</span>
+              <span>{paused ? t("home.pausedBodyMode") : on ? (direct ? t("home.usingDirect") : place ? t("home.using", { place: isAuto ? t("home.autoPlace", { place: pv.name(place.place) }) : pv.name(place.place) }) : t("home.usingUnknown")) : t("home.tapToConnect")}</span>
               {active && !direct && <span className={`rounded-full bg-fg/[0.05] px-2.5 py-0.5 text-[13px] font-semibold ${qualityTone}`}>{qualityText}{d?.ms ? ` · ${d.ms} ms` : ""}</span>}
             </div>
           </section>
@@ -238,7 +240,7 @@ export default function Home() {
             <section className="card flex flex-1 flex-col justify-between p-6">
               <div className="flex items-center gap-2 text-[17px] font-semibold"><Globe2 size={16} />{t("ov.sysproxy")}</div>
               <div className="mt-2 flex items-end justify-between gap-3">
-                <span className="font-mono text-[13px] tabular-nums text-muted">{status.system_proxy?.server || status.listen}</span>
+                <span className="font-mono text-[13px] tabular-nums text-muted">{pv.text(status.system_proxy?.server || status.listen)}</span>
                 <Switch label={t("ov.sysproxy")} on={sysProxyOn} disabled={!status.system_proxy || !status.running} onChange={toggleSysProxy} />
               </div>
             </section>
@@ -266,20 +268,20 @@ export default function Home() {
               ))}
             </div>
             <p className="mt-4 text-[12.5px] leading-snug text-muted">{mode.body}</p>
-            {status.network_policy && <button className="mt-1 text-left text-[12.5px] text-accent2 hover:underline" onClick={() => goTo("settings")}>{t("home.byNetwork", { name: status.network_policy })}</button>}
+            {status.network_policy && <button className="mt-1 text-left text-[12.5px] text-accent2 hover:underline" onClick={() => goTo("settings")}>{t("home.byNetwork", { name: pv.name(status.network_policy) })}</button>}
             <SplitStats on={on} />
             <div className="mt-auto border-t border-line/70 pt-3 text-[11.5px] text-muted"><StatusChips server={server} /></div>
           </section>
           <div className="card flex flex-col p-6 transition-shadow has-[[data-line-card]:hover]:shadow-[0_0_0_1px_rgb(var(--accent2)/0.5)]">
             <button onClick={() => goTo("locations")} className="flex flex-col text-left" data-line-card>
               <div className="flex items-center justify-between text-[15px] font-semibold">
-                <span className="flex items-center gap-2"><Flag code={place?.code} size={18} />{t("home.location")}</span>
+                <span className="flex items-center gap-2">{!pv.privacy && <Flag code={place?.code} size={18} />}{t("home.location")}</span>
                 <span className="flex items-center text-[13px] font-normal text-accent2">{t("home.change")} <ChevronRight size={14} /></span>
               </div>
               <div className="mt-3 inline-flex max-w-full self-start rounded-full bg-fg/[0.06] px-3.5 py-1.5 text-[14px] font-medium">
-                <span className="truncate">{direct ? t("home.noLine") : (node && status.nicknames?.[node]) || place?.label || "—"}{d?.ms ? ` · ${d.ms} ms` : ""}</span>
+                <span className="truncate">{direct ? t("home.noLine") : (node && status.nicknames?.[node]) || place?.label ? pv.name((node && status.nicknames?.[node]) || place?.label || "") : "—"}{d?.ms ? ` · ${d.ms} ms` : ""}</span>
               </div>
-              <div className="mt-2 truncate text-[12.5px] text-muted">{direct ? t("home.noLineHint") : isAuto ? t("home.auto") : place?.place}</div>
+              <div className="mt-2 truncate text-[12.5px] text-muted">{direct ? t("home.noLineHint") : isAuto ? t("home.auto") : place ? pv.name(place.place) : undefined}</div>
             </button>
             {active && (direct || q === "down") && <button className="mt-1 self-start text-[13px] font-medium text-accent2 hover:underline" onClick={() => goTo("locations")}>{t(direct ? "home.pickLine" : "home.switchLine")}</button>}
             {active && !direct && <ExitIP region={node ? regions[node] : undefined} />}
@@ -319,6 +321,7 @@ export default function Home() {
 // (B). Both come from the real request history (GET /v1/requests);
 // collapsed rows count for their repeats.
 function SplitStats({ on }: { on: boolean }) {
+  const pv = usePrivacy();
   const { t } = useT();
   const reqs = usePoll(() => api.requests({ limit: 1000, collapse: true }), 5000, !on).data?.requests ?? [];
   const counts = { proxy: 0, direct: 0, reject: 0 };
@@ -365,7 +368,7 @@ function SplitStats({ on }: { on: boolean }) {
         {recent.length === 0 && <p className="py-1 text-[12.5px] text-muted">{t("home.split.empty")}</p>}
         {recent.map((r) => (
           <div key={r.id} className="flex items-center gap-2 py-1.5 text-[13px]" data-split-recent={r.host}>
-            <span className="min-w-0 flex-1 truncate font-mono text-[12.5px]">{r.host}</span>
+            <span className="min-w-0 flex-1 truncate font-mono text-[12.5px]">{pv.host(r.host)}</span>
             {r.via && (
               <span className={`shrink-0 rounded px-1.5 py-px text-[11px] font-medium ${r.via === "direct" ? "bg-good/15 text-good" : r.via === "reject" ? "bg-bad/15 text-bad" : "bg-accent2/15 text-accent2"}`}>
                 {r.via === "direct" ? t("home.site.viaDirect") : r.via === "reject" ? t("home.site.viaReject") : t("home.site.viaProxy")}
@@ -382,6 +385,7 @@ function SplitStats({ on }: { on: boolean }) {
 // Fastest: the quickest lines right now. Clicking a line switches the
 // main group to it, same as choosing it on the Locations page.
 function Fastest() {
+  const pv = usePrivacy();
   const { status, delays, regions, refresh, runTest, testing } = useApp();
   const { t, lang } = useT();
   const toast = useToast();
@@ -398,7 +402,7 @@ function Fastest() {
     try {
       await api.select(group.name, m);
       refresh();
-      toast.ok(t("loc.switched", { place: placeOf(m, lang, regions[m]?.country, regions[m]?.city).place }));
+      toast.ok(t("loc.switched", { place: pv.name(placeOf(m, lang, regions[m]?.country, regions[m]?.city).place) }));
     } catch (e) {
       toast.fail(e);
     } finally {
@@ -437,17 +441,17 @@ function Fastest() {
               onClick={() => choose(m)}
               disabled={!!switching}
               aria-current={active ? "true" : undefined}
-              title={active ? t("loc.current") : t("home.fastestSwitch", { place: p.place })}
+              title={active ? t("loc.current") : t("home.fastestSwitch", { place: pv.name(p.place) })}
               data-fastest-line={m}
               className={`flex h-[42px] w-full items-center gap-3 rounded-xl px-2.5 text-left transition-colors ${
                 active ? "bg-accent/[0.12] font-semibold" : "hover:bg-fg/[0.05]"
               } ${switching && !busy ? "opacity-60" : ""}`}
             >
-              <Flag code={p.code} size={18} />
-              <span className="min-w-0 flex-1 truncate text-[14px]">{status?.nicknames?.[m] || p.label}</span>
+              {!pv.privacy && <Flag code={p.code} size={18} />}
+              <span className="min-w-0 flex-1 truncate text-[14px]">{pv.name(status?.nicknames?.[m] || p.label)}</span>
               {active && <Check size={14} className="shrink-0 text-accent2" aria-label={t("loc.current")} />}
               {busy && <Loader2 size={14} className="shrink-0 animate-spin text-accent2" />}
-              <span className="shrink-0 text-[12.5px] text-muted">{p.place}</span>
+              <span className="shrink-0 text-[12.5px] text-muted">{pv.name(p.place)}</span>
               <span className={`w-16 shrink-0 text-right font-mono text-[13px] font-semibold tabular-nums ${(delays[m]?.ms ?? 999) < 150 ? "text-good" : (delays[m]?.ms ?? 999) < 300 ? "text-warn" : "text-bad"}`}>{delays[m]?.ms} ms</span>
             </button>
           );
@@ -459,6 +463,7 @@ function Fastest() {
 
 // OnlineApps: apps using the network now and where they go.
 function OnlineApps() {
+  const pv = usePrivacy();
   const { regions } = useApp();
   const { t, lang } = useT();
   const apps = (usePoll(api.apps, 5000).data?.apps ?? [])
@@ -481,8 +486,8 @@ function OnlineApps() {
               <AppIcon app={a} size={24} />
               <span className="min-w-0 flex-1 truncate text-[14px]">{a.name}</span>
               <span className="flex shrink-0 items-center gap-1.5 text-[12.5px] text-muted">
-                {p ? <Flag code={p.code} size={14} /> : null}
-                {p ? p.place : a.via ? t("apps.viaDirect") : ""}
+                {p && !pv.privacy ? <Flag code={p.code} size={14} /> : null}
+                {p ? pv.name(p.place) : a.via ? t("apps.viaDirect") : ""}
               </span>
             </div>
           );
@@ -494,6 +499,7 @@ function OnlineApps() {
 
 // Stats: subscriptions, nodes, countries and apps at a glance.
 function Stats() {
+  const pv = usePrivacy();
   const { status, regions } = useApp();
   const { t, lang } = useT();
   const subs = usePoll(api.subscriptions, 30000).data;
@@ -529,8 +535,8 @@ function Stats() {
         ))}
       </div>
       {plan?.usage && (
-        <button onClick={() => goTo("subscriptions")} className="mt-3 block w-full rounded-lg px-1 text-left transition-colors hover:bg-fg/[0.03]" title={plan.name}>
-          <div className="text-[13px] text-muted">{t("plan.of", { name: plan.name })}</div>
+        <button onClick={() => goTo("subscriptions")} className="mt-3 block w-full rounded-lg px-1 text-left transition-colors hover:bg-fg/[0.03]" title={pv.name(plan.name)}>
+          <div className="text-[13px] text-muted">{t("plan.of", { name: pv.name(plan.name) })}</div>
           <PlanBar usage={plan.usage} compact />
         </button>
       )}
@@ -542,8 +548,8 @@ function Stats() {
               onClick={() => goTo("locations")}
               className="flex items-center gap-1.5 rounded-full bg-fg/[0.04] py-1 pl-2 pr-2.5 text-[13px] transition-colors hover:bg-fg/[0.07]"
             >
-              <Flag code={code} size={14} />
-              <span>{placeOf(code, lang, code).place}</span>
+              {!pv.privacy && <Flag code={code} size={14} />}
+              <span>{pv.name(placeOf(code, lang, code).place)}</span>
               <span className="tabular-nums text-muted">{n}</span>
             </button>
           ))}
@@ -665,11 +671,15 @@ function storedHidden() {
 // screenshots; the choice is kept on this device. Rows the check has not
 // measured are left out rather than guessed.
 function ExitIP({ region }: { region?: Region }) {
+  const pv = usePrivacy();
   const { t, lang } = useT();
-  const [hidden, setHidden] = useState(storedHidden);
+  const [stored, setStored] = useState(storedHidden);
+  // Privacy mode forces the mask; the eye only governs the stored choice.
+  const hidden = pv.privacy || stored;
   const toggle = () => {
-    const next = !hidden;
-    setHidden(next);
+    if (pv.privacy) return;
+    const next = !stored;
+    setStored(next);
     try {
       localStorage.setItem(hideKey, next ? "1" : "0");
     } catch {
@@ -697,8 +707,9 @@ function ExitIP({ region }: { region?: Region }) {
         </span>
         {ip && (
           <button
-            className="-my-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-fg/[0.06] hover:text-fg"
+            className="-my-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-fg/[0.06] hover:text-fg disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
             onClick={toggle}
+            disabled={pv.privacy}
             title={label}
             aria-label={label}
             aria-pressed={hidden}
@@ -719,6 +730,7 @@ function ExitIP({ region }: { region?: Region }) {
 // core has been up and how many rules are in force. Every value comes
 // from GET /v1/status; uptime ticks once a second from started_at.
 function CoreInfo() {
+  const pv = usePrivacy();
   const { status } = useApp();
   const { t } = useT();
   const [, setTick] = useState(0);
@@ -739,7 +751,7 @@ function CoreInfo() {
   const uptime = startedAt ? formatUptime(Date.now() - Date.parse(startedAt)) : "—";
   const rows: [string, string][] = [
     [t("home.coreVersion"), version],
-    [t("home.sysProxyAddr"), sysAddr || "—"],
+    [t("home.sysProxyAddr"), sysAddr ? pv.text(sysAddr) : "—"],
     [t("home.mixedPort"), port || "—"],
     [t("home.uptime"), uptime],
     [t("home.rulesCount"), status.rules !== undefined ? String(status.rules) : "—"],
@@ -826,6 +838,7 @@ function siteTile(site: SiteItem) {
 }
 
 function SiteTest({ on, mode }: { on: boolean; mode: string }) {
+  const pv = usePrivacy();
   const { t } = useT();
   const toast = useToast();
   const [sites, setSites] = useState<SiteItem[]>(storedSites);
@@ -911,7 +924,7 @@ function SiteTest({ on, mode }: { on: boolean; mode: string }) {
         {sites.length === 0 && <p className="pt-2 text-[13px] text-muted">{t("home.site.empty")}</p>}
         {sites.map((site, i) => {
           const r = results[site.host];
-          const tile = siteTile(site);
+          const tile = pv.privacy ? { bg: "rgb(var(--fg) / 0.18)", label: "•" } : siteTile(site);
           const via = r?.via;
           const msTone = !r || r.error || !r.ms ? "text-bad" : r.ms < 150 ? "text-good" : r.ms < 300 ? "text-warn" : "text-bad";
           return (
@@ -925,7 +938,7 @@ function SiteTest({ on, mode }: { on: boolean; mode: string }) {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5">
-                  <span className="truncate text-[15px] font-semibold">{site.name}</span>
+                  <span className="truncate text-[15px] font-semibold">{pv.name(site.name)}</span>
                   {on && via && (
                     <span
                       className={`shrink-0 rounded px-1.5 py-px text-[11px] font-medium ${
@@ -936,7 +949,7 @@ function SiteTest({ on, mode }: { on: boolean; mode: string }) {
                     </span>
                   )}
                 </span>
-                <span className="block truncate text-[12.5px] text-muted">{site.host}</span>
+                <span className="block truncate text-[12.5px] text-muted">{pv.host(site.host)}</span>
               </span>
               <span className={`shrink-0 font-mono text-[15px] font-semibold tabular-nums ${r ? msTone : "text-muted"}`}>
                 {!on ? (
@@ -980,12 +993,14 @@ function SiteTest({ on, mode }: { on: boolean; mode: string }) {
             {draft.map((x, i) => (
               <div key={i} className="grid grid-cols-[1fr_1fr_36px] items-center gap-2">
                 <input
+                  type={pv.privacy ? "password" : "text"}
                   className="field w-full text-[14px]"
                   placeholder={t("home.site.namePh")}
                   value={x.name}
                   onChange={(e) => setDraft(draft.map((y, j) => (j === i ? { ...y, name: e.target.value } : y)))}
                 />
                 <input
+                  type={pv.privacy ? "password" : "text"}
                   className="field w-full font-mono text-[13px]"
                   placeholder={t("home.site.domainPh")}
                   value={x.host}
@@ -993,7 +1008,7 @@ function SiteTest({ on, mode }: { on: boolean; mode: string }) {
                 />
                 <button
                   className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-bad/10 text-bad transition-colors hover:bg-bad/20"
-                  aria-label={t("home.site.remove", { name: x.name || x.host })}
+                  aria-label={t("home.site.remove", { name: pv.name(x.name || x.host) })}
                   onClick={() => setDraft(draft.filter((_, j) => j !== i))}
                 >
                   <Trash2 size={15} />
@@ -1045,6 +1060,7 @@ export function dnsHost(addr: string) {
 // StatusChips: the settings that change how traffic flows, at a glance.
 // Each opens the row that changes it, which flashes.
 function StatusChips({ server }: { server: boolean }) {
+  const pv = usePrivacy();
   const { status } = useApp();
   const { t } = useT();
   const settings = usePoll(api.settings, 30000).data;
@@ -1056,7 +1072,7 @@ function StatusChips({ server }: { server: boolean }) {
   if (!server && (status.core !== "xray" || status.xray_tun_available)) chips.push({ key: "enhanced", label: t("tun.title"), value: on(!!status.tun), lit: !!status.tun, go: () => goTo("settings", "enhanced") });
   if (settings) {
     const dns = settings.dns_remote.map(dnsHost).filter(Boolean);
-    chips.push({ key: "dns", label: t("home.st.dns"), value: dns.length ? dns[0] + (dns.length > 1 ? ` +${dns.length - 1}` : "") : t("home.st.dnsDefault"), go: () => goTo("settings", "dns") });
+    chips.push({ key: "dns", label: t("home.st.dns"), value: dns.length ? pv.host(dns[0]) + (dns.length > 1 ? ` +${dns.length - 1}` : "") : t("home.st.dnsDefault"), go: () => goTo("settings", "dns") });
     chips.push({ key: "ipv6", label: t("set.ipv6"), value: on(settings.ipv6 !== false), lit: settings.ipv6 !== false, go: () => goTo("settings", "ipv6") });
     chips.push({ key: "lan", label: t("home.st.lan"), value: on(settings.allow_lan), lit: settings.allow_lan, go: () => goTo("settings", "lan") });
   }

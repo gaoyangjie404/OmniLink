@@ -7,6 +7,9 @@ import {
   MonitorSmartphone,
   Bot,
   Ellipsis,
+  Eye,
+  EyeOff,
+  Waypoints,
   X,
   FileCode2,
   Globe2,
@@ -25,6 +28,7 @@ import {
   Search,
 } from "lucide-react";
 import { goTo, useApp, useTraffic } from "./state";
+import { usePrivacy } from "./privacy";
 import { api } from "./api";
 import { QuickLinkConfirm } from "./components/QuickLinkConfirm";
 import { useT } from "./i18n";
@@ -41,6 +45,7 @@ const Sites = lazy(() => import("./pages/Sites"));
 const Devices = lazy(() => import("./pages/Devices"));
 const NetworkAudit = lazy(() => import("./pages/NetworkAudit"));
 const Overview = lazy(() => import("./pages/Overview"));
+const Trace = lazy(() => import("./pages/Trace"));
 const Policies = lazy(() => import("./pages/Policies"));
 const Requests = lazy(() => import("./pages/Requests"));
 const Logs = lazy(() => import("./pages/Logs"));
@@ -70,6 +75,7 @@ const advanced = [
   { id: "subscriptions", label: "nav.subscriptions", icon: Rss, el: Subscriptions },
   { id: "logs", label: "nav.logs", icon: ScrollText, el: Logs },
   { id: "overview", label: "nav.diagnostics", icon: Activity, el: Overview },
+  { id: "trace", label: "nav.trace", icon: Waypoints, el: Trace },
   { id: "backups", label: "backup.title", icon: Archive, el: Backups },
   { id: "profile", label: "nav.profile", icon: FileCode2, el: Profile },
   { id: "audit", label: "audit.title", icon: Network, el: NetworkAudit },
@@ -89,7 +95,7 @@ const dock = [
 const moreGroups = [
   { label: "nav.groupRouting", ids: ["policies", "rules"] },
   { label: "nav.advanced", ids: ["apps", "devices", "sites", "agents"] },
-  { label: "nav.groupMonitor", ids: ["requests", "stats", "logs", "overview", "audit"] },
+  { label: "nav.groupMonitor", ids: ["requests", "stats", "logs", "overview", "trace", "audit"] },
   { label: "nav.groupConfig", ids: ["backups", "profile"] },
 ] as const;
 
@@ -123,6 +129,7 @@ export default function App() {
     return () => window.removeEventListener("keydown", k);
   }, []);
   const { status, offline, runTest, refresh } = useApp();
+  const privacy = usePrivacy();
   const { t, pref } = useT();
   useNotificationToasts();
   useEffect(() => {
@@ -223,6 +230,14 @@ export default function App() {
           <Ellipsis size={20} strokeWidth={showMore || inMore ? 2.1 : 1.7} />
           {t("nav.more")}
         </button>
+        {/* Privacy mode: one tap masks names, domains and IPs for
+            screenshots (yellow while on, like the mockup). */}
+        <button onClick={privacy.toggle} aria-pressed={privacy.privacy} data-privacy-toggle
+          title={privacy.privacy ? t("privacy.on") : t("set.privacy")} aria-label={t("set.privacy")}
+          className={`mt-auto flex h-[54px] w-[60px] flex-col items-center justify-center gap-1 rounded-[18px] text-[11px] transition-colors ${privacy.privacy ? "bg-warn/20 font-semibold text-warn" : "text-fg/60 hover:bg-fg/[0.06] hover:text-fg"}`}>
+          {privacy.privacy ? <EyeOff size={20} strokeWidth={2.1} /> : <Eye size={20} strokeWidth={1.7} />}
+          {t("nav.privacy")}
+        </button>
       </nav>
       {sidebar && (
         <aside className="no-drag hidden w-52 shrink-0 overflow-y-auto px-3 pb-4 pt-1 min-[1100px]:block" aria-label={t("nav.more")}>
@@ -239,6 +254,15 @@ export default function App() {
         </aside>
       )}
       <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden pb-2">
+        {privacy.privacy && (
+          <div className="mx-auto mb-2 flex w-full max-w-[1600px] shrink-0 items-center gap-2.5 rounded-2xl bg-warn/15 px-4 py-2.5 text-[13px] text-warn" data-privacy-banner>
+            <EyeOff size={15} className="shrink-0" />
+            <span className="min-w-0 flex-1"><span className="font-semibold">{t("privacy.on")}</span> · {t("privacy.banner")}</span>
+            <button className="shrink-0 rounded-full px-2.5 py-1 font-medium transition-colors hover:bg-warn/20" onClick={() => privacy.setPrivacy(false)}>
+              {t("privacy.turnOff")}
+            </button>
+          </div>
+        )}
         <div className="mx-auto flex w-full max-w-[1600px] min-h-0 flex-1 flex-col">
           <PageBoundary key={page} title={t("page.errorTitle")} body={t("page.errorBody")} retry={t("page.retry")}>
             {offline ? <Offline /> : (<Suspense fallback={<div className="flex flex-1 items-center justify-center text-muted"><Loader2 size={18} className="animate-spin" /></div>}><Page /></Suspense>)}
@@ -313,6 +337,7 @@ export default function App() {
             ...(status?.core === "xray"
               ? status.xray_tun_available ? [{ id: "tun", label: t("tun.title"), run: () => goTo("settings", "enhanced") }] : []
               : [{ id: "tun", label: t("hotkey.tun"), run: () => api.setTUN(!status?.tun).then(refresh) }]),
+            { id: "privacy", label: t("set.privacy"), run: () => privacy.toggle() },
             { id: "retest", label: t("cmd.retest"), run: () => runTest([...new Set((status?.groups ?? []).flatMap((g) => g.members).filter((m) => m !== "DIRECT" && m !== "REJECT"))]) },
           ]}
           onPage={(id) => { setShowCmd(false); go(id as PageId); }}

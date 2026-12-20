@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { Loader2, Rss } from "lucide-react";
 import { api, type ImportResult, type ProfileImportResult, type Status } from "../api";
 import { useApp } from "../state";
@@ -6,6 +6,7 @@ import { useT } from "../i18n";
 import { Modal, useToast } from "./ui";
 import { ProfileImportPreview } from "./ProfileImportPreview";
 import { isAutoGroup } from "../simple";
+import { usePrivacy } from "../privacy";
 
 // A single http(s) address pasted into the link box is almost always a
 // subscription, not a node: offer to add it as one.
@@ -33,6 +34,7 @@ export function lineName(status: Status | undefined, member: string, auto: strin
 const formats: Record<string, string> = { "uri-list": "imp.fmt.links", base64: "imp.fmt.base64", clash: "imp.fmt.clash", surge: "imp.fmt.surge" };
 
 export function ImportDialog({ onClose, onDone, onSubscribe }: { onClose: () => void; onDone: () => void; onSubscribe?: (url: string) => void }) {
+  const pv = usePrivacy();
   const toast = useToast();
   const { t } = useT();
   const { status, refresh } = useApp();
@@ -54,7 +56,8 @@ export function ImportDialog({ onClose, onDone, onSubscribe }: { onClose: () => 
       if (dry) {setPreview(r);if ("proxies" in result) setCounts(result);}
       else {
         await refresh();
-        const line = result.selected ? lineName(status, result.selected.member, t("home.auto")) : "";
+        const picked = result.selected ? lineName(status, result.selected.member, t("home.auto")) : "";
+        const line = picked && picked !== t("home.auto") ? pv.name(picked) : picked;
         toast.ok(
           "proxies" in result
             ? line ? t("imp.configDoneSelected", { format, line }) : t("imp.configDone", { format })
@@ -91,6 +94,7 @@ export function ImportDialog({ onClose, onDone, onSubscribe }: { onClose: () => 
         autoFocus
         disabled={busy}
         className="field h-40 w-full resize-none py-2 font-mono text-[13px]"
+        style={pv.privacy ? ({ WebkitTextSecurity: "disc" } as CSSProperties) : undefined}
         placeholder={"vless://…#US\ntrojan://…#HK"}
         value={text}
         onChange={(e) => {
@@ -117,10 +121,10 @@ export function ImportDialog({ onClose, onDone, onSubscribe }: { onClose: () => 
         preview && (
           <div className="mt-3 rounded-lg bg-fg/[0.03] p-3 text-[13px]">
             <div className="font-medium">{t("imp.found", { n: preview.imported.length, format: formats[preview.format] ? t(formats[preview.format] as "imp.fmt.links") : preview.format })}</div>
-            <div className="mt-1 text-muted">{preview.imported.join(", ")}</div>
+            <div className="mt-1 text-muted">{preview.imported.map((n) => pv.name(n)).join(", ")}</div>
             {preview.skipped?.map((s, i) => (
               <div key={`${s.item}-${i}`} className="mt-1 text-bad">
-                {t("imp.skipped", { item: s.item, reason: s.reason })}
+                {t("imp.skipped", { item: pv.text(s.item), reason: pv.text(s.reason) })}
               </div>
             ))}
           </div>
@@ -131,6 +135,7 @@ export function ImportDialog({ onClose, onDone, onSubscribe }: { onClose: () => 
 }
 
 export function AddSubscriptionDialog({ onClose, onDone, initialURL = "" }: { onClose: () => void; onDone: () => void; initialURL?: string }) {
+  const pv = usePrivacy();
   const toast = useToast();
   const { t } = useT();
   const { status, refresh } = useApp();
@@ -147,7 +152,8 @@ export function AddSubscriptionDialog({ onClose, onDone, initialURL = "" }: { on
       const n = name.trim() || fallback;
       const ch = await api.addSubscription({ name: n, url: url.trim(), group, interval: "12h" });
       await refresh();
-      toast.ok(ch.selected ? t("sub.addedSelected", { name: n, line: lineName(status, ch.selected.member, t("home.auto")) }) : t("sub.addedToast", { name: n }));
+      const picked = ch.selected ? lineName(status, ch.selected.member, t("home.auto")) : "";
+      toast.ok(ch.selected ? t("sub.addedSelected", { name: pv.name(n), line: picked !== t("home.auto") ? pv.name(picked) : picked }) : t("sub.addedToast", { name: pv.name(n) }));
       onDone();
     } catch (e) {
       toast.fail(e);
@@ -168,12 +174,12 @@ export function AddSubscriptionDialog({ onClose, onDone, initialURL = "" }: { on
       <div className="space-y-3">
         <label className="block">
           <span className="label">{t("sub.url")}</span>
-          <input autoFocus className="field mt-1 w-full font-mono text-[13px]" placeholder="https://…" value={url} onChange={(e) => setURL(e.target.value)} />
+          <input autoFocus className="field mt-1 w-full font-mono text-[13px]" type={pv.privacy ? "password" : "text"} placeholder="https://…" value={url} onChange={(e) => setURL(e.target.value)} />
           <span className="mt-1 block text-[12px] text-muted">{t("sub.urlHint")}</span>
         </label>
         <label className="block">
           <span className="label">{t("sub.name")}</span>
-          <input className="field mt-1 w-full" placeholder={url.trim() ? fallback : t("sub.namePlaceholder")} value={name} onChange={(e) => setName(e.target.value)} />
+          <input className="field mt-1 w-full" type={pv.privacy ? "password" : "text"} placeholder={url.trim() ? (fallback === t("sub.defaultName") ? fallback : pv.host(fallback)) : t("sub.namePlaceholder")} value={name} onChange={(e) => setName(e.target.value)} />
           <span className="mt-1 block text-[12px] text-muted">{t("sub.nameOptional")}</span>
         </label>
       </div>

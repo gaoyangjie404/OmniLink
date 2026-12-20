@@ -4,6 +4,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { api, type Device, type LAN } from "../api";
 import { useApp } from "../state";
 import { dateLocale, useT, type Key } from "../i18n";
+import { usePrivacy } from "../privacy";
 import { bytes } from "../format";
 import { PageHeader, Switch, usePoll, useToast } from "../components/ui";
 import { RouteControl, useRouteChoices } from "../components/RouteControl";
@@ -26,6 +27,7 @@ const REASONS = ["unsupported", "router_mode", "offline", "public_network", "no_
 // their gateway and DNS go through enhanced mode (docs/lan-devices.md).
 function GatewayCard({ g, busy, onSet, onTUN }: { g: NonNullable<LAN["desktop_gateway"]>; busy: boolean; onSet: (on: boolean) => void; onTUN: () => void }) {
   const { t } = useT();
+  const pv = usePrivacy();
   const toast = useToast();
   const [pick, setPick] = useState("");
   const addr = g.addresses?.find(a => a.ip === pick) ?? g.addresses?.[0];
@@ -54,15 +56,15 @@ function GatewayCard({ g, busy, onSet, onTUN }: { g: NonNullable<LAN["desktop_ga
       </p> : addr && <>
         <p>{t("devices.g.active")}</p>
         {(g.addresses?.length ?? 0) > 1 && <select className="field max-w-full font-mono text-[13px]" aria-label={t("devices.address")} value={addr.ip} onChange={e => setPick(e.target.value)}>
-          {g.addresses!.map(a => <option key={a.ip} value={a.ip}>{a.ip} · {g.interface}</option>)}
+          {g.addresses!.map(a => <option key={a.ip} value={a.ip}>{pv.ip(a.ip)} · {g.interface}</option>)}
         </select>}
         <div className="divide-y divide-line rounded-xl border border-line px-3">
-          {row(t("devices.g.ip"), "", t("devices.g.ipHint", { subnet: subnet(addr.ip, addr.prefix) }))}
+          {row(t("devices.g.ip"), "", t("devices.g.ipHint", { subnet: pv.text(subnet(addr.ip, addr.prefix)) }))}
           {row(t("devices.g.mask"), addr.netmask)}
-          {row(t("devices.g.router"), addr.ip)}
-          {g.dns ? row(t("devices.g.dns"), addr.ip) : row(t("devices.g.dns"), "", t("devices.g.dnsOther"))}
+          {row(t("devices.g.router"), pv.ip(addr.ip))}
+          {g.dns ? row(t("devices.g.dns"), pv.ip(addr.ip)) : row(t("devices.g.dns"), "", t("devices.g.dnsOther"))}
         </div>
-        <button className="btn-ghost" onClick={() => copy(addr.ip)}><Copy size={14} />{t("devices.g.copy")}</button>
+        <button className="btn-ghost" disabled={pv.privacy} onClick={() => copy(addr.ip)}><Copy size={14} />{t("devices.g.copy")}</button>
         {g.dns_error && <p className="rounded-xl bg-warn/10 px-3 py-2 text-[13px] text-warn" role="status">{t("devices.g.dnsError", { error: g.dns_error })}</p>}
       </>}
       {g.enabled && <>
@@ -80,6 +82,7 @@ function endpoint(ip: string, port: number) {
 export default function Devices() {
   const { status, refresh } = useApp();
   const { t, lang } = useT();
+  const pv = usePrivacy();
   const toast = useToast();
   const { data, error, reload } = usePoll(load, 4000);
   const { countries, lines } = useRouteChoices();
@@ -182,14 +185,14 @@ export default function Devices() {
             <div className="min-w-0 flex-1 space-y-3">
               <div><label className="label mb-1 block" htmlFor="lan-address">{t("devices.address")}</label>
                 <select id="lan-address" className="field max-w-full font-mono text-[13px]" value={address.ip} onChange={e => { setSelected(e.target.value); setCopied(false); }}>
-                  {lan.addresses.map(a => <option key={`${a.interface}/${a.ip}`} value={a.ip}>{a.ip} · {a.interface}</option>)}
+                  {lan.addresses.map(a => <option key={`${a.interface}/${a.ip}`} value={a.ip}>{pv.ip(a.ip)} · {a.interface}</option>)}
                 </select>
               </div>
               <div><div className="label mb-1">{t("devices.port")}</div><span className="select-text font-mono text-[17px]">{lan.port}</span></div>
               <button className="btn-ghost" onClick={copy}>{copied ? <Check size={14} /> : <Copy size={14} />}{t("devices.copy")}</button>
             </div>
             <div className="w-[148px] shrink-0 space-y-2">
-              <QRCodeSVG value={connection} size={132} marginSize={4} title={connection} className="rounded-lg bg-white" />
+              <div style={pv.privacy ? { filter: "blur(8px)" } : undefined}><QRCodeSVG value={connection} size={132} marginSize={4} title={pv.text(connection)} className="rounded-lg bg-white" /></div>
               <p className="text-[12px] leading-relaxed text-muted">{t("devices.qr")}</p>
             </div>
           </div> : <p className="text-muted">{t("devices.noAddress")}</p>}
@@ -206,19 +209,19 @@ export default function Devices() {
             <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 items-center gap-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[28%] bg-fg/[0.06] text-muted"><MonitorSmartphone size={18} /></span>
-                <div className="min-w-0"><p className="break-all font-medium">{d.name || d.ip}</p>{(d.name || d.mac) && <p className="select-text font-mono text-[13px] text-muted">{d.name ? d.ip : ""}{d.name && d.mac ? " · " : ""}{d.mac}</p>}<p className="mt-0.5 text-[12px] text-muted">{d.active ? t("devices.active", { n: d.active }) : t("devices.idle")}</p></div>
+                <div className="min-w-0"><p className="break-all font-medium">{d.name ? pv.name(d.name) : pv.ip(d.ip)}</p>{(d.name || d.mac) && <p className="select-text font-mono text-[13px] text-muted">{d.name ? pv.ip(d.ip) : ""}{d.name && d.mac ? " · " : ""}{pv.privacy && d.mac ? "••:••:••:••:••:••" : d.mac}</p>}<p className="mt-0.5 text-[12px] text-muted">{d.active ? t("devices.active", { n: d.active }) : t("devices.idle")}</p></div>
               </div>
               <div className="shrink-0 text-right"><div className="text-[13px] tabular-nums">↑ {bytes(d.up)} <span className="ml-2">↓ {bytes(d.down)}</span></div><p className="mt-1 text-[11px] text-muted">{t("devices.retained")}</p></div>
             </div>
             <div className={`mt-3 ${busy ? "pointer-events-none opacity-60" : ""}`} aria-busy={busy === d.ip}>
               <RouteControl route={d.route} countries={countries} lines={lines} onChange={v => route(d, v)} wrap before={[{ value: "follow", label: t("devices.follow") }, { value: "proxy", label: t("devices.proxy") }, { value: "auto", label: t("apps.fastest"), disabled: countries.length === 0 }]} after={[{ value: "direct", label: t("apps.direct") }, { value: "reject", label: t("sites.r.reject") }]} />
             </div>
-            {d.route === "custom" && <p className="mt-2 break-all text-[12px] text-muted">{t("devices.custom")}: {d.policy}</p>}
+            {d.route === "custom" && <p className="mt-2 break-all text-[12px] text-muted">{t("devices.custom")}: {pv.name(d.policy ?? "")}</p>}
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[12px] text-muted">
               <span>{t("devices.lastSeen")} · {seen(d.last_seen)}</span>
               {!!d.recent.length && <button className="flex items-center gap-1 hover:text-fg" aria-expanded={expanded === d.ip} onClick={() => setExpanded(expanded === d.ip ? undefined : d.ip)}>{t("devices.recent")}<ChevronDown size={13} className={expanded === d.ip ? "rotate-180" : ""} /></button>}
             </div>
-            {expanded === d.ip && <div className="mt-3 space-y-2 border-t border-line pt-3">{d.recent.map(r => <div key={r.id} className="flex items-start justify-between gap-3 text-[12px]"><div className="min-w-0"><p className="break-all">{r.host || r.dest_ip}{r.dest_port ? `:${r.dest_port}` : ""}</p><p className="mt-0.5 break-all text-muted">{r.chain.join(" → ")} · {r.rule}</p></div><span className="shrink-0 text-muted">{seen(r.start)}</span></div>)}</div>}
+            {expanded === d.ip && <div className="mt-3 space-y-2 border-t border-line pt-3">{d.recent.map(r => <div key={r.id} className="flex items-start justify-between gap-3 text-[12px]"><div className="min-w-0"><p className="break-all">{r.host ? pv.host(r.host) : pv.ip(r.dest_ip ?? "")}{r.dest_port ? `:${r.dest_port}` : ""}</p><p className="mt-0.5 break-all text-muted">{r.chain.map((c) => (c === "DIRECT" || c === "REJECT" ? c : pv.name(c))).join(" → ")} · {pv.text(r.rule)}</p></div><span className="shrink-0 text-muted">{seen(r.start)}</span></div>)}</div>}
           </div>)}
         </div>}
         <p className="px-1 text-[12px] leading-relaxed text-muted">{t("devices.precedence")}</p>

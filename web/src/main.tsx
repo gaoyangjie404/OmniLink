@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import { AppStateProvider } from "./state";
+import { PrivacyProvider } from "./privacy";
 import { ToastProvider } from "./components/ui";
 import { I18nProvider, prepareI18n } from "./i18n";
 import "./index.css";
@@ -16,7 +17,9 @@ void prepareI18n().then((initial) => {
       <I18nProvider initial={initial}>
         <ToastProvider>
           <AppStateProvider>
-            <App />
+            <PrivacyProvider>
+              <App />
+            </PrivacyProvider>
           </AppStateProvider>
         </ToastProvider>
       </I18nProvider>

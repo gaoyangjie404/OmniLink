@@ -4,6 +4,7 @@ import { ArrowDownUp, Download, Layers, Loader2, Plus, Share2, Trash2, Zap } fro
 import { api, type GroupState, type NodeInfo } from "../api";
 import { useApp } from "../state";
 import { useT } from "../i18n";
+import { usePrivacy } from "../privacy";
 import { Empty, PageHeader, usePoll, useToast } from "../components/ui";
 import { HelperStaleNote } from "../components/Enhanced";
 import { count, CurrentTag, currentBar, currentTint, DelayCell, FilterChips, FilterSummary, SearchToggle, useDebounced, useStored } from "../components/filters";
@@ -31,6 +32,7 @@ export default function Policies() {
   const { status, refresh, delays, runTest } = useApp();
   const toast = useToast();
   const { t } = useT();
+  const pv = usePrivacy();
   const { data: nodes, reload } = usePoll(api.nodes, 10000);
   const [importing, setImporting] = useState(false);
   const [sharing, setSharing] = useState<string>();
@@ -168,10 +170,10 @@ export default function Policies() {
               <tbody>
                 {nodes.nodes.map((n) => (
                   <tr key={n.name} className="group border-b border-line/60 last:border-0">
-                    <td className="whitespace-nowrap px-4 py-2 font-medium">{n.name}</td>
+                    <td className="whitespace-nowrap px-4 py-2 font-medium">{pv.name(n.name)}</td>
                     <td className="px-2 py-2 text-muted max-[1000px]:hidden">{n.type}</td>
                     <td className="selectable px-2 py-2 font-mono text-[13px] text-muted max-[1000px]:hidden">
-                      {n.server}:{n.port}
+                      {pv.host(n.server)}:{n.port}
                     </td>
                     <td className="whitespace-nowrap px-2 py-2 text-[13px] text-muted">
                       <div className="flex min-w-0 flex-wrap items-center gap-1.5">
@@ -179,7 +181,7 @@ export default function Policies() {
                           {n.source === "profile"
                             ? t("pol.src.profile")
                             : n.source.startsWith("subscription:")
-                              ? t("pol.src.sub", { name: n.source.slice("subscription:".length) })
+                              ? t("pol.src.sub", { name: pv.name(n.source.slice("subscription:".length)) })
                               : n.source === "subscription"
                                 ? t("pol.src.subAny")
                                 : n.source}
@@ -200,8 +202,8 @@ export default function Policies() {
                     <td className="w-20 whitespace-nowrap px-2 py-2 text-right">
                       <button
                         className="btn-icon opacity-0 focus:opacity-100 group-hover:opacity-100"
-                        aria-label={t("share.action", { name: n.name })}
-                        title={t("share.action", { name: n.name })}
+                        aria-label={t("share.action", { name: pv.name(n.name) })}
+                        title={t("share.action", { name: pv.name(n.name) })}
                         onClick={() => setSharing(n.name)}
                       >
                         <Share2 size={13} />
@@ -209,7 +211,7 @@ export default function Policies() {
                       {n.source === "profile" && !n.added_by && (
                         <button
                           className="btn-icon opacity-0 group-hover:opacity-100"
-                          aria-label={`Remove ${n.name}`}
+                          aria-label={`Remove ${pv.name(n.name)}`}
                           onClick={async () => {
                             try {
                               toast.ok(changeText(await api.removeNodes([n.name]), t));
@@ -255,6 +257,7 @@ export default function Policies() {
 // listed only once the menu is pointed at or focused.
 function ViaSelect({ name, value, choices, onChange }: { name: string; value: string; choices: (name: string) => string[]; onChange: (v: string) => void }) {
   const { t } = useT();
+  const pv = usePrivacy();
   const [open, setOpen] = useState(false);
   const list = open ? choices(name) : value ? [value] : [];
   return (
@@ -265,7 +268,7 @@ function ViaSelect({ name, value, choices, onChange }: { name: string; value: st
       onMouseEnter={() => setOpen(true)}
       onFocus={() => setOpen(true)}
       onPointerDown={() => setOpen(true)}
-      aria-label={`${t("pol.via")}: ${name}`}
+      aria-label={`${t("pol.via")}: ${pv.name(name)}`}
       title={t("pol.viaHint")}
     >
       <option value="">
@@ -273,7 +276,7 @@ function ViaSelect({ name, value, choices, onChange }: { name: string; value: st
       </option>
       {list.map((v) => (
         <option key={v} value={v}>
-          {t("pol.via")}: {v}
+          {t("pol.via")}: {pv.name(v)}
         </option>
       ))}
     </select>
@@ -300,6 +303,7 @@ function GroupCard({
 }) {
   const { status, delays, testing, regions } = useApp();
   const { t, lang } = useT();
+  const pv = usePrivacy();
   const many = g.members.length > MANY;
   const [q, setQ] = useStored(`linker.pol.q.${g.name}`, "");
   const qd = useDebounced(q).trim().toLowerCase();
@@ -370,7 +374,7 @@ function GroupCard({
       <div className="mb-3 flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <h2 className="text-[15px] font-semibold">{g.name}</h2>
+            <h2 className="text-[15px] font-semibold">{pv.name(g.name)}</h2>
             <span className="rounded bg-fg/5 px-1.5 py-px text-[11px] text-muted">
               {t(groupLabel(g.type))}
               {g.type === "load-balance" && ` · ${t(g.strategy === "consistent-hashing" ? "group.consistent-hashing" : "group.round-robin")}`}
@@ -391,8 +395,8 @@ function GroupCard({
           {current && (
             // What the group uses now, as a quiet line; the member itself is
             // marked in the grid.
-            <p className="mt-1 truncate text-[13px] text-muted" title={exit ? `${current} → ${exit}` : current} data-group-current>
-              {t("pol.using", { name: exit ? `${current} → ${exit}` : current })}
+            <p className="mt-1 truncate text-[13px] text-muted" title={exit ? `${pv.name(current)} → ${pv.name(exit)}` : pv.name(current)} data-group-current>
+              {t("pol.using", { name: exit ? `${pv.name(current)} → ${pv.name(exit)}` : pv.name(current) })}
             </p>
           )}
         </div>
@@ -404,8 +408,8 @@ function GroupCard({
         <p className="-mt-1.5 mb-3 truncate text-[13px] text-muted" title={g.last_switch.reason} data-group-switch>
           {t(g.last_switch.from ? "pol.lastSwitch" : "pol.firstPick", {
             time: new Date(g.last_switch.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-            from: g.last_switch.from,
-            to: g.last_switch.to,
+            from: pv.name(g.last_switch.from),
+            to: pv.name(g.last_switch.to),
           })}
           {" · "}
           {switchWhy()}
@@ -456,8 +460,8 @@ function GroupCard({
               {on && currentBar}
               <div className="min-w-0 flex-1">
                 <div className="flex min-w-0 items-center gap-1.5">
-                  <span className="truncate font-medium" title={m}>
-                    {m}
+                  <span className="truncate font-medium" title={m === "DIRECT" || m === "REJECT" ? m : pv.name(m)}>
+                    {m === "DIRECT" || m === "REJECT" ? m : pv.name(m)}
                   </span>
                   {g.scores && (
                     <span

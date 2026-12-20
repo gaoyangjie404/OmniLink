@@ -3,6 +3,7 @@ import { Check, ChevronDown } from "lucide-react";
 import type { Temporary } from "../api";
 import { useApp } from "../state";
 import { useT } from "../i18n";
+import { usePrivacy } from "../privacy";
 import { placeOf } from "../region";
 import { mainGroup } from "../simple";
 import { Flag } from "./Flag";
@@ -65,6 +66,7 @@ export function RouteControl({
   wrap?: boolean;
 }) {
   const { t } = useT();
+  const pv = usePrivacy();
   const p = usePopover();
   const [dur, setDur] = useState<Duration>("always");
   // Every opening starts at "for good".
@@ -111,9 +113,9 @@ export function RouteControl({
           aria-expanded={p.open}
           disabled={lines.length === 0 && extras.length === 0 && !onTemporary}
         >
-          {isCountry && <Flag code={route} size={14} />}
-          {line && <Flag code={line.code} size={14} />}
-          <span className="max-w-[9rem] truncate">{extra ? extra.label : line ? line.label : isCountry ? picked?.place ?? route : t("apps.country")}</span>
+          {isCountry && !pv.privacy && <Flag code={route} size={14} />}
+          {line && !pv.privacy && <Flag code={line.code} size={14} />}
+          <span className="max-w-[9rem] truncate">{extra ? pv.name(extra.label) : line ? pv.name(line.label) : isCountry ? (pv.privacy ? "••••" : picked?.place ?? route) : t("apps.country")}</span>
           <ChevronDown size={12} />
         </button>
       )}
@@ -142,7 +144,7 @@ export function RouteControl({
           ))}
           {extraItems.map((x) => (
             <button key={x.value} role="menuitem" onClick={() => pick(x.value)} className={item}>
-              <span className="flex-1 truncate">{x.label}</span>
+              <span className="flex-1 truncate">{pv.name(x.label)}</span>
               {on(x.value) && <Check size={13} className="text-accent" />}
             </button>
           ))}
@@ -154,7 +156,7 @@ export function RouteControl({
           {countries.map((c) => (
             <button key={c.code} role="menuitem" onClick={() => pick(c.code)} className={item}>
               <Flag code={c.code} size={16} />
-              <span className="flex-1 truncate">{c.place}</span>
+              <span className="flex-1 truncate">{pv.privacy ? "••••" : c.place}</span>
               <span className="text-[13px] text-muted">{t("apps.nodes", { n: c.nodes })}</span>
               {on(c.code) && <Check size={13} className="text-accent" />}
             </button>
@@ -163,9 +165,9 @@ export function RouteControl({
             <div className="mt-1 border-t border-line/70 px-3 pb-1 pt-2.5 text-[13px] text-muted">{temp ? t("apps.pickLineFor") : t("apps.pickLine")}</div>
           )}
           {lines.map((l) => (
-            <button key={l.name} role="menuitem" onClick={() => pick(`node:${l.name}`)} className={item} title={l.name}>
+            <button key={l.name} role="menuitem" onClick={() => pick(`node:${l.name}`)} className={item} title={pv.name(l.name)}>
               <Flag code={l.code} size={16} />
-              <span className="flex-1 truncate">{l.label}</span>
+              <span className="flex-1 truncate">{pv.name(l.label)}</span>
               {l.ms ? <span className="text-[13px] tabular-nums text-muted">{l.ms} ms</span> : null}
               {on(`node:${l.name}`) && <Check size={13} className="text-accent" />}
             </button>

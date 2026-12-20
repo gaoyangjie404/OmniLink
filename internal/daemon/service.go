@@ -177,6 +177,10 @@ type state struct {
 	// api.DefaultAccent. A preference of this computer, so not in the
 	// profile.
 	Accent string `json:"accent,omitempty"`
+	// PrivacyMode masks IPs, domains and node/subscription names in
+	// the UI and redacts MCP results (privacy_mode). A preference of
+	// this computer, so not in the profile.
+	PrivacyMode bool `json:"privacy_mode,omitempty"`
 	// AutoBackup is the backup schedule and what it last did.
 	AutoBackup autoBackupState `json:"auto_backup,omitzero"`
 	// WebDAV is where backups are uploaded (the password is in the
@@ -1187,6 +1191,7 @@ func (s *Service) Status() api.Status {
 	st.Helper = helper
 	st.HelperStale = helperStale(st.TUN, st.Running, st.Helper)
 	st.Accent, st.AccentChosen = s.accentLocked()
+	st.PrivacyMode = s.st.PrivacyMode
 	if s.helperReg != nil && st.Helper != "" {
 		st.HelperRegistration = s.helperReg()
 	}

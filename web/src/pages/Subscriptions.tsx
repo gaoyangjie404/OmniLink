@@ -9,6 +9,7 @@ import { AddSubscriptionDialog } from "../components/dialogs";
 import { PlanBar } from "../components/SubPlan";
 import { SubscriptionEditor } from "../components/SubscriptionEditor";
 import { useT, type T } from "../i18n";
+import { usePrivacy } from "../privacy";
 
 function ago(t: T, iso?: string) {
   if (!iso) return t("sub.never");
@@ -30,6 +31,7 @@ function maskURL(u: string) {
 
 export default function Subscriptions() {
   const { refresh } = useApp();
+  const pv = usePrivacy();
   const toast = useToast();
   const { t } = useT();
   const { data, error, reload } = usePoll(api.subscriptions, 10000);
@@ -42,13 +44,13 @@ export default function Subscriptions() {
   const inScope = (s: string) => overrides.filter((o) => o.scope === s);
   // Overrides whose subscription is gone wait for it; list them so they can be removed.
   const orphans = [...new Set(overrides.map((o) => o.scope))].filter((s) => s !== SCOPE_ALL && !data?.some((x) => subScope(x.name) === s));
-  const scopeTitle = (s: string) => (s === SCOPE_ALL ? t("ovr.allTitle") : t("ovr.subTitle", { name: s.replace(/^subscription:/, "") }));
+  const scopeTitle = (s: string) => (s === SCOPE_ALL ? t("ovr.allTitle") : t("ovr.subTitle", { name: pv.name(s.replace(/^subscription:/, "")) }));
 
   const update = async (name?: string) => {
     setUpdating(name ?? "*");
     try {
       const res = await api.updateSubscriptions(name ? [name] : undefined);
-      for (const r of res) r.error ? toast.fail(`${r.name}: ${(reasonText(r.error_code, r.error_args, r.error, t)?.text ?? r.error)}`) : toast.ok(t("sub.nodesResult", { name: r.name, n: r.nodes }));
+      for (const r of res) r.error ? toast.fail(`${pv.name(r.name)}: ${pv.text(reasonText(r.error_code, r.error_args, r.error, t)?.text ?? r.error)}`) : toast.ok(t("sub.nodesResult", { name: pv.name(r.name), n: r.nodes }));
     } catch (e) {
       toast.fail(e);
     } finally {
@@ -111,9 +113,9 @@ export default function Subscriptions() {
               <Rss size={18} />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="font-medium">{s.name}</div>
+              <div className="font-medium">{pv.name(s.name)}</div>
               <div className="truncate text-[13px] text-muted">
-                {maskURL(s.url)} · {t("sub.line", { nodes: s.nodes, ago: ago(t, s.updated_at) })}
+                {pv.url(maskURL(s.url))} · {t("sub.line", { nodes: s.nodes, ago: ago(t, s.updated_at) })}
                 {" · "}
                 {s.interval ? t("sub.every", { interval: s.interval.replace(/0m0s$/, "").replace(/0s$/, "") }) : t("subEdit.manual")}
                 {s.filter || s.exclude || s.rename?.length || s.flag ? ` · ${t("sub.customized")}` : ""}
@@ -122,23 +124,23 @@ export default function Subscriptions() {
               {s.usage && (s.usage.total > 0 || s.usage.expire) && <PlanBar usage={s.usage} />}
               {s.last_error && (
                 <div className="mt-1 text-[13px] text-bad">
-                  <div className="truncate">{t("sub.failing", { n: s.failures ?? 1, error: reasonText(s.last_error_code, s.last_error_args, s.last_error, t)?.text ?? s.last_error })}</div>
+                  <div className="truncate">{t("sub.failing", { n: s.failures ?? 1, error: pv.text(reasonText(s.last_error_code, s.last_error_args, s.last_error, t)?.text ?? s.last_error) })}</div>
                   <div className="truncate text-muted">{s.updated_at ? t("sub.usingCache", { n: s.nodes, ago: ago(t, s.updated_at) }) : t("sub.neverOk")}</div>
                 </div>
               )}
             </div>
-            <button className="btn-icon" aria-label={t("sub.updateOne", { name: s.name })} title={t("sub.updateOne", { name: s.name })} onClick={() => update(s.name)} disabled={!!updating}>
+            <button className="btn-icon" aria-label={t("sub.updateOne", { name: pv.name(s.name) })} title={t("sub.updateOne", { name: pv.name(s.name) })} onClick={() => update(s.name)} disabled={!!updating}>
               {updating === s.name ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
             </button>
-            <button className="btn-icon" aria-label={t("sub.edit", { name: s.name })} title={t("sub.edit", { name: s.name })} onClick={() => setEditing(s)}>
+            <button className="btn-icon" aria-label={t("sub.edit", { name: pv.name(s.name) })} title={t("sub.edit", { name: pv.name(s.name) })} onClick={() => setEditing(s)}>
               <SlidersHorizontal size={14} />
             </button>
             <button
               className="btn-icon"
-              aria-label={`Remove ${s.name}`}
+              aria-label={`Remove ${pv.name(s.name)}`}
               onClick={async () => {
                 try {
-                  toast.ok(changeText(await api.removeSubscription(s.name), t));
+                  toast.ok(pv.text(changeText(await api.removeSubscription(s.name), t), [s.name]));
                   reload();
                   refresh();
                 } catch (e) {

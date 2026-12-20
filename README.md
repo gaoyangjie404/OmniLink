@@ -269,3 +269,27 @@ ChatGPT, Baidu by default) with real latency checks.
 On Windows and Linux the tray icon changes colour with what is
 intercepting traffic: grey when off, teal with the system proxy on, and
 purple in enhanced (TUN) mode, which wins when both are on.
+
+### Link diagnosis and privacy mode (v0.7.6)
+
+**Link diagnosis** (More → Link diagnosis) follows one domain or IP from
+this computer to the exit: the DNS plan and live answer, the rule it hits,
+the outbound group and node, the measured exit, and segment timings
+(connect / TLS / first byte) of a live request through the proxy, plus the
+failed connections of the last 15 minutes with one-click rule fixes
+(confirmed before anything changes). With the core off it still explains
+the route and DNS plan offline and says what it could not measure. The
+same diagnosis is available as `omnilink net trace --host chatgpt.com`
+and the MCP `trace_host` tool.
+
+**Privacy mode** (the eye button at the bottom of the left rail, or
+Settings → Privacy mode) masks exit IPs and regions, node and
+subscription names, subscription links, and domains/IPs across the UI for
+screenshots, while latency, traffic, switches, core type and plan expiry
+stay readable. The switch is kept by the daemon, and MCP tool results are
+redacted the same way while it is on. Turning it off restores the plain
+text at once and never touches the connection.
+
+Both features' design was inspired by
+[Xrose](https://github.com/zuoxinyu/xrose) (GPL-3.0, like OmniLink);
+the implementation here is original.

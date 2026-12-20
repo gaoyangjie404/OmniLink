@@ -404,6 +404,7 @@ var tools = []tool{
 			"tun_strict_route":    boolean("enhanced mode keeps traffic from going around the interface; false only to debug (DNS may leak)"),
 			"quick_links_trusted": map[string]any{"type": "array", "items": map[string]any{"type": "string", "enum": []string{"mode", "select", "route"}}, "description": "app only: the kinds of linker:// link that keep running without asking; only a subset of those trusted now (taking trust back), never more"},
 			"accent":              map[string]any{"type": "string", "enum": api.Accents, "description": "accent colour of the app and the LAN web UI on this computer (default mist)"},
+			"privacy_mode":        boolean("mask IPs, domains, node/subscription names and links in the app UI and redact MCP tool results the same way (screenshot mode)"),
 			"dry_run":             boolean("validate only"),
 		}), Annotations: changes, call: patch("/v1/settings")},
 	{Name: "install_update", Description: "Download, verify and install the latest Linker, then restart into it. Only when the user explicitly asked to update; pass confirm=true. check_update first says whether there is one.",
@@ -444,6 +445,8 @@ var tools = []tool{
 		Annotations: changes, call: post("/v1/nodes/via")},
 	{Name: "check_network", Description: "When things feel slow: measures this computer's own network (Wi-Fi/mobile, direct) and the node in use, and says which is unstable. verdict: ok, local (fix the Wi-Fi, not the node), line (switch node), offline, off.",
 		InputSchema: schema(map[string]any{}), Annotations: readOnly, call: post("/v1/diagnose")},
+	{Name: "trace_host", Description: "Link diagnosis for one host: the DNS plan and live answer, the rule it hits, the outbound group and node, the measured exit, segment timings (connect/TLS/first byte) of a live request through the proxy, a verdict (ok, blocked, unreachable, off), DNS leak risk, and the failed connections of the last 15 minutes with a suggested fix each. Read-only; sends one HTTPS request to the host while Linker runs.",
+		InputSchema: schema(map[string]any{"host": str("domain, IP or URL, e.g. chatgpt.com"), "port": map[string]any{"type": "integer", "description": "destination port; default 443 (80 for an http:// URL)"}}, "host"), Annotations: readOnly, call: post("/v1/trace")},
 	{Name: "audit_network", Description: "Read-only macOS tunnel/route/DNS observations and Linker's recovery journal. No changes or probes. Redacted by default. Findings and ownership guesses are not proof of a conflict or connectivity.", InputSchema: schema(map[string]any{"targets": strs("IP literals to inspect (max 16); no DNS lookup"), "redact": boolean("default true; false includes local network addresses")}), Annotations: readOnly, call: func(ctx context.Context, c Caller, args map[string]any) (any, error) {
 		q := url.Values{}
 		redact := true
@@ -774,6 +777,9 @@ func handle(ctx context.Context, req request, call Caller) (any, *rpcError) {
 			if err != nil {
 				return toolError(err), nil
 			}
+			// Privacy mode (screenshot masking in the app) redacts
+			// tool results the same way before they reach the agent.
+			out = redactResult(ctx, call, out)
 			text, _ := json.Marshal(out)
 			return map[string]any{"content": []map[string]any{{"type": "text", "text": string(text)}}, "isError": false}, nil
 		}

@@ -4,6 +4,7 @@ import { HotkeySettings } from "../components/HotkeySettings";
 import { NetworkPolicies } from "../components/NetworkPolicies";
 import { api, signedOut, type CoreList, type Settings as S } from "../api";
 import { goTo, useApp } from "../state";
+import { usePrivacy } from "../privacy";
 import { setGuideState } from "../onboarding";
 import { useT, type LangPref } from "../i18n";
 import { PageHeader, PageLoad, Segmented, Switch, useToast } from "../components/ui";
@@ -141,6 +142,7 @@ function NotificationSettings() {
 
 export default function Settings() {
   const { refresh, status } = useApp();
+  const privacy = usePrivacy();
   const { t, pref, setPref } = useT();
   const toast = useToast();
   const [s, setS] = useState<S>();
@@ -444,6 +446,9 @@ export default function Settings() {
                 />
               ))}
             </div>
+          </Row>
+          <Row title={t("set.privacy")} hint={t("set.privacy.hint")} anchor="privacy">
+            <Switch label={t("set.privacy")} on={privacy.privacy} onChange={(v) => privacy.setPrivacy(v)} />
           </Row>
           {server ? (
             <Row title={t("srv.title")} hint={<span data-server-note>{t("srv.hint")}</span>}>

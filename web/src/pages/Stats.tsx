@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { BarChart3, X } from "lucide-react";
 import { api, type UsageBy, type UsageDay, type UsagePoint, type UsageRange, type UsageSeries, type UsageSeriesItem } from "../api";
 import { useT } from "../i18n";
+import { usePrivacy } from "../privacy";
 import { bytes } from "../format";
 import { Empty, PageHeader, PageLoad, Segmented, usePoll } from "../components/ui";
 
@@ -105,6 +106,7 @@ export default function Stats() {
 
 function SeriesView({ s, picked, onPick }: { s: UsageSeries; picked?: string; onPick: (name?: string) => void }) {
   const { t } = useT();
+  const pv = usePrivacy();
   const item = s.items.find((it) => it.name === picked);
   if (s.items.length === 0)
     return (
@@ -119,7 +121,8 @@ function SeriesView({ s, picked, onPick }: { s: UsageSeries; picked?: string; on
         )}
       </div>
     );
-  const title = item ? itemName(item, t("stats.other")) : s.by === "device" ? t("stats.allDevices") : t("stats.all");
+  const rawTitle = item ? itemName(item, t("stats.other")) : undefined;
+  const title = item ? (item.other || s.by === "app" ? rawTitle! : pv.name(rawTitle!)) : s.by === "device" ? t("stats.allDevices") : t("stats.all");
   return (
     <>
       <Chart
@@ -252,6 +255,7 @@ function Chart({ title, sub, buckets, points, onClear }: { title: string; sub: s
 // curve, share of the total and bytes. Clicking one shows it in the chart.
 function Ranking({ s, picked, onPick }: { s: UsageSeries; picked?: string; onPick: (name?: string) => void }) {
   const { t } = useT();
+  const pv = usePrivacy();
   const all = Math.max(1, total(s));
   const top = Math.max(1, ...s.items.map(total));
   // Today's curves stop at the current hour rather than falling to zero.
@@ -263,7 +267,8 @@ function Ranking({ s, picked, onPick }: { s: UsageSeries; picked?: string; onPic
       {s.items.map((it) => {
         const on = it.name === picked;
         const share = (total(it) / all) * 100;
-        const name = itemName(it, t("stats.other"));
+        const rawName = itemName(it, t("stats.other"));
+        const name = it.other || s.by === "app" ? rawName : pv.text(rawName) === rawName ? pv.name(rawName) : pv.text(rawName);
         return (
           <li key={it.name}>
             <button
@@ -277,7 +282,7 @@ function Ranking({ s, picked, onPick }: { s: UsageSeries; picked?: string; onPic
             >
               <span className="min-w-0">
                 <span className={`block truncate text-[14px] ${it.other ? "text-muted" : ""}`}>{name}</span>
-                {s.by === "device" && it.label && <span className="block truncate font-mono text-[12px] text-muted">{it.name}</span>}
+                {s.by === "device" && it.label && <span className="block truncate font-mono text-[12px] text-muted">{pv.ip(it.name)}</span>}
               </span>
               <Spark points={it.series.slice(0, upTo)} />
               <span className="flex items-center gap-2">

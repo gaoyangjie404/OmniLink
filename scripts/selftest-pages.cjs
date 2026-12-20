@@ -58,6 +58,32 @@ async function main() {
         });
         return;
       }
+      // Fake link diagnosis: the real one would dial through the
+      // self-test node (port 9).
+      if (req.url.startsWith("/v1/trace") && req.method === "POST") {
+        let body = "";
+        req.on("data", (c) => (body += c));
+        req.on("end", () => {
+          let host = "chatgpt.com";
+          try { host = JSON.parse(body || "{}").host || host; } catch {}
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({
+            host, port: 443, scheme: "https", checked_at: new Date().toISOString(),
+            running: true, mode: "rule", core: "sing-box", listen: "127.0.0.1:7890",
+            system_proxy: true, tun: false,
+            dns: { name: host, type: "A", step: "fake-ip", server: "fake-ip", fake_ip: true,
+              live: true, reason: "", reason_code: "", answers: [{ name: host, type: "A", ttl: 60, data: "198.18.0.7" }] },
+            dns_ms: 3, rule: "MATCH,Proxy", policy: "Proxy", chain: ["Proxy", "Tokyo 01"],
+            node: "Tokyo 01", via: "proxy", node_type: "shadowsocks", node_delay_ms: 96,
+            exit: { country: "JP", city: "Tokyo", org: "Example ISP", ip: "203.0.113.24", checked_at: new Date().toISOString() },
+            probe: { ok: true, status: 200, total_ms: 412, connect_ms: 180, tls_ms: 90, ttfb_ms: 130 },
+            verdict: "ok", dns_leak_risk: false,
+            failures: [{ host: "api.notion.so", via: "direct", error: "timeout", count: 3,
+              last: new Date().toISOString(), fix: "proxy" }],
+          }));
+        });
+        return;
+      }
       // Fake delays so Home's fastest-lines list has clickable rows.
       if (req.url.startsWith("/v1/delays")) {
         const at = new Date().toISOString();
@@ -227,6 +253,35 @@ async function main() {
     const firstRow = await page.locator("[data-fastest-line]").first().getAttribute("data-fastest-line");
     if (firstRow !== "Osaka 01") throw new Error("fastest list did not re-sort after retest, first=" + firstRow);
     console.log("PASS fastest-lines refresh retests and re-sorts");
+    // Link diagnosis page from More: path steps, verdict, failures.
+    await page.getByText(/^(More|更多)$/).first().click();
+    await page.waitForTimeout(600);
+    await page.getByText(/^(链路诊断|Link diagnosis|鏈路診斷)$/).first().click();
+    await page.waitForTimeout(1500);
+    if (!page.url().endsWith("#trace")) throw new Error("trace page did not open: " + page.url());
+    const traceText = await page.locator("[data-trace-page]").innerText();
+    if (!/请求路径|Request path/.test(traceText) || !/可以打开|Reachable/.test(traceText) ||
+        !traceText.includes("Tokyo 01") || !traceText.includes("api.notion.so"))
+      throw new Error("trace page content missing: " + traceText.slice(0, 600));
+    console.log("PASS link diagnosis page renders path, verdict, failures");
+    if (process.env.SELFTEST_TRACE_SHOT) await page.screenshot({ path: process.env.SELFTEST_TRACE_SHOT });
+    // Privacy mode: one tap on the rail eye masks names and domains.
+    await page.locator("[data-brand-home]").click();
+    await page.waitForTimeout(1000);
+    await page.locator("[data-privacy-toggle]").click();
+    await page.waitForTimeout(1200);
+    const privText = await page.locator("body").innerText();
+    if (!privText.includes("•••")) throw new Error("privacy mode shows no masking");
+    for (const leak of ["Tokyo 01", "Osaka 01", "google.com", "chatgpt.com", "bilibili.com"])
+      if (privText.includes(leak)) throw new Error("privacy mode leaks " + leak);
+    if (!(await page.locator("[data-privacy-banner]").count())) throw new Error("privacy banner missing");
+    console.log("PASS privacy mode masks home, banner shown");
+    if (process.env.SELFTEST_PRIVACY_SHOT) await page.screenshot({ path: process.env.SELFTEST_PRIVACY_SHOT });
+    await page.locator("[data-privacy-toggle]").click();
+    await page.waitForTimeout(1200);
+    const restored = await page.locator("body").innerText();
+    if (!restored.includes("google.com")) throw new Error("privacy off did not restore plain text");
+    console.log("PASS privacy off restores plain text");
     if (errors.length) throw new Error("page errors: " + errors.join("; "));
     await browser.close(); ui.close();
     console.log("RESULT pass");

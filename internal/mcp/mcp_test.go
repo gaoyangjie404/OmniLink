@@ -33,7 +33,9 @@ func run(t *testing.T, call Caller, lines ...string) []map[string]any {
 func TestHandshakeAndTools(t *testing.T) {
 	var got []string
 	call := func(ctx context.Context, method, path string, in, out any) error {
-		got = append(got, method+" "+path)
+		if path != "/v1/status?brief=true" { // not the privacy probe
+			got = append(got, method+" "+path)
+		}
 		if path == "/v1/groups/select" {
 			return &api.Error{Code: api.CodeNotFound, Message: "no member", Suggestion: "members: A, B"}
 		}
@@ -79,6 +81,10 @@ func TestHandshakeAndTools(t *testing.T) {
 func TestSurgeImportToolForwardsDryRun(t *testing.T) {
 	called := false
 	call := func(_ context.Context, method, path string, in, out any) error {
+		if path == "/v1/status?brief=true" { // the privacy probe
+			*(out.(*json.RawMessage)) = json.RawMessage(`{}`)
+			return nil
+		}
 		called = true
 		req, ok := in.(map[string]any)
 		if method != http.MethodPost || path != "/v1/profile/import-surge" || !ok || req["dry_run"] != true || req["conf"] != "[Proxy]" {
@@ -99,7 +105,9 @@ func TestNetworkAuditReadOnlyDefaultAndRawOption(t *testing.T) {
 		if method != http.MethodGet {
 			t.Fatal("audit mutated backend")
 		}
-		paths = append(paths, path)
+		if path != "/v1/status?brief=true" { // not the privacy probe
+			paths = append(paths, path)
+		}
 		*(out.(*json.RawMessage)) = json.RawMessage(`{"supported":true}`)
 		return nil
 	}
@@ -112,7 +120,9 @@ func TestNetworkAuditReadOnlyDefaultAndRawOption(t *testing.T) {
 func TestDeviceTools(t *testing.T) {
 	var got []string
 	call := func(ctx context.Context, method, path string, in, out any) error {
-		got = append(got, method+" "+path)
+		if path != "/v1/status?brief=true" { // not the privacy probe
+			got = append(got, method+" "+path)
+		}
 		*(out.(*json.RawMessage)) = json.RawMessage(`{"ok":true}`)
 		return nil
 	}
@@ -134,6 +144,10 @@ func TestDeviceTools(t *testing.T) {
 func TestExplainRouteForwardsSourcePortAndProtocol(t *testing.T) {
 	called := false
 	run(t, func(ctx context.Context, method, path string, in, out any) error {
+		if path == "/v1/status?brief=true" { // the privacy probe
+			*(out.(*json.RawMessage)) = json.RawMessage(`{}`)
+			return nil
+		}
 		b, _ := json.Marshal(in)
 		var args map[string]any
 		if err := json.Unmarshal(b, &args); err != nil {
@@ -154,7 +168,9 @@ func TestExplainRouteForwardsSourcePortAndProtocol(t *testing.T) {
 func TestProfileBackupTools(t *testing.T) {
 	var got []string
 	call := func(ctx context.Context, method, path string, in, out any) error {
-		got = append(got, method+" "+path)
+		if path != "/v1/status?brief=true" { // not the privacy probe
+			got = append(got, method+" "+path)
+		}
 		*(out.(*json.RawMessage)) = json.RawMessage(`{"ok":true}`)
 		return nil
 	}
@@ -178,7 +194,9 @@ func TestShareAndExportNodeTools(t *testing.T) {
 	var got []string
 	call := func(ctx context.Context, method, path string, in, out any) error {
 		b, _ := json.Marshal(in)
-		got = append(got, method+" "+path+" "+string(b))
+		if path != "/v1/status?brief=true" { // not the privacy probe
+			got = append(got, method+" "+path+" "+string(b))
+		}
 		*(out.(*json.RawMessage)) = json.RawMessage(`{"ok":true}`)
 		return nil
 	}
@@ -212,7 +230,9 @@ func TestSkillNamesEveryTool(t *testing.T) {
 func TestProfileMigrationTools(t *testing.T) {
 	var got []string
 	call := func(_ context.Context, method, path string, in, out any) error {
-		got = append(got, method+" "+path)
+		if path != "/v1/status?brief=true" { // not the privacy probe
+			got = append(got, method+" "+path)
+		}
 		if path == "/v1/profile/migrate" {
 			args, ok := in.(map[string]any)
 			if !ok || args["id"] != "source_fixture" || args["dry_run"] != true {
@@ -231,7 +251,9 @@ func TestProfileMigrationTools(t *testing.T) {
 func TestBoundedReadTools(t *testing.T) {
 	var paths []string
 	call := func(_ context.Context, method, path string, in, out any) error {
-		paths = append(paths, method+" "+path)
+		if path != "/v1/status?brief=true" { // not the privacy probe
+			paths = append(paths, method+" "+path)
+		}
 		*(out.(*json.RawMessage)) = json.RawMessage(`{}`)
 		return nil
 	}
@@ -241,7 +263,8 @@ func TestBoundedReadTools(t *testing.T) {
 		`{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"status","arguments":{"brief":true}}}`,
 		`{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"status","arguments":{"brief":false}}}`,
 	)
-	want := []string{"GET /v1/nodes?limit=20&q=JP&source=subscription%3Aair", "GET /v1/nodes", "GET /v1/status?brief=true", "GET /v1/status"}
+	// The brief status is also the privacy probe after each call, so it is not recorded above.
+	want := []string{"GET /v1/nodes?limit=20&q=JP&source=subscription%3Aair", "GET /v1/nodes", "GET /v1/status"}
 	if strings.Join(paths, "|") != strings.Join(want, "|") {
 		t.Fatalf("%q", paths)
 	}
@@ -251,7 +274,9 @@ func TestBoundedReadTools(t *testing.T) {
 func TestQueryToolsDoNotKeepArguments(t *testing.T) {
 	var paths []string
 	call := func(_ context.Context, method, path string, in, out any) error {
-		paths = append(paths, path)
+		if path != "/v1/status?brief=true" { // not the privacy probe
+			paths = append(paths, path)
+		}
 		*(out.(*json.RawMessage)) = json.RawMessage(`{}`)
 		return nil
 	}
@@ -273,7 +298,9 @@ func TestProfileRouterAndUpdateTools(t *testing.T) {
 	var got []sent
 	call := func(_ context.Context, method, path string, in, out any) error {
 		body, _ := in.(map[string]any)
-		got = append(got, sent{method + " " + path, body})
+		if path != "/v1/status?brief=true" { // not the privacy probe
+			got = append(got, sent{method + " " + path, body})
+		}
 		*(out.(*json.RawMessage)) = json.RawMessage(`{"ok":true}`)
 		return nil
 	}
@@ -362,7 +389,9 @@ func TestRemoveToolsIfExists(t *testing.T) {
 func TestGetLogsForwardsOnlyItsArguments(t *testing.T) {
 	var got string
 	run(t, func(ctx context.Context, method, path string, in, out any) error {
-		got = path
+		if path != "/v1/status?brief=true" { // not the privacy probe
+			got = path
+		}
 		*(out.(*json.RawMessage)) = []byte(`{"logs":[],"next":0,"level":"info"}`)
 		return nil
 	}, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_logs","arguments":{"level":"warn","q":"tokyo","limit":5,"follow":true}}}`)

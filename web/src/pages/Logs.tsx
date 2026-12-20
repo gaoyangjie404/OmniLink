@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Activity, Copy, Download, Loader2, Pause, Play, ScrollText } from "lucide-react";
 import { api, type LogEntry } from "../api";
 import { goTo } from "../state";
@@ -7,6 +7,7 @@ import { copyText } from "../clipboard";
 import { Empty, PageHeader, PageLoad, useToast } from "../components/ui";
 import { ActiveFilters, FilterChips, FilterPopover, FilterSection, FilterSummary, SearchToggle, useDebounced, useStored } from "../components/filters";
 import { useSaveFile } from "../components/useSaveFile";
+import { usePrivacy } from "../privacy";
 
 // Levels from most to least important; a filter shows its level and above.
 const LEVELS = ["error", "warn", "info", "debug", "trace"] as const;
@@ -36,6 +37,7 @@ function clock(iso: string) {
 const lineText = (l: LogEntry) => `${l.time} ${l.level.toUpperCase().padEnd(5)} [${l.source}] ${l.text}`;
 
 export default function Logs() {
+  const pv = usePrivacy();
   const { t } = useT();
   const toast = useToast();
   const [lines, setLines] = useState<LogEntry[]>();
@@ -194,7 +196,7 @@ export default function Logs() {
           {paused ? <Play size={14} /> : <Pause size={14} />}
           {paused ? (waiting ? t("logs.resumeN", { n: waiting }) : t("logs.resume")) : t("logs.pause")}
         </button>
-        <button className="btn-ghost whitespace-nowrap" disabled={!rows.length} onClick={copy} title={t("logs.copyHint")} data-logs-copy>
+        <button className="btn-ghost whitespace-nowrap" disabled={!rows.length || pv.privacy} onClick={copy} title={pv.privacy ? t("privacy.on") : t("logs.copyHint")} data-logs-copy>
           <Copy size={14} /> {t("logs.copy")}
         </button>
         <button className="btn-ghost whitespace-nowrap" disabled={exporting} onClick={exportReport} title={t("logs.exportHint")} data-logs-export>
@@ -214,7 +216,9 @@ export default function Logs() {
             onChange={setLevel}
             options={FILTERS.map((k) => ({ key: k, label: t(`logs.f.${k}` as Key), count: levelCounts.get(k) ?? 0 }))}
           />
-          <SearchToggle hotkey value={q} onChange={setQ} placeholder={t("logs.filter")} />
+          <span style={pv.privacy ? ({ WebkitTextSecurity: "disc" } as CSSProperties) : undefined}>
+            <SearchToggle hotkey value={q} onChange={setQ} placeholder={t("logs.filter")} />
+          </span>
           <FilterPopover count={active.length}>
             <FilterSection label={t("logs.fSource")}>
               <FilterChips
@@ -273,12 +277,13 @@ export default function Logs() {
 }
 
 const Line = memo(function Line({ l, label }: { l: LogEntry; label: string }) {
+  const pv = usePrivacy();
   return (
     <div className="flex gap-2 px-3 py-[1px] hover:bg-fg/[0.03]" data-log-level={l.level}>
       <span className="shrink-0 tabular-nums text-muted">{clock(l.time)}</span>
       <span className={`h-[17px] w-12 shrink-0 rounded px-1 text-center text-[11.5px] leading-[17px] ${tone[l.level] ?? tone.debug}`}>{label}</span>
       <span className="w-12 shrink-0 truncate text-muted">{l.source}</span>
-      <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">{l.text}</span>
+      <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">{pv.text(l.text)}</span>
     </div>
   );
 });

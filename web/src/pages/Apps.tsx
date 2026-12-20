@@ -3,6 +3,7 @@ import { AppWindow } from "lucide-react";
 import { api, type AppInfo, type Temporary } from "../api";
 import { useApp } from "../state";
 import { useT } from "../i18n";
+import { usePrivacy } from "../privacy";
 import { placeOf } from "../region";
 import { Empty, PageHeader, PageLoad, usePoll, useToast } from "../components/ui";
 import { HelperStaleNote } from "../components/Enhanced";
@@ -17,6 +18,7 @@ export default function Apps() {
   // In Global or Direct mode the per-app choices (rules) do not apply.
   const setAside = !!status?.running && status.mode !== "rule";
   const { t, lang } = useT();
+  const pv = usePrivacy();
   const toast = useToast();
   const { data, error, reload } = usePoll(api.apps, 4000);
   const all = data?.apps ?? [];
@@ -107,12 +109,12 @@ export default function Apps() {
                           const hosts = r.hosts ?? [];
                           const rp = r.via !== "DIRECT" ? placeOf(r.via, lang, regions[r.via]?.country, regions[r.via]?.city) : undefined;
                           return (
-                            <span key={r.via} className="flex shrink-0 items-center gap-1" title={hosts.join(", ")}>
+                            <span key={r.via} className="flex shrink-0 items-center gap-1" title={hosts.map((h) => pv.host(h)).join(", ")}>
                               {i > 0 && <span className="text-fg/25">·</span>}
-                              {rp && <Flag code={rp.code} size={13} />}
-                              {rp ? rp.place : t("apps.viaDirect")}
+                              {rp && !pv.privacy && <Flag code={rp.code} size={13} />}
+                              {rp ? (pv.privacy ? "••••" : rp.place) : t("apps.viaDirect")}
                               <span className="tabular-nums text-fg/40">{r.count}</span>
-                              {!rp && hosts[0] && <span className="text-fg/40">({hosts[0]})</span>}
+                              {!rp && hosts[0] && <span className="text-fg/40">({pv.host(hosts[0])})</span>}
                             </span>
                           );
                         })}
@@ -120,9 +122,9 @@ export default function Apps() {
                     ) : (
                       <div className="flex items-center gap-1 truncate text-[13px] text-muted">
                         {via && t("apps.now")}
-                        {p && <Flag code={p.code} size={13} />}
-                        {via && ` ${via}`}
-                        {a.last_host && ` · ${a.last_host}`}
+                        {p && !pv.privacy && <Flag code={p.code} size={13} />}
+                        {via && ` ${pv.privacy && p ? "••••" : via}`}
+                        {a.last_host && ` · ${pv.host(a.last_host)}`}
                       </div>
                     )}
                   </div>

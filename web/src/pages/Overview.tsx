@@ -4,6 +4,7 @@ import { ArrowDown, ArrowRight, ArrowUp, ClipboardPaste, Globe2, Loader2, Power,
 import { api, type Change, type Explanation, type Traffic } from "../api";
 import { goTo, useApp, useTraffic } from "../state";
 import { useT } from "../i18n";
+import { usePrivacy } from "../privacy";
 import { Spark } from "../components/Spark";
 import { speed, bytes } from "../format";
 import { Latency, PageHeader, Segmented, Switch, useToast } from "../components/ui";
@@ -230,6 +231,7 @@ function GetStarted({ onImport, onSub }: { onImport: () => void; onSub: () => vo
 function RouteTester() {
   const toast = useToast();
   const { t } = useT();
+  const pv = usePrivacy();
   const [host, setHost] = useState("");
   const [proc, setProc] = useState("");
   const [ex, setEx] = useState<Explanation>();
@@ -260,7 +262,7 @@ function RouteTester() {
           run();
         }}
       >
-        <input className="field min-w-0 flex-1" placeholder="api.openai.com" value={host} onChange={(e) => setHost(e.target.value)} aria-label="Host" />
+        <input className="field min-w-0 flex-1" type={pv.privacy ? "password" : "text"} placeholder="api.openai.com" value={host} onChange={(e) => setHost(e.target.value)} aria-label="Host" />
         <input className="field w-28" placeholder={t("ov.app")} value={proc} onChange={(e) => setProc(e.target.value)} aria-label={t("ov.app")} />
         <button className="btn-primary" type="submit">
           {t("ov.check")}
@@ -272,11 +274,11 @@ function RouteTester() {
             {(ex.chain ?? [ex.policy]).map((c, i) => (
               <span key={i} className="flex items-center gap-1.5">
                 {i > 0 && <ArrowRight size={12} className="text-muted" />}
-                <span className={`rounded-md px-2 py-0.5 font-medium ${i === (ex.chain?.length ?? 1) - 1 ? "bg-accent text-bg" : "bg-fg/[0.06]"}`}>{c}</span>
+                <span className={`rounded-md px-2 py-0.5 font-medium ${i === (ex.chain?.length ?? 1) - 1 ? "bg-accent text-bg" : "bg-fg/[0.06]"}`}>{c === "DIRECT" || c === "REJECT" ? c : pv.name(c)}</span>
               </span>
             ))}
           </div>
-          <div className="mt-2 font-mono text-[12px] text-muted">{ex.rule ? t("ov.matched", { rule: ex.rule }) : t("ov.modeOnly", { mode: ex.mode })}</div>
+          <div className="mt-2 font-mono text-[12px] text-muted">{ex.rule ? t("ov.matched", { rule: pv.text(ex.rule) }) : t("ov.modeOnly", { mode: ex.mode })}</div>
           {ex.uncertain && ex.uncertain.length > 0 && <div className="mt-1 text-[12px] text-warn">{t("ov.uncertain", { n: ex.uncertain.length })}</div>}
         </div>
       )}

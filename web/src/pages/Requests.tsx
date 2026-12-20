@@ -1,5 +1,5 @@
 import { changeText, connFailure } from "../errors";
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { ArrowRight, Layers, Pause, Play, Radio, Split, X } from "lucide-react";
 import { collapseRequests, matchQuery, parseQuery } from "../requests";
 import { api, type Request } from "../api";
@@ -10,6 +10,7 @@ import { Empty, PageHeader, PageLoad, usePoll, useToast } from "../components/ui
 import { ActiveFilters, count, FilterChips, FilterPopover, FilterSection, FilterSummary, SearchToggle, useDebounced, useStored } from "../components/filters";
 import { RouteDialog } from "../components/RouteDialog";
 import { RouteControl, useRouteChoices, type RouteSeg } from "../components/RouteControl";
+import { usePrivacy } from "../privacy";
 
 // A stable pastel per app name, so the same app is easy to spot in the list.
 function hue(s: string) {
@@ -32,16 +33,17 @@ function AppBadge({ app, size = 20 }: { app?: string; size?: number }) {
 
 // layerText names where the matched rule comes from (an override, a
 // module, a sub-rule table, a temporary rule); nothing for your own rules.
-function layerText(layer: string | undefined, t: T): string | undefined {
+function layerText(layer: string | undefined, t: T, pv: ReturnType<typeof usePrivacy>): string | undefined {
   if (!layer) return undefined;
-  if (layer.startsWith("override:")) return t("layer.override", { name: layer.slice("override:".length) });
-  if (layer.startsWith("module:")) return t("layer.module", { name: layer.slice("module:".length) });
-  if (layer.startsWith("sub_rules:")) return t("layer.subRules", { name: layer.slice("sub_rules:".length) });
+  if (layer.startsWith("override:")) return t("layer.override", { name: pv.name(layer.slice("override:".length)) });
+  if (layer.startsWith("module:")) return t("layer.module", { name: pv.name(layer.slice("module:".length)) });
+  if (layer.startsWith("sub_rules:")) return t("layer.subRules", { name: pv.name(layer.slice("sub_rules:".length)) });
   return t("layer.temporary");
 }
 
 function LayerTag({ layer, t }: { layer?: string; t: T }) {
-  const text = layerText(layer, t);
+  const pv = usePrivacy();
+  const text = layerText(layer, t, pv);
   if (!text) return null;
   return (
     <span className="inline-flex min-w-0 max-w-[12rem] shrink-0 items-center rounded border border-line px-1 py-px text-[11px] font-medium leading-none text-muted" title={text} data-layer={layer}>
@@ -74,6 +76,7 @@ const lineOf = (r: Request) => r.chain[r.chain.length - 1] ?? "";
 const BLOCK = 50;
 
 export default function Requests() {
+  const pv = usePrivacy();
   const { status } = useApp();
   const { t } = useT();
   const toast = useToast();
@@ -120,11 +123,11 @@ export default function Requests() {
   const rules = facet("rule", (r) => r.rule);
   const matched = useMemo(() => bySearch.filter((r) => keep(r, "")), [bySearch, state, app, line, rule]); // eslint-disable-line react-hooks/exhaustive-deps
   const rows = useMemo(() => (fold === "on" ? collapseRequests(matched) : matched), [matched, fold]);
-  const lineName = (n: string) => (n === "DIRECT" ? t("req.viaDirect") : n === "REJECT" ? t("sites.r.reject") : n || "—");
+  const lineName = (n: string) => (n === "DIRECT" ? t("req.viaDirect") : n === "REJECT" ? t("sites.r.reject") : n ? pv.name(n) : "—");
   const active = [
     app !== "all" && { key: "app", label: app || t("req.unknownApp"), clear: () => setApp("all") },
     line !== "all" && { key: "line", label: lineName(line), clear: () => setLine("all") },
-    rule !== "all" && { key: "rule", label: rule, clear: () => setRule("all") },
+    rule !== "all" && { key: "rule", label: pv.text(rule), clear: () => setRule("all") },
   ].filter(Boolean) as { key: string; label: string; clear: () => void }[];
   const clear = () => (setQ(""), setState("all"), setApp("all"), setLine("all"), setRule("all"));
   const selected = all.find((r) => r.id === sel);
@@ -182,7 +185,9 @@ export default function Requests() {
             onChange={setState}
             options={STATES.slice(1).map((k) => ({ key: k, label: t(STATE_LABEL[k as keyof typeof STATE_LABEL]), count: stateCounts.get(k) ?? 0 }))}
           />
-          <SearchToggle hotkey value={q} onChange={setQ} placeholder={t("req.filter")} />
+          <span style={pv.privacy ? ({ WebkitTextSecurity: "disc" } as CSSProperties) : undefined}>
+            <SearchToggle hotkey value={q} onChange={setQ} placeholder={t("req.filter")} />
+          </span>
           <FilterPopover count={active.length}>
             <FilterSection label={t("req.fApp")}>
               <FilterChips compact label={t("req.fApp")} value={app} onChange={setApp} options={apps.map(([k, n]) => ({ key: k, label: k || t("req.unknownApp"), count: n }))} />
@@ -197,7 +202,7 @@ export default function Requests() {
                 value={rule}
                 onChange={setRule}
                 max={6}
-                options={rules.map(([k, n]) => ({ key: k, label: <span className="truncate font-mono text-[12.5px]">{k || "—"}</span>, title: k, count: n }))}
+                options={rules.map(([k, n]) => ({ key: k, label: <span className="truncate font-mono text-[12.5px]">{k ? pv.text(k) : "—"}</span>, title: pv.text(k), count: n }))}
               />
             </FilterSection>
           </FilterPopover>
@@ -250,6 +255,7 @@ export default function Requests() {
 // selection did: the list is polled every 1.5 seconds.
 const Row = memo(
   function Row({ r, selected, onPick }: { r: Request; selected: boolean; onPick: (id: string, route: boolean) => void }) {
+    const pv = usePrivacy();
     const { t } = useT();
     const last = lineOf(r);
     return (
@@ -263,7 +269,7 @@ const Row = memo(
           <AppBadge app={r.app} />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <span className="truncate text-[14px] font-medium">{r.host || r.dest_ip}</span>
+              <span className="truncate text-[14px] font-medium">{r.host ? pv.host(r.host) : pv.ip(r.dest_ip ?? "")}</span>
               {(r.count ?? 0) > 1 && (
                 <span className="shrink-0 rounded bg-fg/[0.07] px-1 font-mono text-[11.5px] tabular-nums text-muted" title={t("req.repeats", { n: r.count ?? 0 })} data-testid="req-count">
                   ×{r.count}
@@ -271,7 +277,7 @@ const Row = memo(
               )}
               {r.active && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-good" title={t("req.active")} />}
               {r.error && (
-                <span className="shrink-0 rounded bg-bad/15 px-1 text-[11.5px] text-bad" title={connFailure(r, t)?.text}>
+                <span className="shrink-0 rounded bg-bad/15 px-1 text-[11.5px] text-bad" title={pv.text(connFailure(r, t)?.text ?? "")}>
                   {t("req.failed")}
                 </span>
               )}
@@ -282,10 +288,10 @@ const Row = memo(
               <span
                 className={`shrink-0 rounded px-1 ${last === "DIRECT" ? "bg-fg/[0.07]" : last === "REJECT" ? "bg-bad/15 text-bad" : "bg-accent/15 text-accent-ink"}`}
               >
-                {last || "—"}
+                {last === "DIRECT" || last === "REJECT" ? last : last ? pv.name(last) : "—"}
               </span>
               <LayerTag layer={r.layer} t={t} />
-              <span className="truncate font-mono">{r.rule}</span>
+              <span className="truncate font-mono">{pv.text(r.rule)}</span>
             </div>
           </div>
           <div className="shrink-0 pr-2 text-right font-mono text-[12px] tabular-nums text-muted">
@@ -298,7 +304,7 @@ const Row = memo(
             <button
               className="btn-ghost h-7 px-2 text-[13px] opacity-0 focus:opacity-100 group-hover:opacity-100"
               onClick={() => onPick(r.id, true)}
-              title={t("req.siteFrom", { site: siteOf(r.host) })}
+              title={t("req.siteFrom", { site: pv.host(siteOf(r.host)) })}
             >
               <Split size={12} /> {t("req.routeSite")}
             </button>
@@ -337,6 +343,7 @@ function Detail({
   onDisconnect: () => void;
   onMore: () => void;
 }) {
+  const pv = usePrivacy();
   const { t } = useT();
   const toast = useToast();
   const { countries, lines } = useRouteChoices();
@@ -348,7 +355,7 @@ function Detail({
     if (via === route || busy) return;
     setBusy(true);
     try {
-      toast.ok(changeText(await api.routeSite({ domain: site, via }), t));
+      toast.ok(pv.text(changeText(await api.routeSite({ domain: site, via }), t), [site]));
       reload();
     } catch (e) {
       toast.fail(e);
@@ -379,8 +386,8 @@ function Detail({
       <div className="flex items-start gap-2.5">
         <AppBadge app={r.app} size={28} />
         <div className="min-w-0 flex-1">
-          <div className="selectable break-all text-[15px] font-semibold">{r.host || r.dest_ip}</div>
-          <div className="truncate text-[13px] text-muted" title={r.process}>
+          <div className="selectable break-all text-[15px] font-semibold">{r.host ? pv.host(r.host) : pv.ip(r.dest_ip ?? "")}</div>
+          <div className="truncate text-[13px] text-muted" title={r.process ? pv.text(r.process) : undefined}>
             {r.app || t("req.unknownApp")}
           </div>
         </div>
@@ -396,7 +403,7 @@ function Detail({
             <span
               className={`rounded px-1.5 py-px text-[13px] ${i === r.chain.length - 1 ? (n === "DIRECT" ? "bg-fg/[0.07]" : "bg-accent/15 font-medium text-accent-ink") : "text-muted"}`}
             >
-              {n}
+              {n === "DIRECT" || n === "REJECT" ? n : pv.name(n)}
             </span>
           </span>
         ))}
@@ -404,7 +411,7 @@ function Detail({
 
       {!isIP(r.host) && (
         <div className="mt-4 rounded-lg" ref={routeRef} data-route-site>
-          <div className="text-[14px] font-medium">{t("req.siteFrom", { site })}</div>
+          <div className="text-[14px] font-medium">{t("req.siteFrom", { site: pv.host(site) })}</div>
           <div className="mb-2 mt-0.5 text-[12px] text-muted">{t("req.siteHint")}</div>
           <RouteControl
             route={route}
@@ -422,7 +429,7 @@ function Detail({
         {field(
           t("req.rule"),
           <span className="inline-flex flex-wrap items-center gap-1.5">
-            <span className="font-mono">{r.rule}</span>
+            <span className="font-mono">{pv.text(r.rule)}</span>
             <LayerTag layer={r.layer} t={t} />
           </span>,
         )}
@@ -438,16 +445,16 @@ function Detail({
         {field(
           t("req.target"),
           <span className="font-mono">
-            {[r.dest_ip, r.dest_port].filter(Boolean).join(":") || "—"} · {r.network}
+            {[r.dest_ip ? pv.ip(r.dest_ip ?? "") : "", r.dest_port].filter(Boolean).join(":") || "—"} · {r.network}
           </span>,
         )}
-        {r.inbound && field(t("req.inbound"), <span className="font-mono">{r.inbound}</span>)}
-        {r.process && field(t("req.process"), <span className="font-mono text-[12px]">{r.process}</span>)}
+        {r.inbound && field(t("req.inbound"), <span className="font-mono">{pv.text(r.inbound)}</span>)}
+        {r.process && field(t("req.process"), <span className="font-mono text-[12px]">{pv.text(r.process)}</span>)}
         {fail &&
           field(
             t("req.error"),
-            <span className="text-bad" title={fail.raw} data-error-code={r.error_code}>
-              {fail.node ? `${fail.node} · ${fail.text}` : fail.text}
+            <span className="text-bad" title={pv.text(fail.raw, fail.node ? [fail.node] : undefined)} data-error-code={r.error_code}>
+              {fail.node ? `${fail.node === "DIRECT" || fail.node === "REJECT" ? fail.node : pv.name(fail.node)} · ${pv.text(fail.text, [fail.node])}` : pv.text(fail.text)}
             </span>,
           )}
       </div>

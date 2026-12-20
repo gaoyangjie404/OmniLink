@@ -32,6 +32,7 @@ func (s *Service) Settings() api.Settings {
 		LogLevel: s.logLevel(),
 	}
 	out.Accent, out.AccentChosen = s.accentLocked()
+	out.PrivacyMode = ptrTo(s.st.PrivacyMode)
 	for k, v := range p.DNS.Hosts {
 		out.DNSHosts[k] = append(profile.HostValue{}, v...)
 	}
@@ -197,6 +198,9 @@ func (s *Service) PatchSettings(p api.SettingsPatch) (api.Change, error) {
 		}
 		req.Accent = *p.Accent
 	}
+	if p.PrivacyMode != nil {
+		req.PrivacyMode = p.PrivacyMode
+	}
 	if p.Core != nil {
 		req.Core = p.Core
 	}
@@ -335,7 +339,14 @@ func (s *Service) setSettings(req api.Settings) (api.Change, error) {
 		s.st.Accent = req.Accent
 		s.saveState()
 	}
-	logChanged = logChanged || accentChanged
+	// Privacy mode is likewise this computer's preference: kept in the
+	// state, read from the status, no reload.
+	privacyChanged := req.PrivacyMode != nil && *req.PrivacyMode != s.st.PrivacyMode
+	if privacyChanged && !req.DryRun {
+		s.st.PrivacyMode = *req.PrivacyMode
+		s.saveState()
+	}
+	logChanged = logChanged || accentChanged || privacyChanged
 	s.mu.Unlock()
 	if req.MenuBarSpeed != nil && !req.DryRun {
 		s.mu.Lock()

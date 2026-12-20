@@ -28,6 +28,7 @@ import { AddSubscriptionDialog, ImportDialog } from "../components/dialogs";
 import { LinesFromNote, LinesFromSwitch } from "../components/LinesFrom";
 import { EditOverride, nodeMarks, OverrideMark } from "../components/Overrides";
 import { CheckButton, ServiceTags, UnlockNotes, useUnlock, works } from "../components/Unlock";
+import { usePrivacy } from "../privacy";
 
 function Bars({ q, stale }: { q: Quality; stale?: boolean }) {
   const n = { great: 3, ok: 2, slow: 1, down: 0, unknown: 0 }[q];
@@ -59,6 +60,7 @@ const MANUAL = "manual";
 const UNKNOWN = "?";
 
 export default function Locations() {
+  const pv = usePrivacy();
   const { status, refresh, delays, runTest, testing, regions } = useApp();
   const { t, lang } = useT();
   const toast = useToast();
@@ -137,7 +139,7 @@ export default function Locations() {
   const nodeMap = useMemo(() => new Map((sources ?? []).map((n) => [n.name, n])), [sources]);
   const [override, setOverride] = useState<string>();
   const marks = (name: string) =>
-    nodeMarks(nodeMap.get(name), t).map((m) => <OverrideMark key={m.text} text={m.text} title={m.title} onOpen={() => setOverride(m.name)} />);
+    nodeMarks(nodeMap.get(name), t).map((m) => <OverrideMark key={m.text} text={pv.text(m.text, [m.name])} title={pv.text(m.title, [m.name])} onOpen={() => setOverride(m.name)} />);
   const all = useMemo<Row[]>(
     () =>
       members.map((m) => {
@@ -262,7 +264,7 @@ export default function Locations() {
     try {
       await api.select(group.name, m);
       refresh();
-      toast.ok(t("loc.switched", { place: m === auto ? t("home.auto") : placeOf(m, lang, regions[m]?.country, regions[m]?.city).place }));
+      toast.ok(t("loc.switched", { place: m === auto ? t("home.auto") : pv.name(placeOf(m, lang, regions[m]?.country, regions[m]?.city).place) }));
     } catch (e) {
       toast.fail(e);
     }
@@ -301,12 +303,12 @@ export default function Locations() {
   const cur = current ? all.find((r) => r.name === current) : undefined;
   const curPlace = current ? (cur ?? { ...placeOf(current, lang, regions[current]?.country, regions[current]?.city), nick: nicks[current] }) : undefined;
   const curLabel = curPlace
-    ? `${curPlace.place} · ${curPlace.nick || curPlace.label}${viaGroup ? ` (${t("loc.currentVia", { chain: [...path, current!].join(" → ") })})` : ""}`
+    ? `${pv.name(curPlace.place)} · ${pv.name(curPlace.nick || curPlace.label)}${viaGroup ? ` (${t("loc.currentVia", { chain: [...path, current!].map((x) => (x === "DIRECT" || x === "REJECT" ? x : pv.name(x))).join(" → ") })})` : ""}`
     : "";
 
   // A plain function, not a component: an inner component would remount on
   // every render and the nickname field would lose focus while typing.
-  const row = ({ name, nick, code, place, label, measured, sourceLabel }: Row) => {
+  const row = ({ name, nick, code, place, label, measured, source, sourceLabel }: Row) => {
     const d = delays[name];
     const stale = delayStale(d?.at);
     const qu = qualityOf(d?.ms, d?.error);
@@ -327,16 +329,17 @@ export default function Locations() {
         }`}
       >
         {tag && currentBar}
-        <Flag code={code} size={26} />
+        {!pv.privacy && <Flag code={code} size={26} />}
         <div className="min-w-0 flex-1">
           {editing === name ? (
             <input
+              type={pv.privacy ? "password" : "text"}
               autoFocus
               onFocus={(e) => e.currentTarget.setSelectionRange(e.currentTarget.value.length, e.currentTarget.value.length)}
               className="field h-7 w-full max-w-sm px-2 text-[15px]"
               value={draft}
               maxLength={40}
-              placeholder={label}
+              placeholder={pv.name(label)}
               aria-label={t("loc.nickname")}
               onClick={(e) => e.stopPropagation()}
               onChange={(e) => setDraft(e.target.value)}
@@ -349,8 +352,8 @@ export default function Locations() {
             />
           ) : (
             <div className="flex min-w-0 items-center gap-1.5">
-              <span className="max-w-[65%] shrink-0 truncate text-[15px] font-medium" title={nick ? label : undefined}>
-                {nick || label}
+              <span className="max-w-[65%] shrink-0 truncate text-[15px] font-medium" title={nick ? pv.name(label) : undefined}>
+                {pv.name(nick || label)}
               </span>
               {tag && <CurrentTag>{tag}</CurrentTag>}
               {missingTag(name)}
@@ -370,10 +373,10 @@ export default function Locations() {
             </div>
           )}
           <div className="truncate text-[13px] text-muted">
-            {place}
-            {ip && <span className="font-mono"> · {ip}</span>} · {measured ? t("loc.measured") : t("loc.guessed")}
-            {by !== "sub" && <span> · {sourceLabel}</span>}
-            {nick && <span> · {label}</span>}
+            {pv.name(place)}
+            {ip && <span className="font-mono"> · {pv.ip(ip)}</span>} · {measured ? t("loc.measured") : t("loc.guessed")}
+            {by !== "sub" && <span> · {source === MANUAL ? sourceLabel : pv.name(sourceLabel)}</span>}
+            {nick && <span> · {pv.name(label)}</span>}
             {fail?.cause && <span className={stale ? "" : "text-bad"}> · {fail.cause}</span>}
           </div>
           <ServiceTags results={unlockResults?.[name]} targets={targets} />
@@ -388,7 +391,7 @@ export default function Locations() {
   };
 
   // card is a line in the card view: the same facts as a row, in a tile.
-  const card = ({ name, nick, code, place, label, sourceLabel }: Row) => {
+  const card = ({ name, nick, code, place, label, source, sourceLabel }: Row) => {
     const d = delays[name];
     const fail = delayFailure(d, t);
     const stale = delayStale(d?.at);
@@ -407,17 +410,17 @@ export default function Locations() {
         }`}
       >
         <div className="flex min-w-0 items-center gap-2">
-          <Flag code={code} size={18} />
-          <span className="min-w-0 flex-1 truncate text-[14.5px] font-medium" title={nick ? label : name}>
-            {nick || label}
+          {!pv.privacy && <Flag code={code} size={18} />}
+          <span className="min-w-0 flex-1 truncate text-[14.5px] font-medium" title={pv.name(nick ? label : name)}>
+            {pv.name(nick || label)}
           </span>
           {missingTag(name)}
         </div>
         <div className="flex min-w-0 items-end gap-2">
           <div className="min-w-0 flex-1 text-[12.5px] text-muted">
             <div className="truncate">
-              {place}
-              {by !== "sub" && ` · ${sourceLabel}`}
+              {pv.name(place)}
+              {by !== "sub" && ` · ${source === MANUAL ? sourceLabel : pv.name(sourceLabel)}`}
             </div>
             {/* The tag has a line of its own, so the name and place keep their width. */}
             {(tag || fail?.cause || nodeMarks(nodeMap.get(name), t).length > 0) && (
@@ -493,10 +496,10 @@ export default function Locations() {
                 <Layers size={15} />
               </span>
               <div className="min-w-0 flex-1">
-                <div className="truncate text-[15px] font-medium">{name}</div>
+                <div className="truncate text-[15px] font-medium">{pv.name(name)}</div>
                 <div className="truncate text-[13px] text-muted">
                   {t("loc.groupChoice")}
-                  {using && ` · ${t("loc.groupUsing", { name: nicks[using] || using })}`}
+                  {using && ` · ${t("loc.groupUsing", { name: pv.name(nicks[using] || using) })}`}
                 </div>
               </div>
               {on && (
@@ -524,18 +527,18 @@ export default function Locations() {
                       key: k,
                       label: (
                         <>
-                          {k !== UNKNOWN && <Flag code={k} size={14} />}
-                          {label}
+                          {k !== UNKNOWN && !pv.privacy && <Flag code={k} size={14} />}
+                          {pv.name(label)}
                         </>
                       ),
-                      title: label,
+                      title: pv.name(label),
                       count: regionCounts.get(k) ?? 0,
                     }))}
                 />
               ) : (
                 <div className="flex-1" />
               )}
-              <SearchToggle hotkey value={q} onChange={setQ} placeholder={t("loc.search")} />
+              <SearchToggle hotkey value={q} onChange={setQ} placeholder={t("loc.search")} className={pv.privacy ? "[&_input]:[-webkit-text-security:disc]" : ""} />
               <FilterPopover count={(srcOn !== "all" ? 1 : 0) + (worksOn !== "all" ? 1 : 0)}>
                 {srcOptions.length > 1 && (
                   <FilterSection label={t("loc.filterSource")}>
@@ -545,7 +548,7 @@ export default function Locations() {
                       label={t("loc.filterSource")}
                       value={srcOn}
                       onChange={pickSrc}
-                      options={srcOptions.map(([k, label]) => ({ key: k, label, count: srcCounts.get(k) ?? 0 }))}
+                      options={srcOptions.map(([k, label]) => ({ key: k, label: k === MANUAL ? label : pv.name(label), count: srcCounts.get(k) ?? 0 }))}
                     />
                   </FilterSection>
                 )}
@@ -620,7 +623,7 @@ export default function Locations() {
             </div>
             <ActiveFilters
               items={[
-                ...(srcOn !== "all" ? [{ key: "src", label: srcOptions.find(([k]) => k === srcOn)?.[1] ?? srcOn, clear: () => pickSrc("all") }] : []),
+                ...(srcOn !== "all" ? [{ key: "src", label: srcOn === MANUAL ? (srcOptions.find(([k]) => k === srcOn)?.[1] ?? srcOn) : pv.name(srcOptions.find(([k]) => k === srcOn)?.[1] ?? srcOn), clear: () => pickSrc("all") }] : []),
                 ...(worksOn !== "all"
                   ? [{ key: "works", label: t("unl.worksWithName", { name: worksOptions.find(([k]) => k === worksOn)?.[1] ?? worksOn }), clear: () => pickWorks("all") }]
                   : []),
@@ -658,8 +661,8 @@ export default function Locations() {
                     onClick={() => fold(id, !closed)}
                   >
                     <ChevronDown size={14} className={`transition-transform ${closed ? "-rotate-90" : ""}`} />
-                    {s.code && <Flag code={s.code} size={14} />}
-                    {s.label}
+                    {s.code && !pv.privacy && <Flag code={s.code} size={14} />}
+                    {by === "sub" && key === MANUAL ? s.label : pv.name(s.label)}
                     <span className="text-[13px] font-normal tabular-nums">{s.rows.length}</span>
                   </button>
                 </h2>

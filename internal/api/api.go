@@ -131,6 +131,10 @@ type Status struct {
 	// kept their own choice send it once while this is false).
 	Accent       string `json:"accent,omitempty"`
 	AccentChosen bool   `json:"accent_chosen,omitempty"`
+	// PrivacyMode masks exit IPs, domains, node and subscription names
+	// and links in the UI, and redacts MCP tool results the same way.
+	// Kept by the daemon so every client agrees.
+	PrivacyMode bool `json:"privacy_mode,omitempty"`
 	// RuleData is set while the running config waits for rule data Linker
 	// has no copy of yet (GeoIP / GeoSite, rule lists): their rules match
 	// nothing until it arrives. Absent when every set has a copy.
@@ -1047,7 +1051,11 @@ type Settings struct {
 	// was); on PUT, leaving it out keeps it.
 	Accent       string `json:"accent,omitempty"`
 	AccentChosen bool   `json:"accent_chosen,omitempty"`
-	DryRun       bool   `json:"dry_run,omitempty"`
+	// PrivacyMode: mask IPs, domains, node/subscription names and links
+	// in the UI and redact MCP results. GET always gives it; a PUT that
+	// leaves it out keeps it.
+	PrivacyMode *bool `json:"privacy_mode,omitempty"`
+	DryRun      bool  `json:"dry_run,omitempty"`
 }
 
 // SettingsPatch is PATCH /v1/settings: only the fields given change, so
@@ -1084,7 +1092,9 @@ type SettingsPatch struct {
 	Android *profile.Android `json:"android,omitempty"`
 	// Accent is the UI's accent colour, one of Accents.
 	Accent *string `json:"accent,omitempty"`
-	DryRun bool    `json:"dry_run,omitempty"`
+	// PrivacyMode turns screenshot masking (and MCP redaction) on/off.
+	PrivacyMode *bool `json:"privacy_mode,omitempty"`
+	DryRun      bool  `json:"dry_run,omitempty"`
 }
 
 // DNSHostSet is POST /v1/dns/hosts/set: map one name (router.lan,

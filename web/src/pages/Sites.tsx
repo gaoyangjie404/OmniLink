@@ -24,6 +24,7 @@ import { useApp } from "../state";
 import { useT, type Lang } from "../i18n";
 import { PageHeader, PageLoad, usePoll, useToast } from "../components/ui";
 import { RouteControl, useRouteChoices, type RouteSeg } from "../components/RouteControl";
+import { usePrivacy } from "../privacy";
 
 const icons: Record<string, ReactNode> = {
   ai: <Sparkles size={17} />,
@@ -68,6 +69,7 @@ function ago(iso: string | undefined, lang: Lang) {
 const CHANGE = "\u0000change";
 
 export default function Sites() {
+  const pv = usePrivacy();
   const { status, refresh } = useApp();
   const { t, lang } = useT();
   const toast = useToast();
@@ -114,8 +116,8 @@ export default function Sites() {
     if (via === "auto") return t("apps.fastest");
     if (via === "direct") return t("apps.direct");
     if (via === "reject") return t("sites.r.reject");
-    if (via.startsWith("node:")) return lines.find((l) => `node:${l.name}` === via)?.label ?? via.slice(5);
-    return countries.find((c) => c.code === via)?.place ?? via;
+    if (via.startsWith("node:")) return pv.name(lines.find((l) => `node:${l.name}` === via)?.label ?? via.slice(5));
+    return countries.find((c) => c.code === via)?.place ?? pv.name(via);
   };
 
   const seg = (value: string, label: string): RouteSeg => ({ value, label });
@@ -157,7 +159,7 @@ export default function Sites() {
     <>
       {r.overridden_by && (
         <span className="mr-1.5 rounded bg-accent/15 px-1.5 py-px text-[12px] text-accent-ink" title={t("sites.byModuleHint")}>
-          {t("sites.byModule", { name: r.overridden_by })}
+          {t("sites.byModule", { name: pv.name(r.overridden_by) })}
         </span>
       )}
       {r.route === "custom" && <span className="mr-1.5 rounded bg-warn/15 px-1.5 py-px text-[12px] text-warn">{t("sites.custom")}</span>}
@@ -167,7 +169,7 @@ export default function Sites() {
   const addSite = () => {
     const d = domain.trim();
     if (!d) return;
-    run("site", () => api.routeSite({ domain: d, via: "proxy" }), t("sites.siteAdded", { site: d }));
+    run("site", () => api.routeSite({ domain: d, via: "proxy" }), t("sites.siteAdded", { site: pv.host(d) }));
     setDomain("");
   };
   const addList = () => {
@@ -273,6 +275,7 @@ export default function Sites() {
               >
                 <input
                   className="field flex-1"
+                  type={pv.privacy ? "password" : "text"}
                   value={domain}
                   onChange={(e) => setDomain(e.target.value)}
                   placeholder={t("sites.sitePlaceholder")}
@@ -285,11 +288,11 @@ export default function Sites() {
               {(data?.sites ?? []).map((s, i) => (
                 <div key={`${s.domain}:${i}`} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
                   <Tile>
-                    <span className="text-[15px] font-semibold">{s.domain[0]?.toUpperCase()}</span>
+                    <span className="text-[15px] font-semibold">{pv.privacy ? "•" : s.domain[0]?.toUpperCase()}</span>
                   </Tile>
                   <div className="min-w-[10rem] flex-1">
                     <div className="flex min-w-0 items-center text-[15px] font-medium">
-                      <span className="truncate">{s.domain}</span>
+                      <span className="truncate">{pv.host(s.domain)}</span>
                     </div>
                     <div className="truncate text-[13px] text-muted">
                       {custom(s)}
@@ -304,7 +307,7 @@ export default function Sites() {
                         s.domain,
                         () => api.routeSite({ domain: s.domain, exact: s.exact, via }),
                         t("sites.set", {
-                          what: s.domain,
+                          what: pv.host(s.domain),
                           how: routeLabel(via),
                         }),
                       ),
@@ -313,8 +316,8 @@ export default function Sites() {
                   )}
                   <button
                     className="btn-icon"
-                    aria-label={t("sites.remove", { what: s.domain })}
-                    title={t("sites.remove", { what: s.domain })}
+                    aria-label={t("sites.remove", { what: pv.host(s.domain) })}
+                    title={t("sites.remove", { what: pv.host(s.domain) })}
                     onClick={() =>
                       run(
                         s.domain,
@@ -324,7 +327,7 @@ export default function Sites() {
                             exact: s.exact,
                             via: "off",
                           }),
-                        t("sites.removed", { what: s.domain }),
+                        t("sites.removed", { what: pv.host(s.domain) }),
                       )
                     }
                   >
@@ -346,6 +349,7 @@ export default function Sites() {
               >
                 <input
                   className="field flex-1"
+                  type={pv.privacy ? "password" : "text"}
                   value={listURL}
                   onChange={(e) => setListURL(e.target.value)}
                   placeholder={t("sites.listPlaceholder")}
@@ -362,13 +366,13 @@ export default function Sites() {
                     <ListPlus size={17} />
                   </Tile>
                   <div className="min-w-[10rem] flex-1">
-                    <div className="flex min-w-0 items-center text-[15px] font-medium" title={l.url}>
-                      <span className="truncate">{l.name}</span>
+                    <div className="flex min-w-0 items-center text-[15px] font-medium" title={pv.url(l.url)}>
+                      <span className="truncate">{pv.text(l.name)}</span>
                     </div>
-                    <div className={`truncate text-[13px] ${l.error ? "text-bad" : "text-muted"}`} title={l.url}>
+                    <div className={`truncate text-[13px] ${l.error ? "text-bad" : "text-muted"}`} title={pv.url(l.url)}>
                       {custom(l)}
                       {l.error
-                        ? t("sites.listError", { error: l.error })
+                        ? t("sites.listError", { error: pv.text(l.error) })
                         : l.updated_at
                           ? t("sites.listInfo", {
                               n: l.rules && l.rules > 0 ? l.rules : "—",
@@ -380,14 +384,14 @@ export default function Sites() {
                   {tempTag(`list:${l.name}`)}
                   {control(
                     l,
-                    (via) => run(l.name, () => api.routeSite({ list: l.name, via }), t("sites.set", { what: l.name, how: routeLabel(via) })),
+                    (via) => run(l.name, () => api.routeSite({ list: l.name, via }), t("sites.set", { what: pv.text(l.name), how: routeLabel(via) })),
                     "list",
                     (via, tmp) => runTemp(l.name, () => api.routeSite({ list: l.name, via, ...tmp })),
                   )}
                   <button
                     className="btn-icon"
-                    aria-label={t("sites.updateList", { what: l.name })}
-                    title={t("sites.updateList", { what: l.name })}
+                    aria-label={t("sites.updateList", { what: pv.text(l.name) })}
+                    title={t("sites.updateList", { what: pv.text(l.name) })}
                     disabled={busy === "u:" + l.name}
                     onClick={() =>
                       run(
@@ -396,7 +400,7 @@ export default function Sites() {
                           const [r] = await api.updateRuleLists([l.name]);
                           if (r?.error) throw new Error(r.error);
                         },
-                        t("sites.listUpdated", { what: l.name }),
+                        t("sites.listUpdated", { what: pv.text(l.name) }),
                       )
                     }
                   >
@@ -404,9 +408,9 @@ export default function Sites() {
                   </button>
                   <button
                     className="btn-icon"
-                    aria-label={t("sites.remove", { what: l.name })}
-                    title={t("sites.remove", { what: l.name })}
-                    onClick={() => run(l.name, () => api.removeRuleList(l.name), t("sites.removed", { what: l.name }))}
+                    aria-label={t("sites.remove", { what: pv.text(l.name) })}
+                    title={t("sites.remove", { what: pv.text(l.name) })}
+                    onClick={() => run(l.name, () => api.removeRuleList(l.name), t("sites.removed", { what: pv.text(l.name) }))}
                   >
                     <Trash2 size={15} />
                   </button>

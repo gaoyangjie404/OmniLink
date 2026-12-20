@@ -45,6 +45,7 @@ a group): follow the suggestion. MCP tools report the same as an error result.
 | A report for support (version, system, settings and profile summary, recent logs and errors; no secrets) | `omnilink diag export [--output report.zip\|report.json\|-]` | — (CLI or `GET /v1/diagnostics`) |
 | Notifications OmniLink showed (plan expiring, enhanced mode failing, updates, ...) | `omnilink notification list` | `list_notifications` |
 | "It's slow": Wi-Fi or the node? | `omnilink net check` | `check_network` |
+| One site will not open: DNS, rule, node, exit, timings | `omnilink net trace --host chatgpt.com` | `trace_host` |
 | What could take traffic over (VPNs, DNS, proxies) | `omnilink net audit` | `audit_network` |
 | The network this computer is on, and its policy | `omnilink network show` | `get_network` |
 | Subscriptions: plan used/left, expiry, failures | `omnilink sub list` | `list_subscriptions` |

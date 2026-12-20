@@ -4,6 +4,7 @@ import { ArrowRight, Plus, X } from "lucide-react";
 import { api, type RenameRule, type Subscription, type SubscriptionPreview, type SubscriptionSet } from "../api";
 import { useT } from "../i18n";
 import { Modal, Switch, useToast } from "./ui";
+import { usePrivacy } from "../privacy";
 
 // Ready-made renames for the commonest clutter in provider names.
 const presets: { key: "prefix" | "rate"; rule: RenameRule }[] = [
@@ -17,6 +18,7 @@ const intervals = ["", "6h0m0s", "12h0m0s", "24h0m0s", "48h0m0s"];
 // to keep, renames and flags, with a live preview of the result.
 export function SubscriptionEditor({ sub, onClose, onDone }: { sub: Subscription; onClose: () => void; onDone: () => void }) {
   const { t } = useT();
+  const pv = usePrivacy();
   const toast = useToast();
   const [interval, setInterval] = useState(sub.interval ?? "");
   const [filter, setFilter] = useState(sub.filter ?? "");
@@ -45,8 +47,8 @@ export function SubscriptionEditor({ sub, onClose, onDone }: { sub: Subscription
     setBusy(true);
     try {
       const ch = await api.setSubscription(req());
-      toast.ok(changeText(ch, t));
-      for (const w of ch.warnings ?? []) toast.fail(w);
+      toast.ok(pv.text(changeText(ch, t), [sub.name]));
+      for (const w of ch.warnings ?? []) toast.fail(pv.text(w));
       onDone();
     } catch (e) {
       toast.fail(e);
@@ -61,7 +63,7 @@ export function SubscriptionEditor({ sub, onClose, onDone }: { sub: Subscription
 
   return (
     <Modal
-      title={t("subEdit.title", { name: sub.name })}
+      title={t("subEdit.title", { name: pv.name(sub.name) })}
       onClose={onClose}
       footer={
         <>
@@ -88,20 +90,20 @@ export function SubscriptionEditor({ sub, onClose, onDone }: { sub: Subscription
         </label>
         <label className="flex items-center gap-3">
           <span className="w-24 shrink-0">{t("subEdit.filter")}</span>
-          <input className="field flex-1 font-mono" placeholder={t("subEdit.filterHint")} value={filter} onChange={(e) => setFilter(e.target.value)} />
+          <input className="field flex-1 font-mono" type={pv.privacy ? "password" : "text"} placeholder={t("subEdit.filterHint")} value={filter} onChange={(e) => setFilter(e.target.value)} />
         </label>
         <label className="flex items-center gap-3">
           <span className="w-24 shrink-0">{t("subEdit.exclude")}</span>
-          <input className="field flex-1 font-mono" placeholder={t("subEdit.excludeHint")} value={exclude} onChange={(e) => setExclude(e.target.value)} />
+          <input className="field flex-1 font-mono" type={pv.privacy ? "password" : "text"} placeholder={t("subEdit.excludeHint")} value={exclude} onChange={(e) => setExclude(e.target.value)} />
         </label>
         <div className="flex items-start gap-3">
           <span className="mt-1.5 w-24 shrink-0">{t("subEdit.rename")}</span>
           <div className="min-w-0 flex-1 space-y-2">
             {rename.map((r, i) => (
               <div key={i} className="flex items-center gap-2">
-                <input className="field min-w-0 flex-1 font-mono" aria-label={t("subEdit.pattern")} placeholder={t("subEdit.pattern")} value={r.pattern} onChange={(e) => setRule(i, { pattern: e.target.value })} />
+                <input className="field min-w-0 flex-1 font-mono" type={pv.privacy ? "password" : "text"} aria-label={t("subEdit.pattern")} placeholder={t("subEdit.pattern")} value={r.pattern} onChange={(e) => setRule(i, { pattern: e.target.value })} />
                 <ArrowRight size={12} className="shrink-0 text-muted" />
-                <input className="field w-28 font-mono" aria-label={t("subEdit.replace")} placeholder={t("subEdit.replace")} value={r.replace} onChange={(e) => setRule(i, { replace: e.target.value })} />
+                <input className="field w-28 font-mono" type={pv.privacy ? "password" : "text"} aria-label={t("subEdit.replace")} placeholder={t("subEdit.replace")} value={r.replace} onChange={(e) => setRule(i, { replace: e.target.value })} />
                 <button className="btn-icon shrink-0" aria-label={t("subEdit.removeRule")} onClick={() => setRename((rs) => rs.filter((_, j) => j !== i))}>
                   <X size={13} />
                 </button>
@@ -133,15 +135,15 @@ export function SubscriptionEditor({ sub, onClose, onDone }: { sub: Subscription
             {preview && !problem && <span className="text-muted">{t("subEdit.counts", { kept: preview.kept, total: preview.total, renamed: preview.renamed })}</span>}
           </div>
           {problem ? (
-            <div className="px-3 py-3 text-[13px] text-bad">{problem}</div>
+            <div className="px-3 py-3 text-[13px] text-bad">{pv.text(problem)}</div>
           ) : preview && preview.total === 0 ? (
             <div className="px-3 py-3 text-[13px] text-muted">{t("subEdit.noCache")}</div>
           ) : (
             <ul className="max-h-56 overflow-y-auto py-1 text-[13px]">
               {preview?.nodes.map((n, i) => (
                 <li key={i} className={`flex items-center gap-2 px-3 py-1 ${n.kept ? "" : "text-muted line-through decoration-muted/60"}`}>
-                  <span className="truncate">{n.name}</span>
-                  {n.name !== n.original && <span className="truncate text-muted no-underline">← {n.original}</span>}
+                  <span className="truncate">{pv.name(n.name)}</span>
+                  {n.name !== n.original && <span className="truncate text-muted no-underline">← {pv.name(n.original)}</span>}
                 </li>
               ))}
             </ul>
@@ -151,7 +153,7 @@ export function SubscriptionEditor({ sub, onClose, onDone }: { sub: Subscription
               {t("subEdit.follow")}
               {preview!.follow!.map((f) => (
                 <div key={f.name} className="truncate">
-                  {f.name} → {f.new_name} — {f.where.join(", ")}
+                  {pv.name(f.name)} → {f.new_name ? pv.name(f.new_name) : f.new_name} — {pv.text(f.where.join(", "), [f.name, ...(f.new_name ? [f.new_name] : [])])}
                 </div>
               ))}
             </div>
@@ -161,7 +163,7 @@ export function SubscriptionEditor({ sub, onClose, onDone }: { sub: Subscription
               {t("subEdit.lost")}
               {preview!.lost!.map((l) => (
                 <div key={l.name} className="truncate">
-                  {l.name} — {l.where.join(", ")}
+                  {pv.name(l.name)} — {pv.text(l.where.join(", "), [l.name])}
                 </div>
               ))}
             </div>

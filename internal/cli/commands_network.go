@@ -55,6 +55,48 @@ func networkRoutingCommands() []*Command {
 			},
 		},
 		{
+			Noun: "net", Verb: "trace",
+			Summary: "link diagnosis for one host: DNS, the rule it hits, group and node, exit, segment timings, recent failures",
+			Flags: []FlagSpec{
+				{Name: "host", Kind: KindString, Required: true, Usage: "domain, IP or URL, e.g. chatgpt.com"},
+				{Name: "port", Kind: KindInt, Usage: "destination port (default 443, 80 for an http:// URL)"},
+			},
+			Example: "linker net trace --host chatgpt.com",
+			Run: func(ctx context.Context, e *Env) (any, error) {
+				return do[api.TraceResult](ctx, e, http.MethodPost, "/v1/trace", api.TraceRequest{Host: e.Str("host"), Port: e.Int("port")})
+			},
+			Human: func(w io.Writer, v any) {
+				r := v.(api.TraceResult)
+				fmt.Fprintf(w, "%s:%d via %s (%s) — %s\n", r.Host, r.Port, r.Via, r.Node, r.Verdict)
+				if r.Rule != "" {
+					fmt.Fprintf(w, "  rule: %s\n", r.Rule)
+				}
+				if r.DNS != nil {
+					fmt.Fprintf(w, "  dns: %s via %s", r.DNS.Step, r.DNS.Server)
+					if r.DNS.Address != "" {
+						fmt.Fprintf(w, " (%s)", r.DNS.Address)
+					}
+					if r.DNS.FakeIP {
+						fmt.Fprint(w, ", fake IP")
+					}
+					fmt.Fprintln(w)
+				}
+				if r.Exit != nil && r.Exit.IP != "" {
+					fmt.Fprintf(w, "  exit: %s %s %s\n", r.Exit.IP, r.Exit.Country, r.Exit.City)
+				}
+				if r.Probe != nil {
+					if r.Probe.OK {
+						fmt.Fprintf(w, "  probe: HTTP %d in %d ms\n", r.Probe.Status, r.Probe.TotalMS)
+					} else {
+						fmt.Fprintf(w, "  probe: %s (%d ms)\n", r.Probe.Error, r.Probe.TotalMS)
+					}
+				}
+				for _, f := range r.Failures {
+					fmt.Fprintf(w, "  failed: %s via %s x%d (%s), fix: %s\n", f.Host, f.Via, f.Count, f.Error, f.Fix)
+				}
+			},
+		},
+		{
 			Noun: "site", Verb: "check", Summary: "can Google, YouTube, ChatGPT, GitHub, Netflix, Baidu be opened through Linker right now",
 			Run: func(ctx context.Context, e *Env) (any, error) {
 				return do[[]api.SiteResult](ctx, e, http.MethodPost, "/v1/check", api.CheckRequest{})
