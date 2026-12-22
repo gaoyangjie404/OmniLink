@@ -55,6 +55,14 @@
   --accent-ink: var(--accent2);
   --accent-hover: var(--accent2);
   --accent-hover-alpha: 1;
+  /* The subscription in use (Subscriptions page, add dialog): teal,
+     matching the tray's system-proxy colour. --sub-active-on is text or
+     an icon on the solid teal; --sub-active-text is teal text on the
+     panel or the pale tint. */
+  --sub-active: 13 148 136;
+  --sub-active-bg: 238 250 247;
+  --sub-active-on: 255 255 255;
+  --sub-active-text: 15 118 110;
   color-scheme: light;
 }
 
@@ -77,6 +85,10 @@
     --accent-ink: var(--accent);
     --accent-hover: var(--accent);
     --accent-hover-alpha: 0.9;
+    --sub-active: 45 212 191;
+    --sub-active-bg: 18 46 43;
+    --sub-active-on: 4 47 46;
+    --sub-active-text: 94 234 212;
     color-scheme: dark;
   }
 }
@@ -97,6 +109,10 @@
   --accent-ink: var(--accent);
   --accent-hover: var(--accent);
   --accent-hover-alpha: 0.9;
+  --sub-active: 45 212 191;
+  --sub-active-bg: 18 46 43;
+  --sub-active-on: 4 47 46;
+  --sub-active-text: 94 234 212;
   color-scheme: dark;
 }
 

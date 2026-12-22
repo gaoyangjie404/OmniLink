@@ -160,7 +160,7 @@ A Clash Verge Rev override file (rules/proxies/proxy-groups sequence or Merge): 
 | What | CLI | MCP |
 |---|---|---|
 | Switch a group's member (live) | `omnilink group select --group Proxy --member "Tokyo 02"` | `select_node` |
-| Use one subscription's lines only (main group and its auto group) | `omnilink sub use --name tapnow` (`manual`, `all`) | `use_subscription` |
+| Switch the active subscription (only its lines are used, everywhere) | `omnilink sub use --name tapnow` (`manual`, `all`) | `use_subscription` (`name`) |
 | Route a site, a kind of site, or everything else | `omnilink site route --domain openai.com --via auto` | `route_site` |
 | Route one app (all its processes) | `omnilink app route --name ChatGPT --via US` | `route_app` |
 | Route a LAN device | `omnilink device route --ip 192.168.1.20 --via direct` | `route_device` |

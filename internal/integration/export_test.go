@@ -30,6 +30,9 @@ func TestNodeShareAndExport(t *testing.T) {
 	}))
 	defer sub.Close()
 	h.ok(nil, "sub", "add", "--name", "air", "--url", sub.URL)
+	// The first subscription becomes the active one; share and export
+	// here cover the imported nodes too.
+	h.ok(nil, "sub", "use", "--name", "all")
 	h.ok(nil, "node", "import", "--text", "ss://aes-128-gcm:"+ssSecret+"@1.2.3.4:8388#Mine")
 	h.ok(nil, "node", "import", "--text", "proxies:\n  - {name: Snelly, type: snell, server: sn.example.com, port: 443, psk: "+snellSecret+", version: 4}\n")
 

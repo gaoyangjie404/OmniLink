@@ -13,11 +13,21 @@ import (
 func subscriptionCommands() []*Command {
 	return []*Command{
 		{
-			Noun: "sub", Verb: "list", Summary: "list subscriptions: nodes, data used and left, expiry, last update and errors (URLs masked)", Aliases: []string{"subscription list"},
+			Noun: "sub", Verb: "list", Summary: "list subscriptions: the one in use marked *, nodes, data used and left, expiry, last update and errors (URLs masked)", Aliases: []string{"subscription list"},
 			Run: get[[]api.SubscriptionInfo]("/v1/subscriptions"),
 			Human: func(w io.Writer, v any) {
 				for _, s := range v.([]api.SubscriptionInfo) {
-					line := fmt.Sprintf("%-16s %4d nodes", s.Name, s.Nodes)
+					mark := "  "
+					if s.Active {
+						mark = "* "
+					}
+					line := fmt.Sprintf("%s%-16s %4d nodes", mark, s.Name, s.Nodes)
+					if s.Kind == profile.SubscriptionFile {
+						line += " · local file"
+						if s.FileName != "" {
+							line += " (" + s.FileName + ")"
+						}
+					}
 					if u := s.Usage; u != nil {
 						if u.Total > 0 {
 							line += fmt.Sprintf(" · %s of %s used", bytes(u.Used), bytes(u.Total))
@@ -29,7 +39,9 @@ func subscriptionCommands() []*Command {
 							line += " · " + strings.ToUpper(u.Alert)
 						}
 					}
-					if s.Interval == "" {
+					if s.Kind == profile.SubscriptionFile {
+						// A local file never updates by itself.
+					} else if s.Interval == "" {
 						line += " · manual"
 					} else {
 						line += " · every " + strings.TrimSuffix(strings.TrimSuffix(s.Interval, "0s"), "0m")
@@ -125,20 +137,18 @@ func subscriptionCommands() []*Command {
 		},
 		{
 			Noun: "sub", Verb: "use", DryRun: true, Aliases: []string{"subscription use"},
-			Summary: "set the current subscription: the main group and its automatic group pick only from its lines (manual: the lines added by hand; all: every line)",
+			Summary: "switch the active subscription: only its lines are used, everywhere (manual: only the lines added by hand in the main group; all: every line)",
 			Flags:   []FlagSpec{{Name: "name", Kind: KindString, Required: true, Usage: "subscription name, manual or all"}},
 			Example: "linker sub use --name tapnow",
 			Run: func(ctx context.Context, e *Env) (any, error) {
-				src := e.Str("name")
-				switch src {
+				switch name := e.Str("name"); name {
 				case "all":
-					src = ""
+					return do[api.Change](ctx, e, http.MethodPost, "/v1/lines/from", api.LinesFromRequest{Source: "", DryRun: dry(e)})
 				case "manual":
-					src = "profile"
+					return do[api.Change](ctx, e, http.MethodPost, "/v1/lines/from", api.LinesFromRequest{Source: "profile", DryRun: dry(e)})
 				default:
-					src = "subscription:" + src
+					return do[api.Change](ctx, e, http.MethodPost, "/v1/subscriptions/active", api.SubscriptionActiveRequest{Name: name, DryRun: dry(e)})
 				}
-				return do[api.Change](ctx, e, http.MethodPost, "/v1/lines/from", api.LinesFromRequest{Source: src, DryRun: dry(e)})
 			},
 			Human: humanChange,
 		},

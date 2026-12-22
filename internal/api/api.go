@@ -67,9 +67,12 @@ type Status struct {
 	// its automatic group take lines from ("profile" for the lines added
 	// by hand, "subscription:<name>"), empty for every line. Sources lists
 	// the sources to choose from.
-	LinesFrom string            `json:"lines_from,omitempty"`
-	Sources   []LineSource      `json:"sources,omitempty"`
-	Groups    []core.GroupState `json:"groups,omitempty"`
+	LinesFrom string `json:"lines_from,omitempty"`
+	// ActiveSubscription is the subscription in use: only its nodes take
+	// part in the configuration. Empty: every line.
+	ActiveSubscription string            `json:"active_subscription,omitempty"`
+	Sources            []LineSource      `json:"sources,omitempty"`
+	Groups             []core.GroupState `json:"groups,omitempty"`
 	// Nicknames are display names for nodes, by node name.
 	Nicknames map[string]string `json:"nicknames,omitempty"`
 	// Via is the profile's proxy chains: by node name, the node or group
@@ -504,6 +507,61 @@ type SubscriptionAdd struct {
 	DryRun bool `json:"dry_run,omitempty"`
 }
 
+// SubscriptionActiveRequest is POST /v1/subscriptions/active: make Name
+// the subscription in use, so only its nodes take part in the
+// configuration. A subscription with no cached nodes is refused; a
+// failed switch rolls back to the previous subscription.
+type SubscriptionActiveRequest struct {
+	Name   string `json:"name"`
+	DryRun bool   `json:"dry_run,omitempty"`
+}
+
+// SubscriptionPreviewLink is POST /v1/subscriptions/preview-link: fetch
+// and parse a subscription URL without saving anything.
+type SubscriptionPreviewLink struct {
+	URL string `json:"url"`
+}
+
+// SubscriptionPreviewFile is POST /v1/subscriptions/preview-file: parse
+// subscription file Content (YAML text) without saving anything.
+type SubscriptionPreviewFile struct {
+	FileName string `json:"file_name"`
+	Content  string `json:"content"`
+}
+
+// SubscriptionPreviewContent is the answer of the preview-link and
+// preview-file routes: how many nodes, in which format; Name (file
+// preview only) is the file name without its extension, the default
+// subscription name.
+type SubscriptionPreviewContent struct {
+	Nodes  int    `json:"nodes"`
+	Format string `json:"format"`
+	Name   string `json:"name,omitempty"`
+}
+
+// SubscriptionAddFile is POST /v1/subscriptions/add-file: add a
+// subscription from file Content (YAML text). The daemon keeps its own
+// copy; it never updates by itself. Name defaults to the file name
+// without its extension.
+type SubscriptionAddFile struct {
+	Name     string `json:"name"`
+	FileName string `json:"file_name"`
+	Content  string `json:"content"`
+	// Group, if set, adds the subscription's nodes to this group (created
+	// as a select group when missing), as in SubscriptionAdd.
+	Group  string `json:"group,omitempty"`
+	DryRun bool   `json:"dry_run,omitempty"`
+}
+
+// SubscriptionReplaceFile is POST /v1/subscriptions/replace-file: a file
+// subscription takes new Content (re-imported from FileName).
+type SubscriptionReplaceFile struct {
+	Name     string `json:"name"`
+	FileName string `json:"file_name"`
+	Content  string `json:"content"`
+	DryRun   bool   `json:"dry_run,omitempty"`
+}
+
 // SubscriptionInstall is a subscription from a one-click import link
 // (linker://install-config; not an HTTP route: the app runs it after the
 // person allows it). URL carries the provider's token.
@@ -517,6 +575,9 @@ type SubscriptionInstall struct {
 // the provider's token.
 type SubscriptionInfo struct {
 	profile.Subscription
+	// Active: this is the subscription in use (only its nodes take part
+	// in the configuration).
+	Active    bool   `json:"active"`
 	Nodes     int    `json:"nodes"`
 	UpdatedAt string `json:"updated_at,omitempty"` // last successful update
 	LastError string `json:"last_error,omitempty"` // of the last attempt, if it failed

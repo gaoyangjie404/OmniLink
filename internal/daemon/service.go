@@ -137,6 +137,9 @@ func (noSystemProxy) Get() (sysproxy.Status, error) {
 // state is persisted runtime state that is not part of the profile.
 type state struct {
 	Selected map[string]string `json:"selected,omitempty"`
+	// SubSelected is, by subscription name, the main-group node last used
+	// with that subscription, so switching back returns to it.
+	SubSelected map[string]string `json:"sub_selected,omitempty"`
 	// SystemProxy records that Linker turned the OS proxy on, so it is
 	// turned off again on stop even after a crash.
 	SystemProxy bool `json:"system_proxy,omitempty"`
@@ -509,6 +512,15 @@ func New(cfg Config) (*Service, error) {
 		if s.st.Selected != nil {
 			s.st.Selected = selectOnly(p, s.st.Selected)
 		}
+	}
+	if migrateActiveSubscription(p) {
+		// Profiles from before the active subscription: the current
+		// subscription (lines_from), else the first, becomes the one in
+		// use, and lines_from is kept in step.
+		if err := p.Save(s.profilePath()); err != nil {
+			return nil, err
+		}
+		s.rev = revision(p)
 	}
 	s.notes.settings = maps.Clone(s.st.Notifications)
 	for _, sub := range p.Subscriptions {
@@ -1214,6 +1226,7 @@ func (s *Service) Status() api.Status {
 			st.LinesFrom = s.prof.LinesFrom
 		}
 	}
+	st.ActiveSubscription = s.prof.ActiveSubscription
 	st.SystemProxy = sp
 	st.Groups, _ = s.groupsFrom(running, live, liveErr)
 	st.Nicknames = s.prof.Nicknames
@@ -2119,6 +2132,16 @@ func (s *Service) Select(req api.SelectRequest) (api.Change, error) {
 		s.st.Selected = map[string]string{}
 	}
 	s.st.Selected[req.Group] = req.Member
+	if req.Group == mainGroupOf(s.prof) && s.prof.ActiveSubscription != "" {
+		if _, node := r.Sources[req.Member]; node {
+			// Remember the line for this subscription, so switching
+			// away and back returns to it.
+			if s.st.SubSelected == nil {
+				s.st.SubSelected = map[string]string{}
+			}
+			s.st.SubSelected[s.prof.ActiveSubscription] = req.Member
+		}
+	}
 	s.saveState()
 	ch := sum(api.SumGroupSelected, "%s -> %s", "group", req.Group, "member", req.Member).change(api.Change{Applied: true, Revision: s.rev})
 	ch.Changed = prev != req.Member

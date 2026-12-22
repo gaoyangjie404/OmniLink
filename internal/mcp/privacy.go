@@ -40,7 +40,7 @@ func privacyNames(ctx context.Context, c Caller) []string {
 			for k, x := range v {
 				if s, ok := x.(string); ok {
 					switch k {
-					case "name", "nickname", "selected", "now", "node", "member":
+					case "name", "nickname", "selected", "now", "node", "member", "file_name", "active_subscription":
 						if len([]rune(s)) >= 2 && s != "DIRECT" && s != "REJECT" && !seen[s] {
 							seen[s] = true
 							names = append(names, s)

@@ -31,6 +31,9 @@ func normInterval(iv string) (string, error) {
 
 // edited returns sub with req's changes.
 func edited(sub profile.Subscription, req api.SubscriptionSet) (profile.Subscription, error) {
+	if req.Interval != nil && sub.IsFile() {
+		return sub, actFirst(errorf(api.CodeInvalid, "replace the file to re-import it", "subscription %q is a local file and has no update interval", sub.Name))
+	}
 	if req.Interval != nil {
 		iv, err := normInterval(*req.Interval)
 		if err != nil {
@@ -332,6 +335,12 @@ func (s *Service) SetSubscription(req api.SubscriptionSet) (api.Change, error) {
 			}
 			if s.wantSel != nil {
 				s.wantSel[g] = n
+			}
+		}
+		// The line remembered for each subscription follows too.
+		for sub, m := range s.st.SubSelected {
+			if n, ok := renamed[m]; ok {
+				s.st.SubSelected[sub], moved = n, true
 			}
 		}
 		if moved {

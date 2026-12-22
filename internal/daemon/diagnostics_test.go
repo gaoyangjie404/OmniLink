@@ -105,7 +105,9 @@ func TestDiagnosticsHaveNoSecrets(t *testing.T) {
 	if got := strings.Join(names(d.Profile.Nodes), ","); got != "hk/shadowsocks/profile,Share/vless/profile,air-1/trojan/subscription:air" {
 		t.Errorf("nodes: %s", got)
 	}
-	if len(d.Profile.Groups) != 1 || d.Profile.Groups[0].Members != 2 || len(d.Profile.Subscriptions) != 1 || d.Profile.Subscriptions[0].Nodes != 1 ||
+	// Proxy's members are the lines added by hand; the active
+	// subscription (air) leaves the group with REJECT alone.
+	if len(d.Profile.Groups) != 1 || d.Profile.Groups[0].Members != 1 || len(d.Profile.Subscriptions) != 1 || d.Profile.Subscriptions[0].Nodes != 1 ||
 		len(d.Profile.Modules) != 1 || !d.Profile.Modules[0].Remote || d.Profile.Rules != 1 {
 		t.Errorf("profile: %+v", d.Profile)
 	}

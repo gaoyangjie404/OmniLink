@@ -237,6 +237,23 @@ func post(path string) func(context.Context, Caller, map[string]any) (any, error
 	}
 }
 
+// useSubscription switches the active subscription by name; source
+// profile/all (the older form) goes to the lines-from route.
+func useSubscription(ctx context.Context, c Caller, args map[string]any) (any, error) {
+	dry, _ := args["dry_run"].(bool)
+	var out json.RawMessage
+	if name, _ := args["name"].(string); name != "" {
+		err := c(ctx, http.MethodPost, "/v1/subscriptions/active", map[string]any{"name": name, "dry_run": dry}, &out)
+		return out, err
+	}
+	source, _ := args["source"].(string)
+	if source == "" {
+		return nil, fmt.Errorf("give name (the subscription to make active), or source profile or all")
+	}
+	err := c(ctx, http.MethodPost, "/v1/lines/from", map[string]any{"source": source, "dry_run": dry}, &out)
+	return out, err
+}
+
 var tools = []tool{
 	{Name: "export_profile_backup", Description: "Export a versioned configuration document. Credentials and all URLs are omitted by default. include_secrets explicitly includes credentials and URLs; handle the result as a private file, or set use_saved_passphrase to encrypt it with the saved backup passphrase (encrypted: true; the user restores it with that passphrase). backup_id optionally exports a local recovery point.", InputSchema: schema(map[string]any{"include_secrets": boolean("explicitly include credentials and URLs"), "backup_id": str("optional recovery point ID"), "use_saved_passphrase": boolean("encrypt the file with the saved backup passphrase (set in Linker's WebDAV settings)")}), Annotations: readOnly, call: postKeys("/v1/profile/backup", "include_secrets", "backup_id", "use_saved_passphrase")},
 	{Name: "list_profile_backups", Description: "List metadata for the ten retained local full recovery points, without their credentials.", InputSchema: schema(map[string]any{}), Annotations: readOnly, call: get("/v1/profile/backups")},
@@ -287,9 +304,9 @@ var tools = []tool{
 	{Name: "remove_network_policy", Description: "Delete a network policy by name (get_network lists them). On its network, the user's own mode and lines apply again.",
 		InputSchema: schema(map[string]any{"name": str("policy name"), "dry_run": boolean("validate only")}, "name"),
 		Annotations: changes, call: netPolicy(true)},
-	{Name: "list_subscriptions", Description: "Subscriptions: node count, data used and left and expiry as the provider reports them (usage.alert: expired, exhausted, expiring within 7 days, low at 90% used), update interval, last successful update, and the last error with failures in a row (cached nodes stay in use). URLs are masked.",
+	{Name: "list_subscriptions", Description: "Subscriptions: active marks the one in use (only its nodes take part in the configuration; switch with use_subscription), kind is link (fetched from its URL; empty means link) or file (a local file, file_name, never updates by itself), node count, data used and left and expiry as the provider reports them (usage.alert: expired, exhausted, expiring within 7 days, low at 90% used), update interval, last successful update, and the last error with failures in a row (cached nodes stay in use). URLs are masked.",
 		InputSchema: schema(map[string]any{}), Annotations: readOnly, call: get("/v1/subscriptions")},
-	{Name: "update_subscriptions", Description: "Fetch subscriptions now (names; empty = all). A failure keeps the cached nodes.",
+	{Name: "update_subscriptions", Description: "Fetch subscriptions now (names; empty = all). File subscriptions are skipped. A failure keeps the cached nodes.",
 		InputSchema: schema(map[string]any{"names": strs("subscription names; empty = all")}), Annotations: changes, call: post("/v1/subscriptions/update")},
 	{Name: "preview_subscription", Description: "Show, without saving, how filter/exclude regexes, renames and flags would name and filter a subscription's cached nodes, which references (groups, rules, nicknames, network policies, selections) would follow renamed nodes, and which would lose dropped ones. Use before set_subscription.",
 		InputSchema: subEditSchema(), Annotations: readOnly, call: post("/v1/subscriptions/preview")},
@@ -645,9 +662,9 @@ var tools = []tool{
 	{Name: "select_node", Description: "Make a select group use a member (node, group or DIRECT), e.g. the fastest after test_latency. Takes effect immediately, moves open connections, and is remembered.",
 		InputSchema: schema(map[string]any{"group": str("group name"), "member": str("member name"), "dry_run": boolean("validate only")}, "group", "member"),
 		Annotations: changes, call: post("/v1/groups/select")},
-	{Name: "use_subscription", Description: "Set the current subscription: the main group and its automatic (fastest) group then pick only from that source's lines; other groups, rules and modules are unchanged. source is subscription:<name>, profile (the lines added by hand) or all. If the main group's line is not in the source, it moves to the source's fastest line. get_status shows lines_from and the sources.",
-		InputSchema: schema(map[string]any{"source": str("subscription:<name>, profile or all"), "dry_run": boolean("validate only")}, "source"),
-		Annotations: changes, call: post("/v1/lines/from")},
+	{Name: "use_subscription", Description: "Switch the active subscription by name: only its nodes take part in the configuration, everywhere (groups, rules and modules follow). The main group returns to the line last used with it, else its fastest line; a subscription with no nodes is refused and a failed switch rolls back. Instead of name, source (kept for compatibility) is profile (only the lines added by hand in the main group) or all (every line). list_subscriptions shows which is active; get_status shows active_subscription.",
+		InputSchema: schema(map[string]any{"name": str("subscription name to make active"), "source": str("profile or all (instead of name)"), "dry_run": boolean("validate only")}),
+		Annotations: changes, call: useSubscription},
 	{Name: "set_mode", Description: "Switch outbound mode: rule (follow rules), global (everything via proxy) or direct (no proxy).",
 		InputSchema: schema(map[string]any{"mode": map[string]any{"type": "string", "enum": []string{"rule", "global", "direct"}}, "dry_run": boolean("validate only")}, "mode"),
 		Annotations: changes, call: post("/v1/mode")},

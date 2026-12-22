@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "flag-icons": "^7.5.0",
+    "jsqr": "1.4.0",
     "lucide-react": "0.468.0",
     "qrcode.react": "4.2.0",
     "react": "18.3.1",

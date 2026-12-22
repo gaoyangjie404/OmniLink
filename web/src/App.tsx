@@ -116,8 +116,12 @@ export default function App() {
     return () => before?.focus?.();
   }, [showMore]);
   const [showCmd, setShowCmd] = useState(false);
-  const [sidebar, setSidebar] = useState(() => localStorage.getItem("linker.sidebar") === "on");
-  const toggleSidebar = () => setSidebar((v) => { localStorage.setItem("linker.sidebar", v ? "off" : "on"); return !v; });
+  const [sidebar] = useState(() => localStorage.getItem("linker.sidebar") === "on");
+  // Collapsed rail: icons only, no labels or status text (mockup
+  // 2026-12-22). The title-bar button toggles it; the wide page list
+  // (sidebar, above) only shows while the rail is expanded.
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem("linker.railCollapsed") === "on");
+  const toggleSidebar = () => setCollapsed((v) => { localStorage.setItem("linker.railCollapsed", v ? "off" : "on"); return !v; });
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.altKey || e.key.toLowerCase() !== "k" || e.repeat || e.isComposing) return;
@@ -171,6 +175,11 @@ export default function App() {
   const Page = pages.find((p) => p.id === page)!.el;
   const running = status?.running;
   const paused = running && status?.mode === "direct";
+  // Connected means traffic goes through a line: running, not paused
+  // (direct mode) and the background answering. This one signal colours
+  // the sidebar-top mark, its status dot and its status text.
+  const connected = !!running && !paused && !offline;
+  const stateText = offline ? t("state.offline") : paused ? t("home.paused") : running ? t("home.connected") : t("home.notConnected");
   const mac = /Mac/.test(navigator.platform);
   const inMore = !dock.some((d) => d.id === page);
 
@@ -181,30 +190,23 @@ export default function App() {
 
   return (
     <div className="relative flex h-full flex-col overflow-hidden bg-bg">
-      {/* Slim top bar: brand and live state; the drag area on macOS. */}
-      <header className={`drag flex shrink-0 items-center gap-3 px-6 pb-2 ${mac ? "pt-12" : "pt-4"}`}>
-        {/* Brand doubles as Home, from any page. */}
+      {/* Slim title bar: the sidebar collapse button at the top left, live
+          speed and updates at the right; the drag area on macOS (below the
+          traffic lights). No app icon or name here: the brand mark lives at
+          the top of the sidebar rail, and the window's own title (taskbar,
+          Alt+Tab) is set natively. */}
+      <header className={`drag flex min-h-[46px] shrink-0 items-center gap-3 px-6 pb-1 ${mac ? "pt-12" : "pt-2.5"}`}>
         <button
-          onClick={() => go("home")}
-          aria-label={t("nav.home")}
-          title={t("nav.home")}
-          data-brand-home
-          className="no-drag -m-1.5 flex min-w-0 items-center gap-3 rounded-2xl p-1.5 text-left transition-colors hover:bg-fg/[0.05]"
+          className="no-drag hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-fg/[0.05] text-fg/70 transition-colors hover:bg-fg/[0.09] hover:text-fg min-[1100px]:flex"
+          onClick={toggleSidebar}
+          aria-label={t(collapsed ? "cmd.expandSidebar" : "cmd.collapseSidebar")}
+          title={t(collapsed ? "cmd.expandSidebar" : "cmd.collapseSidebar")}
+          aria-pressed={collapsed}
         >
-          <Logo />
-          <span className="min-w-0">
-            <span className="block text-[17px] font-semibold leading-tight">OmniLink</span>
-            <span className="mt-0.5 flex items-center gap-1.5 text-[12.5px] text-muted">
-              <span className={`h-1.5 w-1.5 rounded-full ${offline ? "bg-bad" : paused ? "bg-warn" : running ? "bg-good" : "bg-muted/50"}`} />
-              {offline ? t("state.offline") : paused ? t("home.paused") : running ? t("home.connected") : t("home.notConnected")}
-            </span>
-          </span>
+          <PanelLeft size={16} />
         </button>
         <div className="no-drag ml-auto flex items-center gap-4">
           {running && <LiveSpeed />}
-          <button className="btn-icon hidden min-[1100px]:flex" onClick={toggleSidebar} aria-label={t("cmd.sidebar")} title={t("cmd.sidebar")} aria-pressed={sidebar}>
-            <PanelLeft size={16} />
-          </button>
           <div className="w-56 max-w-[40vw]">
             <UpdateNotice />
           </div>
@@ -213,33 +215,51 @@ export default function App() {
       <div className="flex min-h-0 flex-1">
       {/* FlClash-style narrow icon rail: the five everyday entries,
           everything else under More. */}
-      <nav className="no-drag flex w-[76px] shrink-0 flex-col items-center gap-1.5 px-2 pb-4 pt-2" aria-label={t("nav.home")}>
+      <nav className={`no-drag flex shrink-0 flex-col items-center gap-1.5 px-2 pb-4 pt-1.5 transition-[width] ${collapsed ? "w-[60px]" : "w-[76px]"}`} aria-label={t("nav.home")}>
+        {/* Brand mark at the top of the rail, no name and no badge; the
+            connection state sits under it (the one place it is shown).
+            Clicking goes Home, from any page. The mark is grey-blue while
+            disconnected and teal (#0d9488, brighter in dark mode) while
+            connected, with the dot and text turning green to match. */}
+        <button
+          onClick={() => go("home")}
+          aria-label={`${t("nav.home")} · ${stateText}`}
+          title={t("nav.home")}
+          data-brand-home
+          className="mb-2.5 flex w-[72px] shrink-0 flex-col items-center gap-1.5 rounded-2xl py-1 transition-colors hover:bg-fg/[0.05]"
+        >
+          <Logo connected={connected} />
+          {!collapsed && (<span className={`flex max-w-full items-center gap-1 text-[11px] leading-tight transition-colors ${connected ? "font-medium text-[rgb(var(--sub-active-text))]" : "text-muted"}`}>
+            <span className={`h-1.5 w-1.5 shrink-0 rounded-full transition-colors ${offline ? "bg-bad" : paused ? "bg-warn" : connected ? "bg-[rgb(var(--sub-active))]" : "bg-muted/50"}`} />
+            <span className="truncate">{stateText}</span>
+          </span>)}
+        </button>
         {dock.map((d) => {
           const Icon = d.icon;
           const active = d.id === page && !showMore;
           return (
             <button key={d.id} onClick={() => go(d.id)} aria-current={active ? "page" : undefined} title={t(d.label)}
-              className={`flex h-[54px] w-[60px] flex-col items-center justify-center gap-1 rounded-[18px] text-[11px] transition-colors ${active ? "bg-fg/[0.13] font-semibold text-fg" : "text-fg/60 hover:bg-fg/[0.06] hover:text-fg"}`}>
+              className={`flex ${collapsed ? "h-11 w-11" : "h-[54px] w-[60px]"} flex-col items-center justify-center gap-1 rounded-[18px] text-[11px] transition-colors ${active ? "bg-fg/[0.13] font-semibold text-fg" : "text-fg/60 hover:bg-fg/[0.06] hover:text-fg"}`}>
               <Icon size={20} strokeWidth={active ? 2.1 : 1.7} />
-              {t(d.label)}
+              {!collapsed && t(d.label)}
             </button>
           );
         })}
         <button onClick={() => setShowMore((v) => !v)} aria-expanded={showMore} title={t("nav.more")}
-          className={`flex h-[54px] w-[60px] flex-col items-center justify-center gap-1 rounded-[18px] text-[11px] transition-colors ${showMore || inMore ? "bg-fg/[0.13] font-semibold text-fg" : "text-fg/60 hover:bg-fg/[0.06] hover:text-fg"}`}>
+          className={`flex ${collapsed ? "h-11 w-11" : "h-[54px] w-[60px]"} flex-col items-center justify-center gap-1 rounded-[18px] text-[11px] transition-colors ${showMore || inMore ? "bg-fg/[0.13] font-semibold text-fg" : "text-fg/60 hover:bg-fg/[0.06] hover:text-fg"}`}>
           <Ellipsis size={20} strokeWidth={showMore || inMore ? 2.1 : 1.7} />
-          {t("nav.more")}
+          {!collapsed && t("nav.more")}
         </button>
         {/* Privacy mode: one tap masks names, domains and IPs for
             screenshots (yellow while on, like the mockup). */}
         <button onClick={privacy.toggle} aria-pressed={privacy.privacy} data-privacy-toggle
           title={privacy.privacy ? t("privacy.on") : t("set.privacy")} aria-label={t("set.privacy")}
-          className={`mt-auto flex h-[54px] w-[60px] flex-col items-center justify-center gap-1 rounded-[18px] text-[11px] transition-colors ${privacy.privacy ? "bg-warn/20 font-semibold text-warn" : "text-fg/60 hover:bg-fg/[0.06] hover:text-fg"}`}>
+          className={`mt-auto flex ${collapsed ? "h-11 w-11" : "h-[54px] w-[60px]"} flex-col items-center justify-center gap-1 rounded-[18px] text-[11px] transition-colors ${privacy.privacy ? "bg-warn/20 font-semibold text-warn" : "text-fg/60 hover:bg-fg/[0.06] hover:text-fg"}`}>
           {privacy.privacy ? <EyeOff size={20} strokeWidth={2.1} /> : <Eye size={20} strokeWidth={1.7} />}
-          {t("nav.privacy")}
+          {!collapsed && t("nav.privacy")}
         </button>
       </nav>
-      {sidebar && (
+      {sidebar && !collapsed && (
         <aside className="no-drag hidden w-52 shrink-0 overflow-y-auto px-3 pb-4 pt-1 min-[1100px]:block" aria-label={t("nav.more")}>
           {pages.filter((p) => offered(p.id)).map((p) => {
             const Icon = p.icon; const active = p.id === page;
@@ -426,10 +446,17 @@ function CommandPalette({ pages: pageList, actions, onPage, onClose }: {
   );
 }
 
-function Logo() {
+// The sidebar-top mark: the usual grey-blue accent while disconnected,
+// teal while connected (the --sub-active pair: #0d9488 on light,
+// #2dd4bf on dark, with its matching on-colour for the glyph).
+function Logo({ connected }: { connected: boolean }) {
   return (
-    <span className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[11px] bg-accent text-bg">
-      <LogoMark size={15} />
+    <span
+      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] transition-colors ${
+        connected ? "bg-[rgb(var(--sub-active))] text-[rgb(var(--sub-active-on))]" : "bg-accent text-bg"
+      }`}
+    >
+      <LogoMark size={20} />
     </span>
   );
 }

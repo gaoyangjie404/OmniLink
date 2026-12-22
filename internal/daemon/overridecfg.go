@@ -39,6 +39,9 @@ func overrideEntries(p *profile.Profile) []overridecfg.Entry {
 		out = append(out, overridecfg.Entry{Name: "global script", Script: p.ScriptOverride})
 	}
 	for _, s := range p.Subscriptions {
+		if p.ActiveSubscription != "" && s.Name != p.ActiveSubscription {
+			continue // only the active subscription's overrides apply
+		}
 		if on(s.MergeOverrideOn) && s.MergeOverride != "" {
 			out = append(out, overridecfg.Entry{Name: "subscription " + s.Name + " merge", Merge: s.MergeOverride})
 		}

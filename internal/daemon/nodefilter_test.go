@@ -30,6 +30,10 @@ func TestNodeListFilters(t *testing.T) {
 	if _, err := s.ImportNodes(api.ImportRequest{Text: "ss://" + cred + "@127.0.0.1:9#Home"}); err != nil {
 		t.Fatal(err)
 	}
+	// Every line, not only the active subscription's (air, the first).
+	if _, err := s.SetLinesFrom(api.LinesFromRequest{Source: "all"}); err != nil {
+		t.Fatal(err)
+	}
 	h := InProcessHandler(s)
 	get := func(path string) (int, string) {
 		rec := httptest.NewRecorder()

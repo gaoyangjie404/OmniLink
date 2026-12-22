@@ -271,6 +271,12 @@ func overrideCopy(o profile.Override) profile.Override {
 func (s *Service) overrideState(p *profile.Profile) (*profile.Resolved, []string, []profile.OverrideWarning, error) {
 	applied, owner, warns := p.WithOverrideRoutes()
 	warns = append(warns, owner.Clashes...)
+	// Overrides are about every subscription's nodes, and the secret
+	// checks comparing two states must see them all: resolve without
+	// the active subscription's filtering.
+	applied = applied.Clone()
+	applied.ActiveSubscription = ""
+	applied.LinesFrom = ""
 	r, err := s.resolve(applied)
 	if err != nil {
 		return nil, nil, warns, err

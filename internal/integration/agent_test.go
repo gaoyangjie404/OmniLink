@@ -124,6 +124,9 @@ func TestAgentTasksOverMCP(t *testing.T) {
 	}))
 	defer provider.Close()
 	a.must("add_subscription", map[string]any{"name": "air", "url": provider.URL + "/sub?token=" + token, "update": true}, nil)
+	// The first subscription becomes the active one (only its nodes are
+	// used); these tasks mix it with the imported nodes.
+	a.must("use_subscription", map[string]any{"source": "all"}, nil)
 	a.must("set_group", map[string]any{"name": "Proxy", "type": "select", "proxies": []string{"DIRECT", "us-la-01", "jp-tokyo-01"}}, nil)
 	a.must("start", map[string]any{}, nil)
 

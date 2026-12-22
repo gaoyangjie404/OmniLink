@@ -292,7 +292,10 @@ export interface SubscriptionUsage {
 
 export interface Subscription {
   name: string;
-  url: string; // masked: scheme://host/…
+  url: string; // masked: scheme://host/…; empty for a local file
+  active?: boolean; // the subscription whose lines are in use
+  kind?: "link" | "file";
+  file_name?: string; // kind "file": the imported file's name
   interval?: string; // empty: update by hand
   filter?: string;
   exclude?: string;
@@ -1264,6 +1267,18 @@ export const api = {
   subscriptions: () => call<Subscription[]>("GET", "/v1/subscriptions"),
   addSubscription: (s: { name: string; url: string; filter?: string; interval?: string; group?: string }) =>
     call<Change>("POST", "/v1/subscriptions/add", { ...s, update: true }),
+  // Pick the subscription whose lines are used; the others keep updating.
+  setActiveSubscription: (name: string) => call<Change>("POST", "/v1/subscriptions/active", { name }),
+  // Previews parse without saving, so the dialog can show the line count
+  // before the person confirms.
+  previewSubscriptionLink: (url: string) =>
+    call<{ nodes: number; format: string }>("POST", "/v1/subscriptions/preview-link", { url }),
+  previewSubscriptionFile: (file_name: string, content: string) =>
+    call<{ nodes: number; format: string; name: string }>("POST", "/v1/subscriptions/preview-file", { file_name, content }),
+  addSubscriptionFile: (s: { name: string; file_name: string; content: string; group?: string }) =>
+    call<Change>("POST", "/v1/subscriptions/add-file", s),
+  replaceSubscriptionFile: (s: { name: string; file_name: string; content: string }) =>
+    call<Change>("POST", "/v1/subscriptions/replace-file", s),
   updateSubscriptions: (names?: string[]) =>
     call<{ name: string; nodes: number; error?: string; error_code?: string; error_args?: Record<string, string> }[]>("POST", "/v1/subscriptions/update", { names }),
   removeSubscription: (name: string) => call<Change>("POST", "/v1/subscriptions/remove", { names: [name] }),

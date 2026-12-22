@@ -10,9 +10,12 @@ import (
 )
 
 // SetLinesFrom sets the current subscription: the main group and its
-// automatic group then take lines from that source only. If the main
-// group's line is not one of them, it moves to the source's fastest line
-// (the first when none was tested).
+// automatic group then take lines from that source only, and a
+// subscription source also becomes the active subscription (the whole
+// configuration then uses only its nodes; "all" and "profile" clear
+// it). If the main group's line is not one of them, it moves to the
+// line last used with that subscription, else its fastest line (the
+// first when none was tested).
 func (s *Service) SetLinesFrom(req api.LinesFromRequest) (api.Change, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -29,6 +32,11 @@ func (s *Service) SetLinesFrom(req api.LinesFromRequest) (api.Change, error) {
 	}
 	p := s.prof.Clone()
 	p.LinesFrom = src
+	if strings.HasPrefix(src, profile.LinesFromSubscription) {
+		p.ActiveSubscription = name
+	} else {
+		p.ActiveSubscription = ""
+	}
 	r, err := s.resolve(p)
 	if err != nil {
 		return api.Change{}, errorf(api.CodeInvalid, "", "%v", err)
@@ -37,8 +45,32 @@ func (s *Service) SetLinesFrom(req api.LinesFromRequest) (api.Change, error) {
 	moved := ""
 	if g, ok := r.Group(main); ok && g.Type == profile.GroupSelect {
 		if cur := s.st.Selected[main]; cur != "" && !slices.Contains(g.Members, cur) {
-			moved = s.fastestLine(g.Members, r.Sources)
+			if last := s.st.SubSelected[name]; strings.HasPrefix(src, profile.LinesFromSubscription) && slices.Contains(g.Members, last) {
+				moved = last
+			} else {
+				moved = s.fastestLine(g.Members, r.Sources)
+			}
 		}
+	}
+	// Leaving a subscription remembers its main-group line for the way
+	// back (recorded once the change is applied, not on a dry run).
+	recordSub, recordNode := "", ""
+	if old := s.prof.ActiveSubscription; old != "" && old != p.ActiveSubscription {
+		if cur := s.st.Selected[main]; cur != "" {
+			if ro, err := s.resolve(s.prof); err == nil && ro.Sources[cur] == profile.LinesFromSubscription+old {
+				recordSub, recordNode = old, cur
+			}
+		}
+	}
+	record := func() {
+		if recordSub == "" {
+			return
+		}
+		if s.st.SubSelected == nil {
+			s.st.SubSelected = map[string]string{}
+		}
+		s.st.SubSelected[recordSub] = recordNode
+		s.saveState()
 	}
 	var sm summary
 	switch {
@@ -54,7 +86,11 @@ func (s *Service) SetLinesFrom(req api.LinesFromRequest) (api.Change, error) {
 		sm = sum(api.SumLinesSubMoved, "only the lines of subscription %s; now using %s", "name", name, "node", moved)
 	}
 	if req.DryRun || moved == "" {
-		return s.apply(p, req.DryRun, sm)
+		ch, err := s.apply(p, req.DryRun, sm)
+		if err == nil && !req.DryRun {
+			record()
+		}
+		return ch, err
 	}
 	// The new line is chosen before the core restarts, so it starts on it.
 	if s.st.Selected == nil {
@@ -71,6 +107,7 @@ func (s *Service) SetLinesFrom(req api.LinesFromRequest) (api.Change, error) {
 		}
 		return ch, err
 	}
+	record()
 	s.saveState()
 	if s.activeCore().Running() {
 		_ = s.activeCore().Select(main, moved)

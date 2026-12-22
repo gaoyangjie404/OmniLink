@@ -859,6 +859,41 @@ func routes(s *Service) http.Handler {
 		}
 		return s.RemoveSubscription(req)
 	})
+	h("POST /v1/subscriptions/active", func(r *http.Request) (any, error) {
+		var req api.SubscriptionActiveRequest
+		if err := decode(r, &req); err != nil {
+			return nil, err
+		}
+		return s.SetActiveSubscription(req)
+	})
+	h("POST /v1/subscriptions/preview-link", func(r *http.Request) (any, error) {
+		var req api.SubscriptionPreviewLink
+		if err := decode(r, &req); err != nil {
+			return nil, err
+		}
+		return s.PreviewSubscriptionLink(r.Context(), req)
+	})
+	h("POST /v1/subscriptions/preview-file", func(r *http.Request) (any, error) {
+		var req api.SubscriptionPreviewFile
+		if err := decode(r, &req); err != nil {
+			return nil, err
+		}
+		return s.PreviewSubscriptionFile(req)
+	})
+	h("POST /v1/subscriptions/add-file", func(r *http.Request) (any, error) {
+		var req api.SubscriptionAddFile
+		if err := decode(r, &req); err != nil {
+			return nil, err
+		}
+		return s.AddSubscriptionFile(req)
+	})
+	h("POST /v1/subscriptions/replace-file", func(r *http.Request) (any, error) {
+		var req api.SubscriptionReplaceFile
+		if err := decode(r, &req); err != nil {
+			return nil, err
+		}
+		return s.ReplaceSubscriptionFile(req)
+	})
 	h("POST /v1/system-proxy", func(r *http.Request) (any, error) {
 		var req api.SystemProxyRequest
 		if err := decode(r, &req); err != nil {

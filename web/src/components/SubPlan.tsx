@@ -36,12 +36,13 @@ export function alertText(u: SubscriptionUsage, t: T) {
 
 // PlanBar: data used against the plan, with the expiry; warning colours
 // when an alert is on.
-export function PlanBar({ usage, compact }: { usage: SubscriptionUsage; compact?: boolean }) {
+export function PlanBar({ usage, compact, selected }: { usage: SubscriptionUsage; compact?: boolean; selected?: boolean }) {
   const { t } = useT();
   const bad = usage.alert === "expired" || usage.alert === "exhausted";
   const warn = usage.alert === "expiring" || usage.alert === "low";
   const pct = usage.total > 0 ? Math.min(100, (usage.used / usage.total) * 100) : 0;
-  const tone = bad ? "bg-bad" : warn ? "bg-warn" : "bg-accent";
+  // The subscription in use gets the teal bar; an alert still wins.
+  const tone = bad ? "bg-bad" : warn ? "bg-warn" : selected ? "bg-[rgb(var(--sub-active))]" : "bg-accent";
   return (
     <div className={compact ? "" : "mt-2"}>
       {usage.total > 0 && (

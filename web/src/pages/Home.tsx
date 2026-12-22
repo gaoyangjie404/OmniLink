@@ -198,12 +198,9 @@ export default function Home() {
       <div className="mx-auto flex w-full max-w-[1500px] flex-col gap-6 px-10 pb-8 pt-1">
         <HelperStaleBanner />
         <div className="flex items-center gap-4">
+          {/* No connection state beside the title: it shows in one place,
+              under the mark at the top of the sidebar rail. */}
           <h1 className="text-[34px] font-semibold tracking-tight">{t("home.dashboard")}</h1>
-          <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden>
-            {active && <span className="absolute inset-0 animate-ping rounded-full bg-good/40" />}
-            <span className={`relative h-2.5 w-2.5 rounded-full ${active ? "bg-good" : paused ? "bg-warn" : "bg-fg/25"}`} />
-          </span>
-          <span className="text-[14px] text-muted">{paused ? t("home.paused") : on ? t("home.connected") : t("home.notConnected")}</span>
           <div className="ml-auto">
             {!on ? (
               <button className="btn-primary h-11 px-6 text-[15px] font-semibold shadow-card" onClick={toggle} disabled={busy}>

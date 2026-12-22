@@ -27,7 +27,9 @@ func maskedProfile(p *profile.Profile) *profile.Profile {
 		m.Proxies[i].Node = e.Node.Redacted()
 	}
 	for i := range m.Subscriptions {
-		m.Subscriptions[i].URL = MaskURL(m.Subscriptions[i].URL)
+		if m.Subscriptions[i].URL != "" { // a file subscription has none
+			m.Subscriptions[i].URL = MaskURL(m.Subscriptions[i].URL)
+		}
 	}
 	// Nodes an override adds carry secrets like any other; header values
 	// in its patches may too.

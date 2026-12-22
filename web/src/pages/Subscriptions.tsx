@@ -1,6 +1,6 @@
 import { changeText, reasonText } from "../errors";
-import { useState } from "react";
-import { Layers, Loader2, Plus, RefreshCw, Rss, SlidersHorizontal, Trash2 } from "lucide-react";
+import { useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { Check, FileText, FileUp, Layers, Loader2, Plus, RefreshCw, Rss, SlidersHorizontal, Trash2 } from "lucide-react";
 import { OverridesDialog, OverridesLink, SCOPE_ALL, subScope } from "../components/Overrides";
 import { api, type Subscription } from "../api";
 import { useApp } from "../state";
@@ -37,7 +37,11 @@ export default function Subscriptions() {
   const { data, error, reload } = usePoll(api.subscriptions, 10000);
   const [adding, setAdding] = useState(false);
   const [updating, setUpdating] = useState<string>();
+  const [switching, setSwitching] = useState<string>();
+  const [replacing, setReplacing] = useState<string>();
   const [editing, setEditing] = useState<Subscription>();
+  const replaceInput = useRef<HTMLInputElement>(null);
+  const replaceTarget = useRef<string>();
   const ovr = usePoll(api.overrides, 10000);
   const [scope, setScope] = useState<string>();
   const overrides = ovr.data?.overrides ?? [];
@@ -59,6 +63,52 @@ export default function Subscriptions() {
       refresh();
     }
   };
+
+  // Clicking a card makes it the subscription in use. No optimistic move:
+  // the teal state only follows the daemon, so a failed switch (the
+  // daemon rolls back) leaves the original card selected.
+  const select = async (s: Subscription) => {
+    if (s.active || switching) return;
+    setSwitching(s.name);
+    try {
+      const ch = await api.setActiveSubscription(s.name);
+      toast.ok(pv.text(changeText(ch, t), [s.name]) || t("sub.switched", { name: pv.name(s.name) }));
+    } catch (e) {
+      toast.fail(e);
+    } finally {
+      setSwitching(undefined);
+      reload();
+      refresh();
+    }
+  };
+
+  const replaceFile = async (file: File) => {
+    const name = replaceTarget.current;
+    if (!name) return;
+    if (!/\.ya?ml$/i.test(file.name)) {
+      toast.fail(t("sub.fileTypeError"));
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      toast.fail(t("sub.fileTooLarge"));
+      return;
+    }
+    setReplacing(name);
+    try {
+      const content = await file.text();
+      const ch = await api.replaceSubscriptionFile({ name, file_name: file.name, content });
+      toast.ok(pv.text(changeText(ch, t), [name]) || t("sub.replaced", { name: pv.name(name) }));
+    } catch (e) {
+      toast.fail(e);
+    } finally {
+      setReplacing(undefined);
+      reload();
+      refresh();
+    }
+  };
+
+  // Card actions never select the card.
+  const stop = (e: MouseEvent) => e.stopPropagation();
 
   return (
     <>
@@ -107,52 +157,166 @@ export default function Subscriptions() {
             </div>
           </div>
         ))}
-        {data?.map((s) => (
-          <div key={s.name} className="card flex items-center gap-4 p-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent-ink">
-              <Rss size={18} />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="font-medium">{pv.name(s.name)}</div>
-              <div className="truncate text-[13px] text-muted">
-                {pv.url(maskURL(s.url))} · {t("sub.line", { nodes: s.nodes, ago: ago(t, s.updated_at) })}
-                {" · "}
-                {s.interval ? t("sub.every", { interval: s.interval.replace(/0m0s$/, "").replace(/0s$/, "") }) : t("subEdit.manual")}
-                {s.filter || s.exclude || s.rename?.length || s.flag ? ` · ${t("sub.customized")}` : ""}
-              </div>
-              {ovr.data && <OverridesLink items={inScope(subScope(s.name))} label={t("ovr.link")} onOpen={() => setScope(subScope(s.name))} />}
-              {s.usage && (s.usage.total > 0 || s.usage.expire) && <PlanBar usage={s.usage} />}
-              {s.last_error && (
-                <div className="mt-1 text-[13px] text-bad">
-                  <div className="truncate">{t("sub.failing", { n: s.failures ?? 1, error: pv.text(reasonText(s.last_error_code, s.last_error_args, s.last_error, t)?.text ?? s.last_error) })}</div>
-                  <div className="truncate text-muted">{s.updated_at ? t("sub.usingCache", { n: s.nodes, ago: ago(t, s.updated_at) }) : t("sub.neverOk")}</div>
-                </div>
-              )}
-            </div>
-            <button className="btn-icon" aria-label={t("sub.updateOne", { name: pv.name(s.name) })} title={t("sub.updateOne", { name: pv.name(s.name) })} onClick={() => update(s.name)} disabled={!!updating}>
-              {updating === s.name ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
-            </button>
-            <button className="btn-icon" aria-label={t("sub.edit", { name: pv.name(s.name) })} title={t("sub.edit", { name: pv.name(s.name) })} onClick={() => setEditing(s)}>
-              <SlidersHorizontal size={14} />
-            </button>
-            <button
-              className="btn-icon"
-              aria-label={`Remove ${pv.name(s.name)}`}
-              onClick={async () => {
-                try {
-                  toast.ok(pv.text(changeText(await api.removeSubscription(s.name), t), [s.name]));
-                  reload();
-                  refresh();
-                } catch (e) {
-                  toast.fail(e);
+        {data?.map((s) => {
+          const active = !!s.active;
+          const isFile = s.kind === "file";
+          const busySwitch = switching === s.name;
+          return (
+            <div
+              key={s.name}
+              role="button"
+              tabIndex={0}
+              aria-pressed={active}
+              aria-busy={busySwitch || undefined}
+              aria-label={active ? `${pv.name(s.name)} · ${t("sub.inUse")}` : t("sub.use", { name: pv.name(s.name) })}
+              data-subscription={s.name}
+              data-active={active || undefined}
+              onClick={() => select(s)}
+              onKeyDown={(e: KeyboardEvent<HTMLDivElement>) => {
+                // Only the card itself: Enter/Space on an inner button is that button's.
+                if (e.target !== e.currentTarget) return;
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  select(s);
                 }
               }}
+              className={`card relative flex items-center gap-4 p-4 transition-colors ${
+                switching ? "cursor-wait" : "cursor-pointer"
+              } ${
+                active
+                  ? // 1px border + 1.5px inset ring = the mockup's 2.5px teal
+                    // edge, with no size change against an unselected card.
+                    "border-[rgb(var(--sub-active))] bg-[rgb(var(--sub-active-bg))] shadow-[inset_0_0_0_1.5px_rgb(var(--sub-active)),0_10px_28px_rgb(var(--sub-active)/0.16)]"
+                  : "hover:border-fg/20"
+              }`}
             >
-              <Trash2 size={14} />
-            </button>
-          </div>
-        ))}
+              {active && <span aria-hidden className="absolute bottom-4 left-0 top-4 w-1.5 rounded-r-full bg-[rgb(var(--sub-active))]" />}
+              <div
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${
+                  active ? "bg-[rgb(var(--sub-active))] text-[rgb(var(--sub-active-on))]" : "bg-accent/10 text-accent-ink"
+                }`}
+              >
+                {isFile ? <FileText size={18} /> : <Rss size={18} />}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex h-6 items-center gap-2">
+                  <span className={`truncate ${active ? "font-bold text-fg" : "font-medium"}`}>{pv.name(s.name)}</span>
+                  {active && (
+                    <span className="shrink-0 rounded-full bg-[rgb(var(--sub-active))] px-2 py-0.5 text-[11px] font-semibold leading-4 text-[rgb(var(--sub-active-on))]">
+                      {t("sub.inUse")}
+                    </span>
+                  )}
+                </div>
+                <div className="truncate text-[13px] text-muted">
+                  {isFile ? (
+                    <>
+                      {t("sub.fileLine", { file: pv.name(s.file_name || s.name), nodes: s.nodes })}
+                      {s.filter || s.exclude || s.rename?.length || s.flag ? ` · ${t("sub.customized")}` : ""}
+                    </>
+                  ) : (
+                    <>
+                      {pv.url(maskURL(s.url))} · {t("sub.line", { nodes: s.nodes, ago: ago(t, s.updated_at) })}
+                      {" · "}
+                      {s.interval ? t("sub.every", { interval: s.interval.replace(/0m0s$/, "").replace(/0s$/, "") }) : t("subEdit.manual")}
+                      {s.filter || s.exclude || s.rename?.length || s.flag ? ` · ${t("sub.customized")}` : ""}
+                    </>
+                  )}
+                </div>
+                {ovr.data && (
+                  <span onClick={stop}>
+                    <OverridesLink items={inScope(subScope(s.name))} label={t("ovr.link")} onOpen={() => setScope(subScope(s.name))} />
+                  </span>
+                )}
+                {s.usage && (s.usage.total > 0 || s.usage.expire) && <PlanBar usage={s.usage} selected={active} />}
+                {s.last_error && (
+                  <div className="mt-1 text-[13px] text-bad">
+                    <div className="truncate">{t("sub.failing", { n: s.failures ?? 1, error: pv.text(reasonText(s.last_error_code, s.last_error_args, s.last_error, t)?.text ?? s.last_error) })}</div>
+                    <div className="truncate text-muted">{s.updated_at ? t("sub.usingCache", { n: s.nodes, ago: ago(t, s.updated_at) }) : t("sub.neverOk")}</div>
+                  </div>
+                )}
+              </div>
+              {/* The check's slot is always reserved, so switching cards
+                  does not shift the action buttons. */}
+              <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center">
+                {busySwitch ? (
+                  <Loader2 size={18} className="animate-spin text-[rgb(var(--sub-active-text))]" />
+                ) : active ? (
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[rgb(var(--sub-active))] text-[rgb(var(--sub-active-on))]">
+                    <Check size={16} strokeWidth={3} />
+                  </span>
+                ) : null}
+              </span>
+              {isFile ? (
+                <button
+                  className="btn-icon"
+                  aria-label={t("sub.replaceFile", { name: pv.name(s.name) })}
+                  title={t("sub.replaceFile", { name: pv.name(s.name) })}
+                  disabled={!!replacing}
+                  onClick={(e) => {
+                    stop(e);
+                    replaceTarget.current = s.name;
+                    replaceInput.current?.click();
+                  }}
+                >
+                  {replacing === s.name ? <Loader2 size={14} className="animate-spin" /> : <FileUp size={14} />}
+                </button>
+              ) : (
+                <button
+                  className="btn-icon"
+                  aria-label={t("sub.updateOne", { name: pv.name(s.name) })}
+                  title={t("sub.updateOne", { name: pv.name(s.name) })}
+                  onClick={(e) => {
+                    stop(e);
+                    update(s.name);
+                  }}
+                  disabled={!!updating}
+                >
+                  {updating === s.name ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
+                </button>
+              )}
+              <button
+                className="btn-icon"
+                aria-label={t("sub.edit", { name: pv.name(s.name) })}
+                title={t("sub.edit", { name: pv.name(s.name) })}
+                onClick={(e) => {
+                  stop(e);
+                  setEditing(s);
+                }}
+              >
+                <SlidersHorizontal size={14} />
+              </button>
+              <button
+                className="btn-icon"
+                aria-label={`Remove ${pv.name(s.name)}`}
+                onClick={async (e) => {
+                  stop(e);
+                  try {
+                    toast.ok(pv.text(changeText(await api.removeSubscription(s.name), t), [s.name]));
+                    reload();
+                    refresh();
+                  } catch (err) {
+                    toast.fail(err);
+                  }
+                }}
+              >
+                <Trash2 size={14} />
+              </button>
+            </div>
+          );
+        })}
       </div>
+      <input
+        ref={replaceInput}
+        type="file"
+        accept=".yaml,.yml"
+        className="hidden"
+        aria-label={t("sub.replaceFile", { name: "" })}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) replaceFile(file);
+        }}
+      />
       {editing && (
         <SubscriptionEditor
           sub={editing}

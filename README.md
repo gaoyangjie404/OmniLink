@@ -295,3 +295,27 @@ text at once and never touches the connection.
 Both features' design was inspired by
 [Xrose](https://github.com/zuoxinyu/xrose) (GPL-3.0, like OmniLink);
 the implementation here is original.
+
+### Subscription switching and three ways to add (v0.7.8)
+
+Clicking a subscription card now switches to that subscription alone
+(FlClash-style): only its nodes are compiled into the running config,
+for every core. The card in use is marked with a teal border, tinted
+background, an "In use" badge and a check. The choice is remembered
+across restarts (existing installs start on their first subscription),
+each subscription remembers the line you last used on it, and a switch
+that fails rolls back to the previous subscription. Other subscriptions
+keep updating and showing their plan usage. CLI: `omnilink sub use
+--name <name>`; MCP: `use_subscription`.
+
+Adding a subscription now has three tabs: **Link** (preview the node
+count before confirming), **File** (drag in a local Clash `.yaml`/`.yml`;
+a copy is kept in OmniLink's data directory, marked "Local file", never
+auto-updated, replaceable later) and **QR code** (drag or paste an image;
+it is decoded locally with jsQR, never uploaded, and the decoded https
+link is shown for confirmation before anything is saved).
+
+The title bar is slimmer: the sidebar collapse button sits at its top
+left, the brand mark lives at the top of the rail without the name, and
+the mark turns teal while connected (grey-blue otherwise), with the
+connection state shown only under it.

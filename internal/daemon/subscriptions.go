@@ -94,10 +94,10 @@ func (s *Service) Subscriptions(secrets bool) []api.SubscriptionInfo {
 	out := []api.SubscriptionInfo{}
 	for _, sub := range s.prof.Subscriptions {
 		c := s.loadSub(sub.Name)
-		if !secrets {
+		if !secrets && sub.URL != "" {
 			sub.URL = MaskURL(sub.URL)
 		}
-		info := api.SubscriptionInfo{Subscription: sub, Nodes: len(c.Nodes), LastError: c.LastError, LastErrorCode: c.LastErrorCode, LastErrorArgs: c.LastErrorArgs, Failures: c.Failures}
+		info := api.SubscriptionInfo{Subscription: sub, Active: sub.Name == s.prof.ActiveSubscription && sub.Name != "", Nodes: len(c.Nodes), LastError: c.LastError, LastErrorCode: c.LastErrorCode, LastErrorArgs: c.LastErrorArgs, Failures: c.Failures}
 		if !c.UpdatedAt.IsZero() {
 			info.UpdatedAt = c.UpdatedAt.Format(time.RFC3339)
 		}
@@ -116,6 +116,12 @@ func (s *Service) AddSubscription(ctx context.Context, req api.SubscriptionAdd) 
 	if req.Name == "" || req.URL == "" {
 		return api.Change{}, errorf(api.CodeBadRequest, "", "name and url are required")
 	}
+	if req.Kind == profile.SubscriptionFile {
+		return api.Change{}, errorf(api.CodeBadRequest, "use POST /v1/subscriptions/add-file for a local file", "a file subscription has no url to fetch")
+	}
+	if req.Kind != "" && req.Kind != profile.SubscriptionLink {
+		return api.Change{}, errorf(api.CodeBadRequest, "", "kind %q: want link or file", req.Kind)
+	}
 	if u, err := url.Parse(req.URL); err != nil || (u.Scheme != "http" && u.Scheme != "https") {
 		return api.Change{}, errorf(api.CodeBadRequest, "", "url must be http or https")
 	}
@@ -133,6 +139,10 @@ func (s *Service) AddSubscription(ctx context.Context, req api.SubscriptionAdd) 
 			s.mu.Unlock()
 			return api.Change{}, reason(errorf(api.CodeInvalid, "remove it first or pick another name", "subscription %q exists", req.Name), api.ReasonSubExists, "name", req.Name)
 		}
+		if sub.URL != "" && sub.URL == req.URL {
+			s.mu.Unlock()
+			return api.Change{}, reason(errorf(api.CodeInvalid, "it is already added; remove it first or pick another link", "subscription %q already exists with this url", sub.Name), api.ReasonSubExists, "name", sub.Name)
+		}
 	}
 	s.mu.Unlock()
 	var fetched *subCache
@@ -145,6 +155,12 @@ func (s *Service) AddSubscription(ctx context.Context, req api.SubscriptionAdd) 
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	// Another add may have landed while fetching.
+	for _, sub := range s.prof.Subscriptions {
+		if sub.Name == req.Name || (sub.URL != "" && sub.URL == req.URL) {
+			return api.Change{}, reason(errorf(api.CodeInvalid, "it is already added; remove it first or pick another link", "subscription %q already exists", sub.Name), api.ReasonSubExists, "name", sub.Name)
+		}
+	}
 	if fetched != nil {
 		if err := s.saveSub(req.Name, fetched); err != nil {
 			return api.Change{}, errorf(api.CodeInternal, "", "%v", err)
@@ -158,7 +174,13 @@ func (s *Service) AddSubscription(ctx context.Context, req api.SubscriptionAdd) 
 		}
 	}
 	p := s.prof.Clone()
+	first := len(p.Subscriptions) == 0
 	p.Subscriptions = append(p.Subscriptions, req.Subscription)
+	if first {
+		// The first subscription becomes the one in use.
+		p.ActiveSubscription = req.Name
+		p.LinesFrom = profile.LinesFromSubscription + req.Name
+	}
 	if req.Group != "" {
 		found := false
 		for i := range p.Groups {
@@ -195,19 +217,49 @@ func (s *Service) RemoveSubscription(req api.NamesRequest) (api.Change, error) {
 		drop[n] = true
 	}
 	p := s.prof.Clone()
-	var kept []profile.Subscription
+	var kept, removed []profile.Subscription
 	for _, sub := range p.Subscriptions {
-		if !drop[sub.Name] {
+		if drop[sub.Name] {
+			removed = append(removed, sub)
+		} else {
 			kept = append(kept, sub)
 		}
 	}
-	if len(kept) == len(p.Subscriptions) {
+	if len(removed) == 0 {
 		return api.Change{}, errorf(api.CodeNotFound, "", "no subscription named %s", strings.Join(req.Names, ", "))
 	}
-	p.Subscriptions = kept
-	if drop[strings.TrimPrefix(p.LinesFrom, profile.LinesFromSubscription)] && strings.HasPrefix(p.LinesFrom, profile.LinesFromSubscription) {
-		p.LinesFrom = "" // the current subscription is gone: every line again
+	if p.ActiveSubscription != "" && drop[p.ActiveSubscription] {
+		// The subscription in use is gone: the next one takes over (the
+		// first kept after it, else the first kept); none left means
+		// every line again.
+		next := ""
+		for i, sub := range p.Subscriptions {
+			if sub.Name == p.ActiveSubscription {
+				for _, after := range p.Subscriptions[i+1:] {
+					if !drop[after.Name] {
+						next = after.Name
+						break
+					}
+				}
+			}
+		}
+		if next == "" && len(kept) > 0 {
+			next = kept[0].Name
+		}
+		p.ActiveSubscription = next
+		if next != "" {
+			p.LinesFrom = profile.LinesFromSubscription + next
+		} else {
+			p.LinesFrom = ""
+		}
+	} else if strings.HasPrefix(p.LinesFrom, profile.LinesFromSubscription) && drop[strings.TrimPrefix(p.LinesFrom, profile.LinesFromSubscription)] {
+		if p.ActiveSubscription != "" {
+			p.LinesFrom = profile.LinesFromSubscription + p.ActiveSubscription
+		} else {
+			p.LinesFrom = ""
+		}
 	}
+	p.Subscriptions = kept
 	for i := range p.Groups {
 		var use []string
 		for _, u := range p.Groups[i].Use {
@@ -219,9 +271,17 @@ func (s *Service) RemoveSubscription(req api.NamesRequest) (api.Change, error) {
 	}
 	ch, err := s.apply(p, req.DryRun, sum(api.SumSubsRemoved, "removed subscription(s) %s", "names", strings.Join(req.Names, ", ")))
 	if err == nil && !req.DryRun {
-		for n := range drop {
-			_ = os.Remove(s.subPath(n))
-			delete(s.subs, n)
+		for _, sub := range removed {
+			_ = os.Remove(s.subPath(sub.Name))
+			if sub.IsFile() {
+				_ = os.Remove(s.subFilePath(sub.Name))
+			}
+			delete(s.subs, sub.Name)
+			delete(s.st.SubSelected, sub.Name)
+		}
+		s.saveState()
+		if sel := s.ensureMainSelection(); sel != nil {
+			ch.Selected = sel
 		}
 	}
 	return ch, err
@@ -231,6 +291,10 @@ func (s *Service) RemoveSubscription(req api.NamesRequest) (api.Change, error) {
 var subscriptionUA = "Linker/" + version.Version + " clash.meta"
 
 func (s *Service) fetch(ctx context.Context, sub profile.Subscription) (*subCache, error) {
+	if sub.IsFile() {
+		// A local file has nothing to fetch; replace the file instead.
+		return nil, &fetchError{fmt.Sprintf("subscription %q is a local file and cannot be fetched", sub.Name), "", nil}
+	}
 	body, hdr, err := s.downloadHeader(ctx, sub.URL, s.http)
 	if err != nil && s.activeCore().Running() {
 		// Retry through Linker's own proxy, for providers blocked locally.
@@ -286,20 +350,35 @@ func (s *Service) downloadHeader(ctx context.Context, u string, client *http.Cli
 }
 
 // UpdateSubscriptions fetches the named subscriptions (all when empty) and
-// reloads the core if anything changed.
+// reloads the core if anything changed. File subscriptions never fetch:
+// updating all skips them, naming one answers with a skipped result
+// saying so.
 func (s *Service) UpdateSubscriptions(ctx context.Context, names []string) ([]api.SubscriptionUpdateResult, error) {
 	s.mu.Lock()
 	var todo []profile.Subscription
+	var skipped []api.SubscriptionUpdateResult
+	matched := 0
 	for _, sub := range s.prof.Subscriptions {
 		if len(names) == 0 || contains(names, sub.Name) {
+			matched++
+			if sub.IsFile() {
+				if len(names) > 0 {
+					skipped = append(skipped, api.SubscriptionUpdateResult{Name: sub.Name,
+						Error: "local file subscription: replace the file instead of updating"})
+				}
+				continue
+			}
 			todo = append(todo, sub)
 		}
 	}
 	s.mu.Unlock()
-	if len(todo) == 0 {
+	if matched == 0 {
 		return nil, errorf(api.CodeNotFound, "`linker sub list` shows subscriptions", "no matching subscription")
 	}
-	results := make([]api.SubscriptionUpdateResult, 0, len(todo))
+	results := skipped
+	if results == nil {
+		results = []api.SubscriptionUpdateResult{}
+	}
 	fetched := map[string]*subCache{}
 	for _, sub := range todo {
 		c, err := s.fetch(ctx, sub)
@@ -315,7 +394,7 @@ func (s *Service) UpdateSubscriptions(ctx context.Context, names []string) ([]ap
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	for _, res := range results {
+	for _, res := range results[len(skipped):] {
 		if c, ok := fetched[res.Name]; ok {
 			c.Alerted = s.loadSub(res.Name).Alerted
 			if c.Usage != nil {
@@ -354,6 +433,9 @@ func (s *Service) AutoUpdate(ctx context.Context) {
 	var due []string
 	now := time.Now()
 	for _, sub := range s.prof.Subscriptions {
+		if sub.IsFile() {
+			continue // a local file never updates by itself
+		}
 		iv, err := time.ParseDuration(sub.Interval)
 		if err != nil || iv <= 0 {
 			continue

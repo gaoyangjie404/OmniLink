@@ -91,6 +91,13 @@ type Profile struct {
 	// "subscription:<name>". Empty: every line. Other groups, rules and
 	// modules are not affected.
 	LinesFrom string `yaml:"lines_from,omitempty" json:"lines_from,omitempty"`
+	// ActiveSubscription is the subscription in use: when it names a
+	// subscription, the whole configuration uses only that
+	// subscription's nodes (plus the nodes overrides add for it); lines
+	// added by hand, other subscriptions and global override additions
+	// are left out (see Resolve). LinesFrom is kept in step as
+	// "subscription:<name>". Empty: every line.
+	ActiveSubscription string `yaml:"active_subscription,omitempty" json:"active_subscription,omitempty"`
 	// Listen is the local HTTP+SOCKS5 (mixed) proxy address.
 	Listen string `yaml:"listen" json:"listen"`
 	// SOCKSListen and HTTPListen are extra local proxy ports that speak
@@ -246,10 +253,27 @@ func (e ProxyEntry) Resolve() (node.Node, error) {
 	return *n, nil
 }
 
-// Subscription is a remote list of nodes.
+// Subscription kinds (Subscription.Kind).
+const (
+	// SubscriptionLink is a subscription fetched from its URL; the empty
+	// Kind means the same (profiles written before kinds existed).
+	SubscriptionLink = "link"
+	// SubscriptionFile is a subscription imported from a local file: it
+	// has no URL and never updates by itself; the daemon keeps a copy of
+	// the file in its data directory.
+	SubscriptionFile = "file"
+)
+
+// Subscription is a remote list of nodes, or one imported from a file.
 type Subscription struct {
 	Name string `yaml:"name" json:"name"`
-	URL  string `yaml:"url" json:"url"`
+	// Kind is SubscriptionLink (or empty) or SubscriptionFile.
+	Kind string `yaml:"kind,omitempty" json:"kind,omitempty"`
+	// FileName is the name of the file a file subscription came from.
+	FileName string `yaml:"file_name,omitempty" json:"file_name,omitempty"`
+	// URL is where a link subscription is fetched from; empty for a
+	// file subscription.
+	URL string `yaml:"url,omitempty" json:"url"`
 	// Interval between automatic updates, e.g. 12h. Empty means manual.
 	Interval string `yaml:"interval,omitempty" json:"interval,omitempty"`
 	// Filter keeps only nodes whose name matches this regular expression.
@@ -269,6 +293,10 @@ type Subscription struct {
 	ScriptOverride   string `yaml:"script_override,omitempty" json:"script_override,omitempty"`
 	ScriptOverrideOn *bool  `yaml:"script_override_on,omitempty" json:"script_override_on,omitempty"`
 }
+
+// IsFile reports whether the subscription came from a local file (no URL,
+// no automatic updates).
+func (s Subscription) IsFile() bool { return s.Kind == SubscriptionFile }
 
 // RuleSet is a remote rule list, referenced by RULE-SET rules.
 type RuleSet struct {
@@ -514,6 +542,20 @@ func (r *Resolved) limitLines(subNames map[string]bool) {
 	}
 }
 
+// ruleLineWithPolicy is a rule line with its policy (the last segment,
+// before an optional ,no-resolve) replaced.
+func ruleLineWithPolicy(line, policy string) string {
+	suffix := ""
+	if strings.HasSuffix(strings.ToLower(line), ",no-resolve") {
+		suffix = line[len(line)-len(",no-resolve"):]
+		line = line[:len(line)-len(suffix)]
+	}
+	if i := strings.LastIndex(line, ","); i >= 0 {
+		return line[:i+1] + policy + suffix
+	}
+	return line
+}
+
 // Values of Profile.LinesFrom (and of a line's source).
 const (
 	LinesFromProfile      = "profile"
@@ -653,8 +695,15 @@ func (p *Profile) ResolveWith(subs SubscriptionNodes, countryOf CountryOf) (*Res
 	subNodes := map[string][]string{}
 	subNames := map[string]bool{}
 	for _, s := range p.Subscriptions {
-		if s.Name == "" || s.URL == "" {
-			errs = append(errs, fmt.Errorf("subscription needs name and url"))
+		switch {
+		case s.Name == "":
+			errs = append(errs, fmt.Errorf("subscription needs a name"))
+			continue
+		case s.Kind != "" && s.Kind != SubscriptionLink && s.Kind != SubscriptionFile:
+			errs = append(errs, fmt.Errorf("subscription %q: kind %q, want link or file", s.Name, s.Kind))
+			continue
+		case s.Kind != SubscriptionFile && s.URL == "":
+			errs = append(errs, fmt.Errorf("subscription %q needs a url", s.Name))
 			continue
 		}
 		subNames[s.Name] = true
@@ -704,6 +753,68 @@ func (p *Profile) ResolveWith(subs SubscriptionNodes, countryOf CountryOf) (*Res
 	addNodes("")
 	if subs != nil {
 		nodeOps.unmatched()
+	}
+	// The active subscription, when it names one: only its nodes (and the
+	// nodes overrides add for it) take part in the configuration. Lines
+	// added by hand, other subscriptions and global override additions
+	// are excluded: groups lose those members, rules, listeners and the
+	// global policy that named them point at the main group instead, and
+	// chains through them are dropped. Every name stays claimed above,
+	// so a reference to a node that does not exist at all is still an
+	// error, distinct from an excluded one.
+	active := ""
+	excluded := map[string]bool{}
+	if p.ActiveSubscription != "" && subNames[p.ActiveSubscription] {
+		active = p.ActiveSubscription
+		// References are rewritten below; work on a copy so the saved
+		// profile keeps naming the excluded nodes for when another
+		// subscription becomes active.
+		p = p.Clone()
+		r.Profile = p
+		keep := LinesFromSubscription + active
+		nodes := make([]node.Node, 0, len(r.Nodes))
+		for _, n := range r.Nodes {
+			if r.Sources[n.Name] == keep {
+				nodes = append(nodes, n)
+			} else {
+				excluded[n.Name] = true
+				delete(r.Sources, n.Name)
+				delete(r.NodeMarks, n.Name)
+			}
+		}
+		r.Nodes = nodes
+	}
+	// fallback is where a reference to an excluded node goes: the main
+	// group, or REJECT when there is none (never DIRECT).
+	fallback := p.MainGroup()
+	if fallback == "" {
+		fallback = PolicyReject
+	}
+	remap := func(policy string) string {
+		if excluded[policy] {
+			return fallback
+		}
+		return policy
+	}
+	if active != "" {
+		p.Global = remap(p.Global)
+		for i := range p.Listeners {
+			p.Listeners[i].Policy = remap(p.Listeners[i].Policy)
+		}
+		// A network policy picking an excluded node loses that pick; one
+		// left with neither mode nor picks is dropped from this build.
+		policies := p.NetworkPolicies[:0]
+		for _, pol := range p.NetworkPolicies {
+			for g, m := range pol.Select {
+				if excluded[m] {
+					delete(pol.Select, g)
+				}
+			}
+			if pol.Mode != "" || len(pol.Select) > 0 {
+				policies = append(policies, pol)
+			}
+		}
+		p.NetworkPolicies = policies
 	}
 	for _, g := range p.Groups {
 		if g.Name == "" {
@@ -771,7 +882,14 @@ func (p *Profile) ResolveWith(subs SubscriptionNodes, countryOf CountryOf) (*Res
 				rg.Type = GroupSelect // nothing to test
 			}
 		}
-		if len(rg.Members) == 0 && len(g.Use) > 0 {
+		if active != "" {
+			// Only the active subscription's nodes stay; nested groups,
+			// DIRECT and REJECT are not nodes and stay too.
+			rg.Members = slices.DeleteFunc(rg.Members, func(m string) bool { return excluded[m] })
+		}
+		if len(rg.Members) == 0 && (active != "" || len(g.Use) > 0) {
+			// Nothing of the active subscription here (or a use with no
+			// nodes): reject rather than send traffic out directly.
 			rg.Members = []string{PolicyReject}
 			rg.Type = GroupSelect
 		}
@@ -807,6 +925,9 @@ func (p *Profile) ResolveWith(subs SubscriptionNodes, countryOf CountryOf) (*Res
 		v := via[n]
 		switch {
 		case v == "":
+		case excluded[n] || excluded[v]:
+			// One end is outside the active subscription: the chain is
+			// dropped for this build, kept in the profile.
 		case !nodeNames[n]:
 			if _, ok := names[n]; ok {
 				errs = append(errs, fmt.Errorf("via %q: only nodes can go via another policy", n))
@@ -897,6 +1018,12 @@ func (p *Profile) ResolveWith(subs SubscriptionNodes, countryOf CountryOf) (*Res
 		if bad != nil {
 			errs = append(errs, fmt.Errorf("%s[%d] %q: %w", where, i, line, bad))
 			return rule, false
+		}
+		if excluded[rule.Policy] {
+			// The policy is a node outside the active subscription: the
+			// rule goes to the main group in this build instead.
+			rule.Policy = fallback
+			rule.Line = ruleLineWithPolicy(rule.Line, fallback)
 		}
 		return rule, true
 	}

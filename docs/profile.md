@@ -42,7 +42,7 @@ proxies:
 
 subscriptions:
   - name: airport
-    url: https://example.com/sub
+    url: https://example.com/sub   # kind: link (the default); kind: file (with file_name) is a local file OmniLink keeps a copy of, with no url and no updates
     interval: 12h          # empty = update manually; new subscriptions default to the provider's suggestion, else 24h
     filter: "HK|JP|US"     # keep matching node names
     exclude: "剩余|到期"     # drop matching node names (the provider's notices)
@@ -388,13 +388,16 @@ Groups cannot contain themselves, directly or through other groups or proxy chai
 
 ### Current subscription
 
-`lines_from` makes the main group (the first `select` group, `Proxy`) and the automatic (`url-test`) groups in it take lines from one source only: `subscription:<name>`, or `profile` for the lines added by hand. Without it every line is used. Lines listed in the main group by name are limited too; the other groups in it (a region group you made), `DIRECT`, `REJECT`, all other groups, rules and modules are not. An automatic group left without lines rejects traffic rather than sending it out directly.
+`active_subscription` is the subscription in use: the whole configuration uses only its nodes (plus the nodes overrides add for it). Lines added by hand, other subscriptions and global override additions are left out: groups lose those members (a group left with none rejects rather than going direct), rules, listeners and the global policy that named them point at the main group, and chains through them are dropped. The saved profile keeps naming them, so switching back restores them. Other subscriptions still update and show their plan; they just take no part. The first subscription added becomes the active one, and a profile from before this setting migrates to its `lines_from` subscription, else its first.
 
 ```yaml
+active_subscription: airport
 lines_from: subscription:airport
 ```
 
-Switch it on the Lines page (Subscription), in the menu bar or tray menu, or with `omnilink sub use --name airport` (`manual` for the lines added by hand, `all` for every line). When the main group's line is not one of the source's, it moves to the source's fastest line (the first when none was tested). Removing that subscription goes back to every line; importing a Clash or Surge configuration keeps the current choice. It is part of the profile, so backups carry it.
+`lines_from` is kept in step as `subscription:<name>`; on its own it still limits the main group (the first `select` group, `Proxy`) and the automatic (`url-test`) groups in it to one source: `subscription:<name>`, or `profile` for the lines added by hand. Without either, every line is used.
+
+Switch the active subscription on the Subscriptions page (pick its card), in the menu bar or tray menu, or with `omnilink sub use --name airport` (`manual` for the lines added by hand in the main group, `all` for every line; both clear the active subscription). The main group returns to the line last used with that subscription, else its fastest line (the first when none was tested); a subscription with no nodes cannot be switched to, and a failed switch rolls back. Removing the active subscription switches to the next one (none left: every line again); importing a Clash or Surge configuration keeps the current choice. It is part of the profile, so backups carry it.
 
 ## Overrides
 

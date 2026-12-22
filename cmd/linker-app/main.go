@@ -303,6 +303,10 @@ func run() error {
 		app.Quit()
 	}
 
+	// DisableIcon: no app icon in the Windows title bar (the brand mark
+	// sits at the top of the sidebar rail instead). Title stays
+	// appName(), so the taskbar and Alt+Tab still say OmniLink, and the
+	// minimise, maximise and close buttons stay native and unchanged.
 	win := &mainWindow{app: app, svc: svc, opts: application.WebviewWindowOptions{
 		Name:                "main",
 		Title:               appName(),
@@ -316,7 +320,7 @@ func run() error {
 		CloseButtonState:    application.ButtonEnabled,
 		URL:                 "/",
 		BackgroundColour:    windowBackground(),
-		Windows:             application.WindowsWindow{Theme: windowTheme()},
+		Windows:             application.WindowsWindow{Theme: windowTheme(), DisableIcon: true},
 		Mac: application.MacWindow{
 			TitleBar:                application.MacTitleBarHiddenInset,
 			InvisibleTitleBarHeight: 44,

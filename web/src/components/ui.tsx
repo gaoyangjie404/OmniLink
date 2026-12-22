@@ -156,7 +156,7 @@ export function Modal({ title, onClose, children, footer, wide }: { title: strin
     // form; forms handle Enter themselves.
     const el = e.target as HTMLElement;
     if (e.key === "Enter" && !e.nativeEvent.isComposing && el.tagName === "INPUT" && !["checkbox", "radio", "button", "submit"].includes((el as HTMLInputElement).type) && !el.closest("form")) {
-      const primary = [...(foot.current?.querySelectorAll<HTMLButtonElement>(".btn-primary") ?? [])].pop();
+      const primary = [...(foot.current?.querySelectorAll<HTMLButtonElement>(".btn-primary, [data-dialog-primary]") ?? [])].pop();
       if (primary && !primary.disabled) (e.preventDefault(), primary.click());
     }
   };
