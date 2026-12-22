@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { PlanBar, urgent } from "../components/SubPlan";
-import { ArrowDown, ArrowUp, BarChart3, Check, ChevronRight, ClipboardPaste, Cpu, Eye, EyeOff, FileCode2, Gauge, Globe2, Loader2, Pencil, Play, Plus, Power, RefreshCw, Rss, Shuffle, Stethoscope, Trash2, Waves, Zap } from "lucide-react";
-import { api, type Diagnosis, type Probe, type Region, type SiteResult } from "../api";
+import { ArrowDown, ArrowUp, BarChart3, Check, ChevronRight, ClipboardPaste, Cpu, Eye, EyeOff, FileCode2, Gauge, Globe2, Loader2, MemoryStick, Pencil, Play, Plus, Power, RefreshCw, Rss, Stethoscope, Trash2, Waves, Zap } from "lucide-react";
+import { api, type Diagnosis, type ExitInfo, type Probe, type SiteResult } from "../api";
 import { goTo, useApp, useTraffic } from "../state";
 import { useT } from "../i18n";
 import { bytes, speed } from "../format";
@@ -237,12 +237,31 @@ export default function Home() {
             </div>
           </section>
           <div className="flex flex-col gap-4">
-            <section className="card flex flex-1 flex-col justify-between p-6">
+            <section className="card flex flex-1 flex-col p-6" data-sysproxy-card>
               <div className="flex items-center gap-2 text-[17px] font-semibold"><Globe2 size={16} />{t("ov.sysproxy")}</div>
               <div className="mt-2 flex items-end justify-between gap-3">
                 <span className="font-mono text-[13px] tabular-nums text-muted">{pv.text(status.system_proxy?.server || status.listen)}</span>
                 <Switch label={t("ov.sysproxy")} on={sysProxyOn} disabled={!status.system_proxy || !status.running} onChange={toggleSysProxy} />
               </div>
+              {/* Outbound mode lives here now, as a row of pills under the
+                  system proxy switch; each pill's tooltip says what it does. */}
+              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line/70 pt-3.5" data-outbound-pills>
+                <span className="mr-1 text-[13px] text-muted">{t("home.outbound")}</span>
+                {modes.map((m) => (
+                  <button
+                    key={m.value}
+                    onClick={() => setMode(m.value)}
+                    aria-current={mode.value === m.value ? "true" : undefined}
+                    title={m.body}
+                    className={`rounded-full px-4 py-1.5 text-[14px] font-medium transition-colors ${
+                      mode.value === m.value ? "bg-[rgb(var(--sub-active))] text-[rgb(var(--sub-active-on))]" : "bg-fg/[0.06] text-muted hover:bg-fg/[0.1] hover:text-fg"
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+              {status.network_policy && <button className="mt-2 self-start text-left text-[12.5px] text-accent2 hover:underline" onClick={() => goTo("settings")}>{t("home.byNetwork", { name: pv.name(status.network_policy) })}</button>}
             </section>
             {!server && (
               <section className="card flex flex-1 flex-col justify-between p-6" title={t(tunUnavailable ? tunUnavailableHint : status.helper_setup ? "tun.hintManual" : "tun.hint")}>
@@ -255,37 +274,18 @@ export default function Home() {
             )}
           </div>
         </div>
-        {/* Outbound mode / current node / traffic stats */}
+        {/* Current line · exit / core / traffic, then LAN / memory / sites */}
         <div className="grid shrink-0 grid-cols-3 gap-6">
-          <section className="card row-span-2 flex flex-col p-6" data-outbound-card>
-            <div className="flex items-center gap-2 text-[17px] font-semibold"><Shuffle size={16} />{t("home.outbound")}</div>
-            <div className="mt-5 space-y-5">
-              {modes.map((m) => (
-                <button key={m.value} onClick={() => setMode(m.value)} aria-current={mode.value === m.value ? "true" : undefined} className="flex w-full items-center gap-3 text-left text-[16px]">
-                  <span className={`flex h-[20px] w-[20px] items-center justify-center rounded-full border-2 ${mode.value === m.value ? "border-accent2" : "border-fg/30"}`}>{mode.value === m.value && <span className="h-2 w-2 rounded-full bg-accent2" />}</span>
-                  {m.label}
-                </button>
-              ))}
-            </div>
-            <p className="mt-4 text-[12.5px] leading-snug text-muted">{mode.body}</p>
-            {status.network_policy && <button className="mt-1 text-left text-[12.5px] text-accent2 hover:underline" onClick={() => goTo("settings")}>{t("home.byNetwork", { name: pv.name(status.network_policy) })}</button>}
-            <SplitStats on={on} />
-            <div className="mt-auto border-t border-line/70 pt-3 text-[11.5px] text-muted"><StatusChips server={server} /></div>
-          </section>
-          <div className="card flex flex-col p-6 transition-shadow has-[[data-line-card]:hover]:shadow-[0_0_0_1px_rgb(var(--accent2)/0.5)]">
-            <button onClick={() => goTo("locations")} className="flex flex-col text-left" data-line-card>
-              <div className="flex items-center justify-between text-[15px] font-semibold">
-                <span className="flex items-center gap-2">{!pv.privacy && <Flag code={place?.code} size={18} />}{t("home.location")}</span>
-                <span className="flex items-center text-[13px] font-normal text-accent2">{t("home.change")} <ChevronRight size={14} /></span>
-              </div>
-              <div className="mt-3 inline-flex max-w-full self-start rounded-full bg-fg/[0.06] px-3.5 py-1.5 text-[14px] font-medium">
-                <span className="truncate">{direct ? t("home.noLine") : (node && status.nicknames?.[node]) || place?.label ? pv.name((node && status.nicknames?.[node]) || place?.label || "") : "—"}{d?.ms ? ` · ${d.ms} ms` : ""}</span>
-              </div>
-              <div className="mt-2 truncate text-[12.5px] text-muted">{direct ? t("home.noLineHint") : isAuto ? t("home.auto") : place ? pv.name(place.place) : undefined}</div>
-            </button>
-            {active && (direct || q === "down") && <button className="mt-1 self-start text-[13px] font-medium text-accent2 hover:underline" onClick={() => goTo("locations")}>{t(direct ? "home.pickLine" : "home.switchLine")}</button>}
-            {active && !direct && <ExitIP region={node ? regions[node] : undefined} />}
-          </div>
+          <ExitCard
+            node={active && !direct && node && node !== "REJECT" ? node : ""}
+            label={direct ? t("home.noLine") : (node && status.nicknames?.[node]) || place?.label ? pv.name((node && status.nicknames?.[node]) || place?.label || "") : "—"}
+            sub={direct ? t("home.noLineHint") : isAuto ? t("home.auto") : place ? pv.name(place.place) : undefined}
+            ms={d?.ms}
+            active={active}
+            startedAt={on ? status.started_at : undefined}
+            pickLine={active && (direct || q === "down") ? t(direct ? "home.pickLine" : "home.switchLine") : undefined}
+          />
+          <CoreInfo />
           <section className="card flex flex-col p-6">
             <div className="flex items-center justify-between text-[17px] font-semibold">
               <span className="flex items-center gap-2"><BarChart3 size={16} />{t("home.trafficStats")}</span>
@@ -297,7 +297,8 @@ export default function Home() {
               <div className="flex items-center justify-between"><span className="text-muted">{t("net.activeConns")}</span><span className="font-mono tabular-nums">{on && traffic ? traffic.connections : "—"}</span></div>
             </div>
           </section>
-          <CoreInfo />
+          <LanCard on={on} />
+          <MemoryCard />
           <SiteTest on={on} mode={status.mode} />
         </div>
         {status.core !== "xray" && status.core !== "concord" && <ElevateBanner />}
@@ -665,17 +666,52 @@ function storedHidden() {
   }
 }
 
-// ExitIP: where the current line's traffic leaves the internet (its exit
-// location check): the address, the network operator and the place, all
-// from the measured exit region. The mask button hides all three for
-// screenshots; the choice is kept on this device. Rows the check has not
-// measured are left out rather than guessed.
-function ExitIP({ region }: { region?: Region }) {
+// ExitCard: the current line and where its traffic leaves the internet
+// (GET /v1/exit-info): exit address, the kind of network it leaves from
+// (home broadband, a proxy provider, mobile, a datacenter) and a quality
+// grade. With no line in use it shows the direct exit instead. The eye
+// hides the address, operator and place for screenshots (kept on this
+// device); privacy mode forces the mask. Anything the check has not
+// measured reads as unknown rather than guessed.
+function ExitCard({ node, label, sub, ms, active, startedAt, pickLine }: { node: string; label: string; sub?: string; ms?: number; active: boolean; startedAt?: string; pickLine?: string }) {
   const pv = usePrivacy();
   const { t, lang } = useT();
   const [stored, setStored] = useState(storedHidden);
-  // Privacy mode forces the mask; the eye only governs the stored choice.
   const hidden = pv.privacy || stored;
+  const [info, setInfo] = useState<ExitInfo>();
+  const [busy, setBusy] = useState(false);
+  const [, setTick] = useState(0);
+
+  // The line the card is showing now, so a slower answer for the
+  // previous line cannot overwrite this one's.
+  const nodeRef = useRef(node);
+  nodeRef.current = node;
+  const load = useCallback(
+    async (force: boolean) => {
+      setBusy(true);
+      try {
+        const out = await api.exitInfo(node, force);
+        if (nodeRef.current === node) setInfo(out);
+      } catch {
+        if (nodeRef.current === node) setInfo(undefined);
+      } finally {
+        if (nodeRef.current === node) setBusy(false);
+      }
+    },
+    [node],
+  );
+  // Re-check when the line or the connection state changes; the old
+  // answer belongs to the old exit, so it goes first.
+  useEffect(() => {
+    setInfo(undefined);
+    load(false);
+  }, [load, active, startedAt]);
+  useEffect(() => {
+    if (!startedAt) return;
+    const id = setInterval(() => setTick((n) => n + 1), 1000);
+    return () => clearInterval(id);
+  }, [startedAt]);
+
   const toggle = () => {
     if (pv.privacy) return;
     const next = !stored;
@@ -686,42 +722,198 @@ function ExitIP({ region }: { region?: Region }) {
       /* fine without it: the choice lasts until the page closes */
     }
   };
-  const ip = region?.ip;
-  const label = hidden ? t("home.exitIPShow") : t("home.exitIPHide");
+  const ip = info?.ip;
+  const eyeLabel = hidden ? t("home.exitIPShow") : t("home.exitIPHide");
   // The operator as people know it: "AS906 DMIT" reads as DMIT.
-  const provider = region?.org?.replace(/^AS\d+\s+/i, "").trim() || region?.org;
-  const location = region?.country ? placeOf("", lang, region.country, region.city).place : undefined;
-  const row = (name: string, value?: string) =>
-    value ? (
-      <div className="flex items-center gap-2 text-[12.5px]">
-        <span className="shrink-0 text-muted">{name}</span>
-        <span className="min-w-0 flex-1 truncate">{hidden ? "••••" : value}</span>
-      </div>
-    ) : null;
+  const org = info?.org?.replace(/^AS\d+\s+/i, "").trim() || info?.org;
+  const location = info?.country ? placeOf("", lang, info.country, info.city).place : undefined;
+  const type = ["home", "mobile", "airport", "datacenter"].includes(info?.type ?? "") ? info!.type : "unknown";
+  const quality = ["good", "mid", "bad"].includes(info?.quality ?? "") ? info!.quality : "unknown";
+  const typeTone =
+    type === "home" ? "bg-good/15 text-good" : type === "airport" ? "bg-accent/15 text-accent-ink" : "bg-fg/[0.06] text-muted";
+  const qualityTone =
+    quality === "good" ? "bg-good text-bg" : quality === "mid" ? "bg-warn text-bg" : quality === "bad" ? "bg-bad text-bg" : "bg-fg/[0.08] text-muted";
+  const uptime = startedAt ? formatUptime(Date.now() - Date.parse(startedAt)) : "—";
   return (
-    <div className="mt-2.5 space-y-1 border-t border-line/70 pt-2" data-exit-ip>
-      <div className="flex items-center gap-2 text-[12.5px]">
-        <span className="shrink-0 text-muted">{t("home.exitIP")}</span>
-        <span className={`min-w-0 flex-1 truncate ${ip ? "font-mono tabular-nums" : "text-muted"}`} data-exit-ip-value>
-          {ip ? (hidden ? maskIP(ip) : ip) : t("home.exitIPUnknown")}
+    <section className="card flex flex-col p-6 transition-shadow has-[[data-line-card]:hover]:shadow-[0_0_0_1px_rgb(var(--accent2)/0.5)]" data-exit-card>
+      <div className="flex items-center justify-between text-[17px] font-semibold">
+        <span className="flex items-center gap-2">
+          <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${active ? "bg-good" : "bg-fg/25"}`} aria-hidden />
+          {t("home.lineExit")}
         </span>
+        <button className="flex items-center text-[13px] font-normal text-accent2 hover:underline" onClick={() => goTo("locations")} data-line-card>
+          {t("home.change")} <ChevronRight size={14} />
+        </button>
+      </div>
+      <div className="mt-3 inline-flex max-w-full self-start rounded-full bg-fg/[0.06] px-3.5 py-1.5 text-[14px] font-medium">
+        <span className="truncate">
+          {node ? label : t("home.exitDirect")}
+          {node && ms ? ` · ${ms} ms` : ""}
+        </span>
+      </div>
+      {sub && node ? <div className="mt-1.5 truncate text-[12.5px] text-muted">{sub}</div> : null}
+      {pickLine && (
+        <button className="mt-1 self-start text-[13px] font-medium text-accent2 hover:underline" onClick={() => goTo("locations")}>
+          {pickLine}
+        </button>
+      )}
+      <div className="mt-4 flex items-center gap-3.5" data-exit-ip>
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-fg/[0.04] ring-1 ring-line" aria-hidden>
+          {info?.country && !hidden ? <Flag code={info.country} size={60} /> : <Globe2 size={20} className="text-muted" />}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className={`truncate text-[26px] font-semibold leading-tight tracking-tight ${ip ? "tabular-nums" : "text-[20px] text-muted"}`} data-exit-ip-value>
+            {ip ? (hidden ? maskIP(ip) : ip) : t("home.exitIPUnknown")}
+          </div>
+          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+            <span className={`rounded-full px-2.5 py-0.5 text-[12.5px] font-medium ${typeTone}`} data-exit-type={type}>
+              {t(`home.exitType.${type}` as "home.exitType.unknown")}
+            </span>
+            <span className={`rounded-full px-2.5 py-0.5 text-[12.5px] font-semibold ${qualityTone}`} data-exit-quality={quality}>
+              {t(`home.exitQuality.${quality}` as "home.exitQuality.unknown")}
+            </span>
+            {location && !hidden && <span className="truncate text-[12.5px] text-muted">{pv.name(location)}</span>}
+          </div>
+        </div>
         {ip && (
           <button
-            className="-my-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-fg/[0.06] hover:text-fg disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-fg/[0.06] hover:text-fg disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
             onClick={toggle}
             disabled={pv.privacy}
-            title={label}
-            aria-label={label}
+            title={eyeLabel}
+            aria-label={eyeLabel}
             aria-pressed={hidden}
             data-exit-ip-toggle
           >
-            {hidden ? <EyeOff size={13} /> : <Eye size={13} />}
+            {hidden ? <EyeOff size={15} /> : <Eye size={15} />}
           </button>
         )}
       </div>
-      {row(t("home.provider"), provider)}
-      {row(t("home.exitLocation"), location)}
-    </div>
+      <div className="mt-auto flex items-center gap-1.5 pt-4 text-[12.5px] text-muted">
+        <span className="min-w-0 truncate" title={org && !hidden ? org : undefined}>
+          {t("home.exitOrg")} {org ? (hidden ? "••••" : org) : t("home.exitType.unknown")}
+        </span>
+        <span aria-hidden>·</span>
+        <span className="shrink-0 tabular-nums">
+          {t("home.uptime")} {uptime}
+        </span>
+        <span aria-hidden>·</span>
+        <button className="flex shrink-0 items-center gap-1 font-medium text-accent2 hover:underline disabled:opacity-50 disabled:no-underline" onClick={() => load(true)} disabled={busy} data-exit-retry>
+          <RefreshCw size={11} className={busy ? "animate-spin" : ""} />
+          {t("home.exitRetry")}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+// MemoryCard: how much memory OmniLink holds, split between the app and
+// an external core process (GET /v1/memory, polled while the page is
+// visible). A built-in core runs inside the app, so its row just says so
+// and the total is the app's alone.
+function MemoryCard() {
+  const { t } = useT();
+  const mem = usePoll(api.memory, 5000).data;
+  const mb = (n?: number) => (n === undefined ? "—" : (n / 1048576).toFixed(1));
+  const app = mem?.app_bytes;
+  const core = mem && !mem.core_builtin ? mem.core_bytes : undefined;
+  const total = app === undefined ? undefined : app + (core ?? 0);
+  const appPct = total ? (app! / total) * 100 : 0;
+  return (
+    <section className="card flex flex-col p-6" data-memory-card>
+      <div className="flex items-center justify-between text-[17px] font-semibold">
+        <span className="flex items-center gap-2">
+          <MemoryStick size={16} />
+          {t("home.memory")}
+        </span>
+        <button className="flex items-center text-muted transition-colors hover:text-fg" onClick={() => goTo("settings")} title={t("home.memoryOpen")} aria-label={t("home.memoryOpen")}>
+          <ChevronRight size={16} />
+        </button>
+      </div>
+      <div className="mt-3 flex items-baseline gap-1.5">
+        <span className="text-[32px] font-semibold leading-none tabular-nums tracking-tight">{mb(total)}</span>
+        <span className="text-[14px] font-medium text-muted">MB</span>
+      </div>
+      <div className="mt-4 flex h-2 overflow-hidden rounded-full bg-bad/15" aria-hidden>
+        {total !== undefined && total > 0 && (
+          <>
+            <span className="bg-bad" style={{ width: `${appPct}%` }} />
+            {(core ?? 0) > 0 && <span className="bg-bad/40" style={{ width: `${100 - appPct}%` }} />}
+          </>
+        )}
+      </div>
+      <div className="mt-4 space-y-2 text-[14px]">
+        <div className="flex items-center gap-2">
+          <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-bad" aria-hidden />
+          <span className="text-muted">{t("home.memoryApp")}</span>
+          <span className="tabular-nums">{app === undefined ? "—" : `${mb(app)} MB`}</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-bad/40" aria-hidden />
+          <span className="text-muted">
+            {t("home.memoryCore")}
+            {mem && !mem.core_builtin && mem.core_name ? ` · ${mem.core_name}` : ""}
+          </span>
+          <span className="tabular-nums">{!mem || core === undefined ? (mem?.core_builtin ? t("home.memoryBuiltin") : "—") : `${mb(core)} MB`}</span>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// LanCard: this computer's address on the local network and whether
+// other devices may use its proxy (GET /v1/lan; the switch writes the
+// same allow_lan setting as Settings). The split-traffic stats sit
+// underneath, filling the card beside the taller site-test card.
+function LanCard({ on }: { on: boolean }) {
+  const pv = usePrivacy();
+  const { t } = useT();
+  const toast = useToast();
+  const { refresh } = useApp();
+  const lanPoll = usePoll(api.lan, 10000);
+  const lan = lanPoll.data;
+  const [busy, setBusy] = useState(false);
+  const ipv4 = lan?.addresses.find((a) => /^\d{1,3}(?:\.\d{1,3}){3}$/.test(a.ip))?.ip;
+  const allow = !!lan?.allow_lan;
+  const toggle = async (v: boolean) => {
+    setBusy(true);
+    try {
+      await api.patchSettings({ allow_lan: v });
+      lanPoll.reload();
+      refresh();
+    } catch (e) {
+      toast.fail(e);
+      lanPoll.reload();
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="card flex flex-col p-6" data-lan-card>
+      <div className="text-[13px] text-muted">{t("home.lanIP")}</div>
+      <div className="mt-1 truncate text-[30px] font-semibold leading-tight tabular-nums tracking-tight" data-lan-ip>
+        {ipv4 ? pv.ip(ipv4) : "—"}
+      </div>
+      <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-fg/[0.04] px-4 py-3.5">
+        <div className="min-w-0">
+          <div className="text-[15px] font-semibold">{t("home.lanProxy")}</div>
+          <div className="mt-0.5 text-[12.5px] leading-snug text-muted">
+            {!lan ? (
+              "—"
+            ) : allow ? (
+              <>
+                <span className="font-mono tabular-nums text-fg">{ipv4 && lan ? `${pv.ip(ipv4)}:${lan.port}` : lan ? pv.text(lan.listen) : "—"}</span>
+                <span className="block">{t("home.lanOnHint")}</span>
+              </>
+            ) : (
+              t("home.lanOff")
+            )}
+          </div>
+        </div>
+        <Switch label={t("home.lanProxy")} on={allow} disabled={!lan || busy} onChange={toggle} />
+      </div>
+      <SplitStats on={on} />
+    </section>
   );
 }
 
@@ -1042,55 +1234,4 @@ export function formatUptime(ms: number) {
   const sec = total % 60;
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${days > 0 ? `${days}d ` : ""}${pad(h)}:${pad(m)}:${pad(sec)}`;
-}
-
-// The host of a DNS server address (udp://1.1.1.1, https://dns.example/x,
-// 8.8.8.8): enough to recognise it, without a path that may hold an ID.
-export function dnsHost(addr: string) {
-  const s = addr.trim();
-  if (!s) return "";
-  try {
-    if (s.includes("://")) return new URL(s).hostname.replace(/^\[|\]$/g, "");
-  } catch {
-    /* not a URL: show it as written, up to a path */
-  }
-  return s.split("/")[0];
-}
-
-// StatusChips: the settings that change how traffic flows, at a glance.
-// Each opens the row that changes it, which flashes.
-function StatusChips({ server }: { server: boolean }) {
-  const pv = usePrivacy();
-  const { status } = useApp();
-  const { t } = useT();
-  const settings = usePoll(api.settings, 30000).data;
-  if (!status) return <div />;
-  const on = (v: boolean) => (v ? t("home.st.on") : t("home.st.off"));
-  const chips: { key: string; label: string; value: string; lit?: boolean; go: () => void }[] = [];
-  const sp = status.system_proxy;
-  if (!server && sp) chips.push({ key: "sysproxy", label: t("ov.sysproxy"), value: on(!!sp.enabled && status.running), lit: !!sp.enabled && status.running, go: () => goTo("overview", "sysproxy") });
-  if (!server && (status.core !== "xray" || status.xray_tun_available)) chips.push({ key: "enhanced", label: t("tun.title"), value: on(!!status.tun), lit: !!status.tun, go: () => goTo("settings", "enhanced") });
-  if (settings) {
-    const dns = settings.dns_remote.map(dnsHost).filter(Boolean);
-    chips.push({ key: "dns", label: t("home.st.dns"), value: dns.length ? pv.host(dns[0]) + (dns.length > 1 ? ` +${dns.length - 1}` : "") : t("home.st.dnsDefault"), go: () => goTo("settings", "dns") });
-    chips.push({ key: "ipv6", label: t("set.ipv6"), value: on(settings.ipv6 !== false), lit: settings.ipv6 !== false, go: () => goTo("settings", "ipv6") });
-    chips.push({ key: "lan", label: t("home.st.lan"), value: on(settings.allow_lan), lit: settings.allow_lan, go: () => goTo("settings", "lan") });
-  }
-  return (
-    <div className="flex min-w-0 flex-wrap items-center gap-1.5" data-status-chips>
-      {chips.map((c) => (
-        <button
-          key={c.key}
-          onClick={c.go}
-          title={t("home.st.open", { name: c.label })}
-          className="flex max-w-[220px] items-center gap-1.5 rounded-full bg-fg/[0.04] px-2 py-0.5 transition-colors hover:bg-fg/[0.08] hover:text-fg"
-          data-status-chip={c.key}
-        >
-          {c.lit !== undefined && <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${c.lit ? "bg-good" : "bg-fg/25"}`} aria-hidden />}
-          <span className="shrink-0">{c.label}</span>
-          <span className="truncate font-medium text-fg">{c.value}</span>
-        </button>
-      ))}
-    </div>
-  );
 }

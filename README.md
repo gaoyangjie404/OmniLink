@@ -319,3 +319,18 @@ The title bar is slimmer: the sidebar collapse button sits at its top
 left, the brand mark lives at the top of the rail without the name, and
 the mark turns teal while connected (grey-blue otherwise), with the
 connection state shown only under it.
+
+### Dashboard exit IP, memory and LAN cards (v0.7.9)
+
+The dashboard's current-line card is now "Current line · Exit" (top
+left): the exit IP with a flag, a network-type label (home broadband /
+mobile / airport node / datacenter) and a quality badge (good / fair /
+poor), FlClash-style. The type and quality come from the exit IP's
+ASN attributes via ipquery.io (only the exit IP is sent, results are
+cached locally for a day; unknown stays unknown). Privacy mode masks
+the address. Core info moved to the middle, and a new memory card
+shows total / app / core memory (external Concord/Xray processes are
+measured separately; embedded cores say "built-in"). The outbound
+mode is now a row of pills inside the system-proxy card, and the
+bottom-left card shows the LAN IP with a LAN-proxy switch wired to the
+existing allow-lan setting.

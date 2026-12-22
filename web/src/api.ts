@@ -930,6 +930,32 @@ export interface Region {
   error?: string;
 }
 
+// ExitInfo: where traffic through a node (or direct, node "") leaves the
+// internet (GET /v1/exit-info), with the kind of network it leaves from
+// and a quality grade. Fields the check could not measure stay empty or
+// "unknown" rather than guessed.
+export interface ExitInfo {
+  ip?: string;
+  country?: string;
+  city?: string;
+  org?: string;
+  type: "home" | "mobile" | "airport" | "datacenter" | "unknown" | string;
+  quality: "good" | "mid" | "bad" | "unknown" | string;
+  via: "node" | "direct" | string;
+  checked_at?: string;
+  error?: string;
+}
+
+// MemoryInfo: resident memory of the app and, for an external core
+// process, of the core (GET /v1/memory). A built-in core runs inside the
+// app, so it has no separate figure.
+export interface MemoryInfo {
+  app_bytes: number;
+  core_bytes?: number;
+  core_builtin: boolean;
+  core_name?: string;
+}
+
 // Service checks (docs/api.md, GET /v1/unlock): which services work
 // through which line. A result never carries an address.
 export type UnlockStatus = "available" | "partial" | "blocked" | "unknown" | "error";
@@ -1163,6 +1189,14 @@ export const api = {
   updateRuleSets: (names?: string[], dry_run?: boolean) => call<RuleSetUpdateResult>("POST", "/v1/rulesets/update", { names, dry_run }),
   updateRuleLists: (names?: string[]) => call<{ name: string; rules?: number; error?: string }[]>("POST", "/v1/rulelists/update", { names }),
   regions: () => call<Record<string, Region>>("GET", "/v1/regions"),
+  // The exit of one node; an empty node is the direct (no-proxy) exit.
+  // force re-checks instead of answering from the daemon's cache.
+  exitInfo: (node = "", force = false) => {
+    const q = new URLSearchParams({ node });
+    if (force) q.set("force", "1");
+    return call<ExitInfo>("GET", `/v1/exit-info?${q}`);
+  },
+  memory: () => call<MemoryInfo>("GET", "/v1/memory"),
   locate: (force = false) => call<Record<string, Region>>("POST", "/v1/regions/locate", { force }),
   settings: () => call<Settings>("GET", "/v1/settings"),
   cores: () => call<CoreList>("GET", "/v1/core"),

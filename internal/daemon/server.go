@@ -242,6 +242,11 @@ func routes(s *Service) http.Handler {
 		return s.CheckSites(r.Context(), req.Sites)
 	})
 	h("GET /v1/regions", func(r *http.Request) (any, error) { return s.Regions(), nil })
+	h("GET /v1/exit-info", func(r *http.Request) (any, error) {
+		q := r.URL.Query()
+		return s.ExitInfo(r.Context(), q.Get("node"), q.Get("force") == "1" || q.Get("force") == "true")
+	})
+	h("GET /v1/memory", func(r *http.Request) (any, error) { return s.Memory(), nil })
 	h("POST /v1/regions/locate", func(r *http.Request) (any, error) {
 		var req api.LocateRequest
 		if err := decode(r, &req); err != nil {

@@ -82,6 +82,8 @@ type Config struct {
 	AppExe string
 	// TraceURL overrides DefaultTraceURL (tests).
 	TraceURL string
+	// IPQueryURL overrides DefaultIPQueryURL (tests).
+	IPQueryURL string
 	// InstallHelper installs or upgrades the Linker Helper for enhanced
 	// mode (the app sets it; it asks for the administrator password).
 	InstallHelper func() error
@@ -324,6 +326,10 @@ type Service struct {
 	wantSel  map[string]string
 	rules    ruleCache
 	traceURL atomic.Value // string
+	// exitInfo caches exit classifications by IP (exitinfo.go);
+	// ipQueryURL is where they are measured.
+	exitInfo   exitInfoCache
+	ipQueryURL atomic.Value // string
 
 	// spCache holds the last OS proxy reading; reading it runs
 	// networksetup on macOS, too slow for once-a-second polling.
@@ -450,7 +456,12 @@ func New(cfg Config) (*Service, error) {
 	if cfg.TraceURL != "" {
 		s.traceURL.Store(cfg.TraceURL)
 	}
+	s.ipQueryURL.Store(DefaultIPQueryURL)
+	if cfg.IPQueryURL != "" {
+		s.ipQueryURL.Store(cfg.IPQueryURL)
+	}
 	s.regions.load(filepath.Join(cfg.Home, "regions.json"))
+	s.exitInfo.load(filepath.Join(cfg.Home, "exit-info.json"))
 	s.icons = appicon.NewCache(filepath.Join(cfg.Home, "icons"))
 	s.speed.load(filepath.Join(cfg.Home, "speeds.json"))
 	s.usage.load(filepath.Join(cfg.Home, "stats.json"))

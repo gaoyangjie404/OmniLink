@@ -214,6 +214,16 @@ func (c *Core) current() *instance {
 
 func (c *Core) Running() bool { return c.current() != nil }
 
+// ProcessPID implements core.Processer: the engine process's pid while
+// it runs, 0 while it does not.
+func (c *Core) ProcessPID() int {
+	s := c.current()
+	if s == nil || s.cmd == nil || s.cmd.Process == nil {
+		return 0
+	}
+	return s.cmd.Process.Pid
+}
+
 func (c *Core) setInstance(s *instance) {
 	c.mu.Lock()
 	c.live = s

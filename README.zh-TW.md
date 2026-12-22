@@ -221,3 +221,14 @@ make preview-app  # macOS 上獨立的 OmniLink Preview
 ## 授權條款
 
 [GPL-3.0-or-later](LICENSE)。OmniLink 內嵌 sing-box，遵循 GPL-3.0-or-later。OmniLink 是獨立專案，與 sing-box 或 Surge 不存在隸屬或背書關係。
+
+### 儀表板出口 IP、記憶體與區域網路卡片（v0.7.9）
+
+儀表板「目前線路」卡改為「目前線路 · 出口」（左上）：出口 IP、國旗、
+類型標籤（家寬/行動網路/機場/資料中心）和品質徽章（優/中/差），
+學 FlClash 的顯示。類型與品質按出口 IP 的 ASN 屬性判定（資料源
+ipquery.io，只傳送出口 IP，結果本機快取一天；查不到顯示未知）。
+隱私模式下 IP 打碼。核心資訊移到中排中間，新增記憶體資訊卡（總記憶體/
+應用/核心，Concord/Xray 外置程序單獨計量，內置核心顯示「內置」）。
+出站模式改為橫排膠囊併入系統代理卡；左下卡顯示內網 IP 和區域網路
+代理開關（接現有 allow-lan 設定）。

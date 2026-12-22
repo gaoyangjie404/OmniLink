@@ -361,6 +361,23 @@ func (c *Core) Running() bool {
 	}
 }
 
+// ProcessPID implements core.Processer: the engine process's pid while
+// it runs, 0 while it does not.
+func (c *Core) ProcessPID() int {
+	c.mu.Lock()
+	cmd, done := c.cmd, c.done
+	c.mu.Unlock()
+	if cmd == nil || cmd.Process == nil || done == nil {
+		return 0
+	}
+	select {
+	case <-done:
+		return 0
+	default:
+		return cmd.Process.Pid
+	}
+}
+
 // Start implements core.Core. Starting a running core replaces its
 // config; a failed reload restores the previous one.
 func (c *Core) Start(config []byte) error {

@@ -244,6 +244,15 @@ type Fetcher interface {
 	Fetch(ctx context.Context, outbound, url string) ([]byte, error)
 }
 
+// Processer is implemented by cores that run as an external process
+// (Xray, Concord): ProcessPID is that process's pid while it runs, 0
+// while it does not. The daemon reads the pid's resident memory for
+// GET /v1/memory. Built-in cores (sing-box, mihomo) do not implement
+// it: they run inside the daemon process.
+type Processer interface {
+	ProcessPID() int
+}
+
 // Downloader is implemented by cores that can measure download speed
 // through one outbound: it reads up to max bytes of url and reports how
 // many arrived and how long the body took.

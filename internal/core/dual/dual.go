@@ -173,6 +173,16 @@ func (d *Core) Stop() error                        { return d.cur().Stop() }
 func (d *Core) Running() bool                      { return d.cur().Running() }
 func (d *Core) Groups() ([]core.GroupState, error) { return d.cur().Groups() }
 
+// ProcessPID implements core.Processer when the core in use does. The
+// Helper's core is another process the daemon cannot measure, so while
+// it runs this is 0 and GET /v1/memory leaves core_bytes out.
+func (d *Core) ProcessPID() int {
+	if p, ok := d.cur().(core.Processer); ok {
+		return p.ProcessPID()
+	}
+	return 0
+}
+
 // URLTestAlive implements core.URLTestHistory when the core in use does.
 func (d *Core) URLTestAlive(tag string) (alive, known bool) {
 	if h, ok := d.cur().(core.URLTestHistory); ok {
