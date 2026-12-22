@@ -95,7 +95,7 @@ function Row({ title, hint, children, anchor }: { title: string; hint: React.Rea
   );
 }
 
-const coreLabel = (name: string) => name === "xray" ? "Xray" : name === "mihomo" ? "Mihomo" : name;
+const coreLabel = (name: string) => name === "xray" ? "Xray" : name === "mihomo" ? "Mihomo" : name === "concord" ? "Concord (trial)" : name;
 
 const noteKinds = ["subscription", "enhanced", "update", "failover", "network", "temporary"] as const;
 
@@ -292,6 +292,9 @@ export default function Settings() {
 
   const currentCore = coreList?.current ?? s.core ?? status?.core ?? "sing-box";
   const xrayTUNUnavailable = currentCore === "xray" && !status?.xray_tun_available;
+  const concordTUNUnavailable = currentCore === "concord";
+  const tunUnavailable = xrayTUNUnavailable || concordTUNUnavailable;
+  const tunUnavailableHint = concordTUNUnavailable ? "set.core.concordHint" : "set.core.xrayHint";
   const pickCore = (v: string) => {
     if (busy || currentCore === v || !coreList?.cores.some((core) => core.name === v && core.available)) return;
     if (v === "mihomo" && geo && !geo.installed) {
@@ -346,7 +349,7 @@ export default function Settings() {
           <Row title={t("set.core")} hint={
             <>
               {t("set.core.hint")}
-              {xrayTUNUnavailable && <span className="mt-1 block">{t("set.core.xrayHint")}</span>}
+              {tunUnavailable && <span className="mt-1 block">{t(tunUnavailableHint)}</span>}
             </>
           }>
             {coreList ? (
@@ -515,21 +518,21 @@ export default function Settings() {
               title={t("tun.title")}
               hint={
                 <>
-                  {t(xrayTUNUnavailable ? "set.core.xrayHint" : status?.helper_setup ? "tun.hintManual" : "tun.hint")}
+                  {t(tunUnavailable ? tunUnavailableHint : status?.helper_setup ? "tun.hintManual" : "tun.hint")}
                   <span className="mt-1 block">
-                    {!xrayTUNUnavailable && <EnhancedState />}
+                    {!tunUnavailable && <EnhancedState />}
                   </span>
                 </>
               }
             >
-              {xrayTUNUnavailable ? <Switch label={t("tun.title")} on={false} disabled onChange={() => {}} /> : <EnhancedSwitch />}
+              {tunUnavailable ? <Switch label={t("tun.title")} on={false} disabled onChange={() => {}} /> : <EnhancedSwitch />}
             </Row>
             {status?.features?.network_audit !== false && (
               <Row title={t("audit.title")} hint={t("audit.subtitle")}>
                 <button className="btn-ghost" onClick={() => goTo("audit")}>{t("audit.open")}</button>
               </Row>
             )}
-            {currentCore !== "xray" && (
+            {currentCore !== "xray" && currentCore !== "concord" && (
               <Row title={t("audit.bypass")} hint={t("audit.bypassHint")}>
                 <Switch label={t("audit.bypass")} on={!!s.tun_preserve_tailscale} disabled={busy} onChange={v => save({tun_preserve_tailscale: v})} />
               </Row>
@@ -599,7 +602,7 @@ export default function Settings() {
           <Row anchor="ipv6" title={t("set.ipv6")} hint={t("set.ipv6.hint")}>
             <Switch label={t("set.ipv6")} on={s.ipv6 !== false} disabled={busy} onChange={(v) => save({ ipv6: v })} />
           </Row>
-          {!server && currentCore !== "xray" && (
+          {!server && currentCore !== "xray" && currentCore !== "concord" && (
             <>
             <div className="label border-y border-line px-5 py-2" data-advanced-tun>
               {t("set.tunGroup")}

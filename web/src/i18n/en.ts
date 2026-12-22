@@ -1025,6 +1025,7 @@ export const en = {
   "set.core.retry": "Could not load cores. Retry",
   "set.core.unavailable": "This core is unavailable in this build.",
   "set.core.xrayHint": "Xray enhanced mode (TUN) requires the protected OmniLink Helper on Linux. On Windows, macOS, and mobile, use normal proxy mode.",
+  "set.core.concordHint": "Concord is an experimental core (system proxy only for now): enhanced mode (TUN) is unavailable while it is selected, and nodes it does not support are skipped with a warning when you switch.",
   "geo.title": "Geo databases",
   "geo.needed": "mihomo needs its geo databases",
   "geo.needed.hint": "GEOIP/GEOSITE rules use geoip.dat and geosite.dat. Download them now and the switch to mihomo completes automatically; the current core keeps running meanwhile.",

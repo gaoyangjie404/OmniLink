@@ -33,10 +33,13 @@ const (
 	CoreSingBox = "sing-box"
 	CoreMihomo  = "mihomo"
 	CoreXray    = "xray"
+	// CoreConcord is the experimental external Concord engine
+	// (concord-engine beside the app, system proxy only for now).
+	CoreConcord = "concord"
 )
 
 // CoreNames lists the selectable cores, in display order.
-var CoreNames = []string{CoreSingBox, CoreMihomo, CoreXray}
+var CoreNames = []string{CoreSingBox, CoreMihomo, CoreXray, CoreConcord}
 
 // Built-in policies.
 const (
@@ -554,9 +557,9 @@ func (p *Profile) ResolveWith(subs SubscriptionNodes, countryOf CountryOf) (*Res
 		errs = append(errs, fmt.Errorf("mode %q: want rule, global or direct", p.Mode))
 	}
 	switch p.Core {
-	case "", CoreSingBox, CoreMihomo, CoreXray:
+	case "", CoreSingBox, CoreMihomo, CoreXray, CoreConcord:
 	default:
-		errs = append(errs, fmt.Errorf("core %q: want sing-box, mihomo or xray", p.Core))
+		errs = append(errs, fmt.Errorf("core %q: want sing-box, mihomo, xray or concord", p.Core))
 	}
 	errs = append(errs, p.checkGateway()...)
 	overrideErrs := p.checkOverrides()

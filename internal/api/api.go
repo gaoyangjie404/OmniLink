@@ -984,7 +984,7 @@ type CloseRequest struct {
 // Settings is GET/PUT /v1/settings: the everyday options, so a person
 // never has to edit the profile YAML for them.
 type Settings struct {
-	// Core is the selected proxy core: "sing-box", "mihomo" or "xray". GET
+	// Core is the selected proxy core: "sing-box", "mihomo", "xray" or "concord". GET
 	// always gives it; a PUT that leaves it out keeps it.
 	Core                 *string `json:"core,omitempty"`
 	TUNPreserveTailscale *bool   `json:"tun_preserve_tailscale,omitempty"`
@@ -1063,7 +1063,7 @@ type Settings struct {
 // /v1/settings replaces them all and stays for older clients). DNSHosts
 // and DNSPolicy replace those lists as a whole; an empty one clears it.
 type SettingsPatch struct {
-	Core                 *string                       `json:"core,omitempty"` // sing-box, mihomo or xray
+	Core                 *string                       `json:"core,omitempty"` // sing-box, mihomo, xray or concord
 	TUNPreserveTailscale *bool                         `json:"tun_preserve_tailscale,omitempty"`
 	Listen               *string                       `json:"listen,omitempty"`
 	AllowLAN             *bool                         `json:"allow_lan,omitempty"`

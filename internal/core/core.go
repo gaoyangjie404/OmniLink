@@ -133,6 +133,16 @@ type LogLine struct {
 	Cut bool `json:"cut,omitempty"`
 }
 
+// Warner is implemented by cores whose check or start can succeed
+// with caveats the person should see: Concord, for one, skips nodes
+// it does not support instead of rejecting the whole config. The
+// daemon shows these with the compile warnings after a build and
+// after a start. Warnings returns the latest set, replaced on every
+// Check and Start.
+type Warner interface {
+	Warnings() []string
+}
+
 // LogSource is implemented by cores that hand their log lines, every
 // level, to a sink (nil stops it). Filtering by level is the caller's.
 type LogSource interface {

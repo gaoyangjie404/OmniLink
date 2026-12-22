@@ -36,6 +36,7 @@ func (c *namedCore) Running() bool { return c.on }
 func (c *namedCore) Groups() ([]core.GroupState, error) {
 	return nil, nil
 }
+func (c *namedCore) Select(string, string) error { return nil }
 
 func TestSwitchCoreAndRollback(t *testing.T) {
 	sing := &namedCore{name: "sing-box"}
@@ -45,7 +46,7 @@ func TestSwitchCoreAndRollback(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if list := s.Cores(); list.Current != "sing-box" || len(list.Cores) != 3 {
+	if list := s.Cores(); list.Current != "sing-box" || len(list.Cores) != 4 {
 		t.Fatalf("cores = %+v", list)
 	}
 	if _, err := s.Start(api.StartRequest{}); err != nil {
@@ -104,7 +105,7 @@ func TestXrayListedAndSwitchesOrRollsBack(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if list := s.Cores(); len(list.Cores) != 3 || list.Cores[2].Name != "xray" || !list.Cores[2].Available {
+	if list := s.Cores(); len(list.Cores) != 4 || list.Cores[2].Name != "xray" || !list.Cores[2].Available || list.Cores[3].Name != "concord" || list.Cores[3].Available {
 		t.Fatalf("cores=%+v", list)
 	}
 	if _, err = s.Start(api.StartRequest{}); err != nil {
@@ -139,7 +140,7 @@ func TestXrayUnavailableIsListedWithDetail(t *testing.T) {
 		t.Fatal(err)
 	}
 	l := s.Cores()
-	if len(l.Cores) != 3 || l.Cores[2].Available || !strings.Contains(l.Cores[2].Detail, "test Xray companion missing") {
+	if len(l.Cores) != 4 || l.Cores[2].Available || !strings.Contains(l.Cores[2].Detail, "test Xray companion missing") {
 		t.Fatalf("cores=%+v", l)
 	}
 }
@@ -147,3 +148,80 @@ func TestXrayUnavailableIsListedWithDetail(t *testing.T) {
 type unavailableXray struct{ namedCore }
 
 func (*unavailableXray) Available() error { return errors.New("test Xray companion missing") }
+
+// warnerCore is a Concord-shaped fake: it skips a node and says so.
+type warnerCore struct {
+	namedCore
+	warnings []string
+}
+
+func (c *warnerCore) Warnings() []string          { return c.warnings }
+func (c *warnerCore) Select(string, string) error { return nil }
+func (c *warnerCore) Groups() ([]core.GroupState, error) {
+	return []core.GroupState{{Name: "Proxy", Type: "select", Members: []string{"DIRECT"}, Selected: "DIRECT"}}, nil
+}
+
+func TestConcordSwitchWarningsAndTUN(t *testing.T) {
+	sing := &namedCore{name: "sing-box"}
+	conc := &warnerCore{namedCore: namedCore{name: "concord"},
+		warnings: []string{"Concord: node \"node-weird\" was skipped by the Concord core"}}
+	s, err := New(Config{Home: t.TempDir(), Core: sing, SystemProxy: nopProxy{}, Cores: map[string]func() core.Core{
+		"concord": func() core.Core { return conc },
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Start(api.StartRequest{}); err != nil {
+		t.Fatal(err)
+	}
+	ch, err := s.SwitchCore(api.CoreSwitchRequest{Core: "concord"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sing.on || !conc.on || s.Cores().Current != "concord" {
+		t.Fatal("Concord did not take over")
+	}
+	// The config handed over is Clash YAML with a controller.
+	if !strings.Contains(string(conc.lastCfg), "external-controller:") || strings.Contains(string(conc.lastCfg), "geodata-mode") {
+		t.Fatalf("concord config:\n%s", conc.lastCfg)
+	}
+	// Skipped-node warnings reach the switch result and the status.
+	found := false
+	for _, w := range ch.Warnings {
+		if strings.Contains(w, "node-weird") {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("switch warnings = %v", ch.Warnings)
+	}
+	found = false
+	for _, w := range s.Status().Warnings {
+		if strings.Contains(w, "node-weird") {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("status warnings = %v", s.Status().Warnings)
+	}
+	// Enhanced mode is refused under Concord, with a reason.
+	if _, err := s.SetTUN(api.TUNRequest{Enabled: true}); err == nil || !strings.Contains(err.Error(), "Concord") {
+		t.Fatalf("SetTUN under concord = %v", err)
+	}
+	// A profile that still asks for TUN compiles without it.
+	p := s.prof.Clone()
+	p.TUN = true
+	if eff := s.effectiveProfile(p); eff.TUN {
+		t.Fatal("effectiveProfile kept TUN for concord")
+	}
+	if s.tunNeedsAdmin(p) {
+		t.Fatal("tunNeedsAdmin true for concord")
+	}
+	// Switching back works.
+	if _, err := s.SwitchCore(api.CoreSwitchRequest{Core: "sing-box"}); err != nil {
+		t.Fatal(err)
+	}
+	if conc.on || !sing.on {
+		t.Fatal("switch back to sing-box failed")
+	}
+}

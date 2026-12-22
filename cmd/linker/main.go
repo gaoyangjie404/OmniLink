@@ -8,6 +8,7 @@ import (
 
 	"github.com/chenhg5/linker/internal/cli"
 	"github.com/chenhg5/linker/internal/core"
+	"github.com/chenhg5/linker/internal/core/concord"
 	"github.com/chenhg5/linker/internal/core/mihomo"
 	"github.com/chenhg5/linker/internal/core/singbox"
 	"github.com/chenhg5/linker/internal/core/xray"
@@ -20,12 +21,13 @@ func main() {
 			"mihomo": func() core.Core { return mihomo.New(home) },
 		}
 		if exe, err := os.Executable(); err == nil {
-			engine := "xray-engine"
+			suffix := ""
 			if runtime.GOOS == "windows" {
-				engine += ".exe"
+				suffix = ".exe"
 			}
-			path := filepath.Join(filepath.Dir(exe), engine)
-			cores["xray"] = func() core.Core { return xray.New(home, path) }
+			root := filepath.Dir(exe)
+			cores["xray"] = func() core.Core { return xray.New(home, filepath.Join(root, "xray-engine"+suffix)) }
+			cores["concord"] = func() core.Core { return concord.New(home, filepath.Join(root, "concord-engine"+suffix)) }
 		}
 		return cores
 	}

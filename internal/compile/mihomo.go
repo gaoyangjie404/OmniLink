@@ -31,18 +31,35 @@ func (r *Result) YAML() []byte {
 //   - rule sets are handed to mihomo as rule-providers; a set Linker has
 //     no local copy of is fetched by mihomo from its URL.
 func Mihomo(r *profile.Resolved, opt Options) (*Result, error) {
+	return clash(r, opt, false)
+}
+
+// Concord compiles r into a Clash YAML configuration for the external
+// Concord engine. Concord reads the same profile shape as mihomo; the
+// differences are smart groups (native, not downgraded to url-test),
+// GEOIP data (mmdb via geox-url, not geodata-mode), an explicit
+// dns.fallback-filter (Concord's default is the opposite of mihomo's)
+// and TUN, which the trial core does not run: the daemon strips it and
+// this compiler leaves the section out with a warning if asked.
+func Concord(r *profile.Resolved, opt Options) (*Result, error) {
+	return clash(r, opt, true)
+}
+
+func clash(r *profile.Resolved, opt Options, concord bool) (*Result, error) {
 	if err := r.CheckNetwork(); err != nil {
 		return nil, err
 	}
-	c := &mihomoCompiler{r: r, opt: opt, res: &Result{}, warned: map[string]bool{}}
+	c := &mihomoCompiler{r: r, opt: opt, res: &Result{}, warned: map[string]bool{}, concord: concord}
 	return c.run()
 }
 
 type mihomoCompiler struct {
-	r      *profile.Resolved
-	opt    Options
-	res    *Result
-	warned map[string]bool
+	// concord selects the Concord variant of the Clash output.
+	concord bool
+	r       *profile.Resolved
+	opt     Options
+	res     *Result
+	warned  map[string]bool
 	// providers are the rule-providers the rules reference, by name.
 	providers map[string]any
 	// geoUsed: a GEOIP/GEOSITE rule appeared, so mihomo needs its
@@ -61,19 +78,27 @@ func (c *mihomoCompiler) warn(format string, a ...any) {
 	c.res.Warnings = append(c.res.Warnings, msg)
 }
 
+// coreName names the target core in warnings.
+func (c *mihomoCompiler) coreName() string {
+	if c.concord {
+		return "Concord"
+	}
+	return "mihomo"
+}
+
 func (c *mihomoCompiler) run() (*Result, error) {
 	r := c.r
 	if Mobile(c.opt.Platform) {
-		return nil, fmt.Errorf("the mihomo core does not run inside the phone apps; use the sing-box core there")
+		return nil, fmt.Errorf("the %s core does not run inside the phone apps; use the sing-box core there", c.coreName())
 	}
 	if r.GatewayOn() {
-		c.warn("gateway mode is not supported by the mihomo core yet; LAN gateway inbounds were left out")
+		c.warn("gateway mode is not supported by the %s core yet; LAN gateway inbounds were left out", c.coreName())
 	}
 	if c.opt.LANGateway != nil {
-		c.warn("the desktop LAN gateway is not supported by the mihomo core yet; it was left out")
+		c.warn("the desktop LAN gateway is not supported by the %s core yet; it was left out", c.coreName())
 	}
 	if r.TUNPreserveTailscale {
-		c.warn("tun_preserve_tailscale has no mihomo equivalent; tailnet ranges are not bypassed")
+		c.warn("tun_preserve_tailscale has no %s equivalent; tailnet ranges are not bypassed", c.coreName())
 	}
 
 	proxies := []any{}
@@ -123,7 +148,18 @@ func (c *mihomoCompiler) run() (*Result, error) {
 	if len(c.subRules) > 0 {
 		cfg["sub-rules"] = c.subRules
 	}
-	if c.geoUsed {
+	if c.geoUsed && c.concord {
+		// Concord reads GEOIP from an mmdb (geoip.metadb) and GEOSITE
+		// from GeoSite.dat in its home directory, downloading them
+		// from geox-url when missing; geodata-mode is ignored there.
+		// The URLs are the MetaCubeX defaults Concord itself uses.
+		cfg["geox-url"] = obj{
+			"mmdb":    "https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geoip.metadb",
+			"geosite": "https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geosite.dat",
+			"asn":     "https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/GeoLite2-ASN.mmdb",
+		}
+		cfg["geo-auto-update"] = false
+	} else if c.geoUsed {
 		// GEOIP/GEOSITE rules need mihomo's geo databases. The daemon
 		// owns downloading them (banner + settings row), so compiling
 		// stays silent instead of warning on every core switch.
@@ -135,7 +171,12 @@ func (c *mihomoCompiler) run() (*Result, error) {
 		return nil, err
 	}
 	cfg["dns"] = c.dns()
-	if r.TUN {
+	if r.TUN && c.concord {
+		// The trial Concord core runs as an ordinary user process and
+		// never creates a TUN device; enhanced mode stays off under it
+		// (the app says so and disables the switch).
+		c.warn("enhanced mode (TUN) is not available with the Concord core yet; it runs in normal proxy mode")
+	} else if r.TUN {
 		cfg["tun"] = c.tun()
 	}
 	if c.opt.Controller != "" {
@@ -199,6 +240,12 @@ func (c *mihomoCompiler) group(g profile.ResolvedGroup) obj {
 		o["type"] = "fallback"
 		health()
 	case profile.GroupSmart:
+		if c.concord {
+			// Concord has native smart groups; no downgrade needed.
+			o["type"] = "smart"
+			health()
+			break
+		}
 		o["type"] = "url-test"
 		health()
 		c.warn("group %q: smart groups are a Linker feature; the mihomo core runs it as url-test (fastest by latency)", g.Name)
@@ -238,7 +285,7 @@ func (c *mihomoCompiler) listeners(cfg obj) error {
 			return fmt.Errorf("%s: %w", x.setting, err)
 		}
 		if h != "" && h != "127.0.0.1" && h != "localhost" && !r.AllowLAN {
-			c.warn("%s %s: mihomo binds extra ports by allow-lan, not per port; the host part is ignored", x.setting, x.addr)
+			c.warn("%s %s: %s binds extra ports by allow-lan, not per port; the host part is ignored", x.setting, x.addr, c.coreName())
 		}
 		cfg[x.key] = p
 	}
@@ -364,7 +411,7 @@ func (c *mihomoCompiler) dns() obj {
 					filter = append(filter, "geosite:"+strings.ToUpper(strings.TrimPrefix(f, "geosite:")))
 					c.geoUsed = true
 				case strings.HasPrefix(f, "rule-set:"):
-					c.warn("fake_ip_filter %q: mihomo cannot exempt a rule set from fake IPs; it was left out", f)
+					c.warn("fake_ip_filter %q: %s cannot exempt a rule set from fake IPs; it was left out", f, c.coreName())
 				default:
 					filter = append(filter, f)
 				}
@@ -413,6 +460,13 @@ func (c *mihomoCompiler) dns() obj {
 		}
 		d["nameserver-policy"] = policy
 	}
+	if c.concord {
+		// mihomo defaults fallback-filter to geoip CN; Concord
+		// defaults it off. Write mihomo's default out so both cores
+		// filter fallback answers the same way (an override that
+		// adds fallback servers then behaves alike on either core).
+		d["fallback-filter"] = obj{"geoip": true, "geoip-code": "CN"}
+	}
 	return d
 }
 
@@ -456,7 +510,7 @@ func (c *mihomoCompiler) provider(name string) string {
 		}
 	}
 	if set == nil {
-		c.warn("rule set %q is not in the profile; the mihomo core gets an empty provider for it", name)
+		c.warn("rule set %q is not in the profile; the %s core gets an empty provider for it", name, c.coreName())
 		c.providers[name] = obj{"type": "inline", "behavior": "classical", "payload": []string{}}
 		c.res.Pending = append(c.res.Pending, name)
 		return name
@@ -468,7 +522,7 @@ func (c *mihomoCompiler) provider(name string) string {
 			c.providers[name] = obj{"type": "file", "behavior": "classical", "path": f.Path}
 			return name
 		}
-		c.warn("rule set %q is a sing-box %s set; the mihomo core cannot read it and fetches the URL as a classical list instead", name, set.Format)
+		c.warn("rule set %q is a sing-box %s set; the %s core cannot read it and fetches the URL as a classical list instead", name, set.Format, c.coreName())
 	}
 	interval := 86400
 	if set.Interval != "" {
@@ -570,7 +624,7 @@ func (c *mihomoCompiler) rule(rule profile.Rule) ([]string, error) {
 	case profile.RuleSubRule:
 		// SUB-RULE,(condition),table is mihomo's own syntax too.
 		if len(rule.Conditions) != 1 {
-			c.warn("rule %q: SUB-RULE without exactly one condition was skipped for the mihomo core", rule.Line)
+			c.warn("rule %q: SUB-RULE without exactly one condition was skipped for the %s core", rule.Line, c.coreName())
 			return nil, nil
 		}
 		cond, err := c.condition(rule.Conditions[0])
@@ -589,17 +643,17 @@ func (c *mihomoCompiler) rule(rule profile.Rule) ([]string, error) {
 				return nil, err
 			}
 			if s == "" {
-				c.warn("rule %q was skipped for the mihomo core: a condition has no mihomo form", rule.Line)
+				c.warn("rule %q was skipped for the %s core: a condition has no %s form", rule.Line, c.coreName(), c.coreName())
 				return nil, nil
 			}
 			parts = append(parts, "("+s+")")
 		}
 		return []string{rule.Type + ",(" + strings.Join(parts, ",") + ")," + policy}, nil
 	case profile.RuleProtocol, profile.RuleSubnet:
-		c.warn("rule %q: %s rules have no mihomo equivalent and were skipped", rule.Line, rule.Type)
+		c.warn("rule %q: %s rules have no %s equivalent and were skipped", rule.Line, rule.Type, c.coreName())
 		return nil, nil
 	default:
-		c.warn("rule %q: type %s is not supported by the mihomo compiler and was skipped", rule.Line, rule.Type)
+		c.warn("rule %q: type %s is not supported by the %s compiler and was skipped", rule.Line, rule.Type, c.coreName())
 		return nil, nil
 	}
 }

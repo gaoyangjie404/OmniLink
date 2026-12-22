@@ -302,7 +302,7 @@ func daemonRuntimeCommands() []*Command {
 			Human: humanChange,
 		},
 		{
-			Noun: "core", Verb: "list", Summary: "list the selectable proxy cores (sing-box, mihomo, xray), which is selected and whether each can run here",
+			Noun: "core", Verb: "list", Summary: "list the selectable proxy cores (sing-box, mihomo, xray, concord), which is selected and whether each can run here",
 			Example: "linker core list",
 			Run:     get[api.CoreList]("/v1/core"),
 			Human:   humanCores,
@@ -314,8 +314,8 @@ func daemonRuntimeCommands() []*Command {
 			Human:   humanCores,
 		},
 		{
-			Noun: "core", Verb: "switch", Summary: "switch the proxy core (sing-box, mihomo or xray); a running core restarts on the new one, rolling back if it fails", DryRun: true,
-			Flags:   []FlagSpec{{Name: "core", Kind: KindString, Required: true, Usage: "sing-box, mihomo or xray", Enum: profile.CoreNames}},
+			Noun: "core", Verb: "switch", Summary: "switch the proxy core (sing-box, mihomo, xray or concord); a running core restarts on the new one, rolling back if it fails", DryRun: true,
+			Flags:   []FlagSpec{{Name: "core", Kind: KindString, Required: true, Usage: "sing-box, mihomo, xray or concord", Enum: profile.CoreNames}},
 			Example: "linker core switch --core mihomo",
 			Run: func(ctx context.Context, e *Env) (any, error) {
 				return do[api.Change](ctx, e, http.MethodPost, "/v1/core/switch", api.CoreSwitchRequest{Core: e.Str("core"), DryRun: dry(e)})

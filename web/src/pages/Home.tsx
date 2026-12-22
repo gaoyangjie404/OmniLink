@@ -55,6 +55,9 @@ export default function Home() {
   }, [liveMode]);
   if (!status) return null;
   const xrayTUNUnavailable = status.core === "xray" && !status.xray_tun_available;
+  const concordTUNUnavailable = status.core === "concord";
+  const tunUnavailable = xrayTUNUnavailable || concordTUNUnavailable;
+  const tunUnavailableHint = concordTUNUnavailable ? "set.core.concordHint" : "set.core.xrayHint";
   const on = status.running;
   const paused = on && status.mode === "direct";
   const active = on && !paused;
@@ -245,11 +248,11 @@ export default function Home() {
               </div>
             </section>
             {!server && (
-              <section className="card flex flex-1 flex-col justify-between p-6" title={t(xrayTUNUnavailable ? "set.core.xrayHint" : status.helper_setup ? "tun.hintManual" : "tun.hint")}>
+              <section className="card flex flex-1 flex-col justify-between p-6" title={t(tunUnavailable ? tunUnavailableHint : status.helper_setup ? "tun.hintManual" : "tun.hint")}>
                 <div className="flex items-center gap-2 text-[17px] font-semibold"><Waves size={16} />{t("tun.title")}</div>
                 <div className="mt-2 flex items-end justify-between gap-3">
-                  <span className="text-[13px] text-muted">{xrayTUNUnavailable ? t("set.core.xrayHint") : needsManualHelper(status) ? <button className="text-left text-accent2 hover:underline" onClick={() => goTo("settings")}>{t("tun.manualShort")}</button> : t("tun.short")}</span>
-                  {xrayTUNUnavailable ? <Switch label={t("tun.title")} on={false} disabled onChange={() => {}} /> : <EnhancedSwitch />}
+                  <span className="text-[13px] text-muted">{tunUnavailable ? t(tunUnavailableHint) : needsManualHelper(status) ? <button className="text-left text-accent2 hover:underline" onClick={() => goTo("settings")}>{t("tun.manualShort")}</button> : t("tun.short")}</span>
+                  {tunUnavailable ? <Switch label={t("tun.title")} on={false} disabled onChange={() => {}} /> : <EnhancedSwitch />}
                 </div>
               </section>
             )}
@@ -300,7 +303,7 @@ export default function Home() {
           <CoreInfo />
           <SiteTest on={on} mode={status.mode} />
         </div>
-        {status.core !== "xray" && <ElevateBanner />}
+        {status.core !== "xray" && status.core !== "concord" && <ElevateBanner />}
         {/* Network check (left, same width as the line card) and core info */}
         <NetCheck on={on} lineDown={active && !direct && q === "down"} />
 
@@ -741,7 +744,7 @@ function CoreInfo() {
     return () => clearInterval(id);
   }, [startedAt]);
   if (!status) return null;
-  const coreName = status.core === "mihomo" ? "Mihomo" : status.core === "xray" ? "Xray" : status.core;
+  const coreName = status.core === "mihomo" ? "Mihomo" : status.core === "xray" ? "Xray" : status.core === "concord" ? "Concord" : status.core;
   const version = status.core_version ? `${status.core_version.startsWith("v") ? "" : "v"}${status.core_version} ${coreName}` : coreName;
   // The address the system proxy points at; before it is set, the mixed
   // listen address as a local app would use it.

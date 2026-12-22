@@ -112,3 +112,14 @@ from [XTLS/Xray-core v26.11.9](https://github.com/XTLS/Xray-core/releases/tag/v2
 The upstream source is available at that tag under the Mozilla Public License,
 Version 2.0. Its licence and release archive provenance are included under
 `resources/xray/` when OmniLink bundles the executable and upstream Geo data.
+
+## concord-net/concord
+
+The optional Concord companion is an unmodified, separately distributed
+executable from
+[concord-net/concord v0.1.0+3](https://github.com/concord-net/concord/releases/tag/v0.1.0%2B3),
+pinned and verified against the release SHA-256 by
+`scripts/install-concord-engine.py`. Concord is licensed under the GNU
+General Public License, version 3 or later; its licence text and
+release provenance are included under `resources/concord/` when
+OmniLink bundles the executable. The upstream binary is unsigned.

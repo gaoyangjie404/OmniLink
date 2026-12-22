@@ -5,6 +5,7 @@ package main
 import (
 	"github.com/chenhg5/linker/internal/cli"
 	"github.com/chenhg5/linker/internal/core"
+	"github.com/chenhg5/linker/internal/core/concord"
 	"github.com/chenhg5/linker/internal/core/mihomo"
 	"github.com/chenhg5/linker/internal/core/singbox"
 	"github.com/chenhg5/linker/internal/core/xray"
@@ -27,11 +28,13 @@ func setupCLICore() {
 func desktopCores(home, exe string) (core.Core, map[string]func() core.Core) {
 	factories := map[string]func() core.Core{"mihomo": func() core.Core { return mihomo.New(home) }}
 	if filepath.IsAbs(exe) {
-		engine := "xray-engine"
+		suffix := ""
 		if runtime.GOOS == "windows" {
-			engine += ".exe"
+			suffix = ".exe"
 		}
-		factories["xray"] = func() core.Core { return xray.New(home, filepath.Join(filepath.Dir(exe), engine)) }
+		root := filepath.Dir(exe)
+		factories["xray"] = func() core.Core { return xray.New(home, filepath.Join(root, "xray-engine"+suffix)) }
+		factories["concord"] = func() core.Core { return concord.New(home, filepath.Join(root, "concord-engine"+suffix)) }
 	}
 	return singbox.New(), factories
 }

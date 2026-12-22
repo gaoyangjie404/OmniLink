@@ -20,7 +20,11 @@ func (s *Service) SetTUN(req api.TUNRequest) (api.Change, error) {
 		s.mu.Lock()
 		state := s.helperState()
 		xray := s.prof.CoreName() == profile.CoreXray
+		concord := s.prof.CoreName() == profile.CoreConcord
 		s.mu.Unlock()
+		if concord {
+			return api.Change{}, errorf(api.CodeUnsupported, "use normal proxy mode, or switch to sing-box or mihomo for enhanced mode", "enhanced mode (TUN) is not available with the experimental Concord core yet")
+		}
 		if xray && state != "ready" {
 			return api.Change{}, errorf(api.CodeUnsupported, "provision the protected Linux amd64 Xray Helper or use sing-box", "Xray TUN cannot use the ordinary Helper installer or Windows elevation")
 		}

@@ -54,6 +54,7 @@ OmniLink 在同一个应用里内置**两个代理内核**：sing-box 与 mihomo
 
 - **Xray 内核（外置引擎）** — Xray 不编译进 OmniLink 主程序，而是以独立的、固定版本的上游引擎运行（Windows 上为应用同目录的 `xray-engine.exe`，或其他平台安装在应用/CLI 旁的配套引擎；见 [Xray 内核](docs/xray-core.md)）。支持 VLESS（Vision / REALITY / XHTTP）、VMess、Shadowsocks、Trojan 与 SOCKS/HTTP 出站。在**设置 → 代理内核**切换失败会自动回滚；引擎缺失时设置页会显示不可用原因。
 - **Xray 增强模式** — 实验性 TUN 支持**仅限 Linux**（受保护、需管理员预置；见 [docs/xray-core.md](docs/xray-core.md)）。**Windows（及 macOS）上 Xray 没有增强模式**，需要 TUN 时请用 sing-box 或 mihomo。
+- **Concord 内核（试验，外置引擎）** — 第四个试验内核：[Concord](https://github.com/concord-net/concord) v0.1.0+3，固定版本并校验 SHA256，以应用同目录的 `concord-engine.exe` 运行（请保持它与 `xray-engine.exe`、`resources/` 都在 `OmniLink.exe` 旁边，不要把主程序单独移走）。它读与 mihomo 相同的 Clash YAML，smart 组原生支持；目前**只支持系统代理**（没有增强模式/TUN）。它不支持的节点会被跳过并明确提示；切换会掏空某个组时自动回滚。上游二进制未签名，首次运行 SmartScreen/杀软可能报警。见 [Concord 内核](docs/concord-core.md)。
 - **iOS 化首页与悬浮玻璃底栏** — 首页上方为连接状态大卡片，下方为当前线路与实时流量卡片，底部居中悬浮半透明玻璃导航（首页 · 节点 · 订阅 · 设置 · 更多）。点击左上角 OmniLink 品牌回首页；点击最快线路直接切换。
 - **内核信息卡** — 首页显示当前内核与版本、系统代理地址、混合代理端口、运行时间和规则数量，旁边是缩小版网络体检卡（含活跃连接数）；当前线路卡还显示出口 IP 的服务商与位置。
 - **MiSans 字体** — 界面使用圆润的 MiSans 字体（子集随应用打包），回退字体简体中文优先。

@@ -1,6 +1,8 @@
 package daemon
 
 import (
+	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -153,4 +155,37 @@ func (s *Service) rollbackCoreSwitch(prevProf *profile.Profile, prevCoreName str
 	return actFirst(errorf(api.CodeUnavailable,
 		"the previous core is running again; fix the cause, then switch again with `linker core switch`",
 		"switching cores failed and was rolled back: %v", cause))
+}
+
+// selectionWarnings names wanted select-group members the running
+// core does not have (Concord skips unsupported nodes), so a switch
+// that lands on a different node than the person picked says why
+// instead of silently reselecting. Callers hold s.mu.
+func (s *Service) selectionWarnings() []string {
+	if len(s.wantSel) == 0 || !s.activeCore().Running() {
+		return nil
+	}
+	groups, err := s.activeCore().Groups()
+	if err != nil {
+		return nil
+	}
+	byName := map[string]core.GroupState{}
+	for _, g := range groups {
+		byName[g.Name] = g
+	}
+	var out []string
+	for _, name := range slices.Sorted(maps.Keys(s.wantSel)) {
+		member := s.wantSel[name]
+		g, ok := byName[name]
+		if !ok || member == "" || slices.Contains(g.Members, member) {
+			continue
+		}
+		out = append(out, fmt.Sprintf("selected node %q is not available in group %q on the %s core; %q is used instead", member, name, s.coreName, g.Selected))
+	}
+	for _, warning := range out {
+		if !slices.Contains(s.warnings, warning) {
+			s.warnings = append(s.warnings, warning)
+		}
+	}
+	return out
 }

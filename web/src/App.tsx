@@ -336,6 +336,7 @@ export default function App() {
               : []),
             ...(status?.core === "xray"
               ? status.xray_tun_available ? [{ id: "tun", label: t("tun.title"), run: () => goTo("settings", "enhanced") }] : []
+              : status?.core === "concord" ? []
               : [{ id: "tun", label: t("hotkey.tun"), run: () => api.setTUN(!status?.tun).then(refresh) }]),
             { id: "privacy", label: t("set.privacy"), run: () => privacy.toggle() },
             { id: "retest", label: t("cmd.retest"), run: () => runTest([...new Set((status?.groups ?? []).flatMap((g) => g.members).filter((m) => m !== "DIRECT" && m !== "REJECT"))]) },

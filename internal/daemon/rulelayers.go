@@ -1,6 +1,11 @@
 package daemon
 
-import "time"
+import (
+	"slices"
+	"time"
+
+	"github.com/chenhg5/linker/internal/core"
+)
 
 // Which layer a connection's rule belongs to (GET /v1/requests): the core
 // reports the rule a connection matched by its text; the build knows, for
@@ -47,6 +52,15 @@ func (s *Service) startCore(cfg []byte) error {
 	s.stopUnlockRun()
 	if err := s.startWithGateway(cfg); err != nil {
 		return err
+	}
+	// Caveats the core only learned by starting (Concord nodes
+	// skipped at runtime) join the status warnings.
+	if w, ok := s.activeCore().(core.Warner); ok {
+		for _, warning := range w.Warnings() {
+			if !slices.Contains(s.warnings, warning) {
+				s.warnings = append(s.warnings, warning)
+			}
+		}
 	}
 	s.coreStartedAt = time.Now()
 	s.noteGeoSets(s.rules.builtGeo)

@@ -55,6 +55,7 @@ On top of the two embedded cores above, OmniLink now offers a **third core, Xray
 
 - **Xray core (external engine)** — Xray is not linked into the OmniLink executable. It runs as a separate, pinned upstream engine (`xray-engine.exe` beside the app on Windows, or the companion installed next to the app/CLI; see [Xray core](docs/xray-core.md)). It supports VLESS (Vision / REALITY / XHTTP), VMess, Shadowsocks, Trojan and SOCKS/HTTP outbounds. Switching to it in **Settings → Proxy core** rolls back automatically if it fails to start, and Settings shows why it is unavailable when the engine is missing.
 - **Xray enhanced mode** — experimental TUN support exists on **Linux only** (protected, administrator-provisioned; see [docs/xray-core.md](docs/xray-core.md)). On **Windows (and macOS) Xray has no enhanced mode**; use sing-box or mihomo for TUN there.
+- **Concord core (experimental, external engine)** — a fourth, trial core: [Concord](https://github.com/concord-net/concord) v0.1.0+3, pinned and SHA-256-verified, running as `concord-engine.exe` beside the app (keep it, `xray-engine.exe` and `resources/` next to `OmniLink.exe`; do not move the app alone). It reads the same Clash YAML as mihomo — with native smart groups — in **system proxy mode only** (no enhanced mode/TUN yet). Nodes it does not support are skipped with a warning naming them; a switch that would empty a group rolls back. The upstream binary is unsigned, so SmartScreen/antivirus may warn on first run. See [Concord core](docs/concord-core.md).
 - **iOS-style home with a floating glass dock** — the home page leads with a large connection card, current-line and live-traffic cards, and a floating translucent glass navigation dock (Home · Nodes · Subscriptions · Settings · More). Clicking the OmniLink brand returns home; clicking a fastest line switches to it.
 - **Core info card** — the home page shows the running core and version, system-proxy address, mixed proxy port, uptime and rule count, next to a compact network-health card with the active-connection count. The current-line card also shows the exit IP's provider and location.
 - **MiSans typeface** — the interface uses the rounded MiSans font (subset bundled with the app), with Simplified-Chinese-first fallbacks.
@@ -196,6 +197,7 @@ This is **best-effort session guarding, not a zero-leak firewall**. Manually ope
 | [HTTP API](docs/api.md) | Local automation contract. |
 | [Enhanced mode](docs/enhanced-mode.md) | TUN, the privileged helper and its boundaries. |
 | [Xray core](docs/xray-core.md) | The optional external Xray engine, its limits and experimental Linux TUN. |
+| [Concord core](docs/concord-core.md) | The experimental external Concord engine, system-proxy-only trial limits and skipped-node warnings. |
 | [omnilink:// links](docs/links.md) | Switch modes, choose lines and open pages from Shortcuts, AppleScript, Raycast, Alfred or a script. |
 | [Tunnel and route audit (macOS)](docs/network-audit.md) | Read-only routing/DNS observations, change records and recovery limits. |
 | [Appearance](docs/appearance.md) | Light and dark, the accent colours, their contrast, and where the choice is kept. |

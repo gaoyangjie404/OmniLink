@@ -630,6 +630,9 @@ func (s *Service) build(p *profile.Profile) (*profile.Resolved, *compile.Result,
 	case profile.CoreMihomo:
 		compileFn = compile.Mihomo
 		ctrl = s.ctrl // Mihomo never runs in the Helper.
+	case profile.CoreConcord:
+		compileFn = compile.Concord
+		ctrl = s.ctrl // Concord is an ordinary-user subprocess, never the Helper.
 	case profile.CoreXray:
 		compileFn = compile.Xray
 		ctrl = "" // The Xray adapter owns its private controller.
@@ -661,7 +664,7 @@ func (s *Service) build(p *profile.Profile) (*profile.Resolved, *compile.Result,
 		res.Warnings = append(res.Warnings, fmt.Sprintf("unknown profile key %q: ignored (a typo, or a setting of a newer Linker; it is kept when the profile is saved)", k))
 	}
 	cfg := res.JSON()
-	if p.CoreName() == profile.CoreMihomo {
+	if p.CoreName() == profile.CoreMihomo || p.CoreName() == profile.CoreConcord {
 		cfg = res.YAML()
 	}
 	// Merge/Script overrides run over the generated config of either
@@ -671,7 +674,7 @@ func (s *Service) build(p *profile.Profile) (*profile.Resolved, *compile.Result,
 			return nil, nil, nil, errorf(api.CodeUnsupported, "disable raw config overrides before switching to Xray", "raw sing-box and Mihomo config overrides cannot be applied to Xray")
 		}
 		var warns []string
-		cfg, warns = overridecfg.Apply(cfg, p.CoreName() != profile.CoreMihomo, entries)
+		cfg, warns = overridecfg.Apply(cfg, p.CoreName() != profile.CoreMihomo && p.CoreName() != profile.CoreConcord, entries)
 		res.Warnings = append(res.Warnings, warns...)
 	}
 	var names []string
@@ -682,6 +685,16 @@ func (s *Service) build(p *profile.Profile) (*profile.Resolved, *compile.Result,
 	}
 	if err != nil {
 		return nil, nil, nil, errorf(api.CodeInvalid, "this build may lack a protocol (see build tags) or the config uses an unsupported option", "%v", err)
+	}
+	// A core that skips what it cannot run (Concord) reports the
+	// caveats from its check with the compile warnings, so a switch
+	// result names every node that will not be there.
+	if w, ok := buildCore.(core.Warner); ok {
+		for _, warning := range w.Warnings() {
+			if !slices.Contains(res.Warnings, warning) {
+				res.Warnings = append(res.Warnings, warning)
+			}
+		}
 	}
 	s.builtRules = ruleLayers(names, res.RuleOrigin, res.RuleLayer, func(i int) string {
 		id, _ := s.layers.layerOf(i, s.ovr.owner)
@@ -810,6 +823,16 @@ func (s *Service) applyConfig(p *profile.Profile, dry bool, sm summary, backupRe
 			return ch, actFirst(errorf(api.CodeUnavailable, "the profile was saved; run `linker core start` after fixing the cause", "reload: %v", err))
 		}
 		s.reselect()
+		// Runtime caveats (Concord nodes skipped at start) belong in
+		// the change result too, not only in the status warnings.
+		if w, ok := s.activeCore().(core.Warner); ok {
+			for _, warning := range w.Warnings() {
+				if !slices.Contains(ch.Warnings, warning) {
+					ch.Warnings = append(ch.Warnings, warning)
+				}
+			}
+		}
+		ch.Warnings = append(ch.Warnings, s.selectionWarnings()...)
 		ch.Reloaded = true
 		s.speed.markDirty()
 		s.event("reload", "settings changed (%s); reloaded, so open connections restarted", sm.text)
@@ -910,6 +933,12 @@ func (s *Service) pickCore(p *profile.Profile) error {
 		// mihomo is embedded in this daemon and does its own
 		// TUN; it never moves into the Linker Helper. TUN then needs
 		// this process to be elevated, which mihomo reports itself.
+		return nil
+	}
+	if p.CoreName() == profile.CoreConcord {
+		// Concord is an ordinary-user subprocess and the trial core
+		// has no TUN (effectiveProfile strips it); it never moves
+		// into the Linker Helper.
 		return nil
 	}
 	sw, ok := s.activeCore().(switcher)
@@ -1040,13 +1069,21 @@ func tunNeedsAdminFor(p *profile.Profile, supported, elevated bool) bool {
 }
 
 func (s *Service) tunNeedsAdmin(p *profile.Profile) bool {
-	return p != nil && p.CoreName() != profile.CoreXray && tunNeedsAdminFor(p, elevation.Supported(), elevation.IsElevated())
+	return p != nil && p.CoreName() != profile.CoreXray && p.CoreName() != profile.CoreConcord && tunNeedsAdminFor(p, elevation.Supported(), elevation.IsElevated())
 }
 
 // effectiveProfile is p with TUN off when this launch cannot create the
 // interface. The caller still saves the original profile, so the person's
 // choice survives; the app shows "Restart as administrator".
 func (s *Service) effectiveProfile(p *profile.Profile) *profile.Profile {
+	if p.CoreName() == profile.CoreConcord && p.TUN {
+		// The trial Concord core is system-proxy only; the profile
+		// keeps the TUN intent for other cores and the app disables
+		// the enhanced-mode switch while Concord is selected.
+		c := p.Clone()
+		c.TUN = false
+		return c
+	}
 	if !s.tunNeedsAdmin(p) {
 		return p
 	}
@@ -1265,8 +1302,17 @@ func (s *Service) Start(req api.StartRequest) (api.Change, error) {
 	}
 	s.lastErr = ""
 	s.startIssue = nil
+	// Keep caveats startCore merged in (Concord nodes skipped at
+	// runtime) beside the build warnings.
+	for _, warning := range s.warnings {
+		if !slices.Contains(res.Warnings, warning) {
+			res.Warnings = append(res.Warnings, warning)
+		}
+	}
 	s.warnings = res.Warnings
 	s.reselect()
+	res.Warnings = append(res.Warnings, s.selectionWarnings()...)
+	s.warnings = res.Warnings
 	s.st.Running = true
 	s.speed.markDirty()
 	s.event("start", "Linker started on %s (mode %s)", s.prof.Listen, s.prof.Mode)
@@ -1614,8 +1660,8 @@ func (s *Service) Compiled() (json.RawMessage, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	_, _, cfg, err := s.build(s.prof)
-	if err == nil && s.prof.CoreName() == profile.CoreMihomo {
-		// The mihomo config is YAML; hand it back as a JSON string so
+	if err == nil && (s.prof.CoreName() == profile.CoreMihomo || s.prof.CoreName() == profile.CoreConcord) {
+		// The Clash config is YAML; hand it back as a JSON string so
 		// the endpoint stays valid JSON.
 		b, _ := json.Marshal(string(cfg))
 		return b, nil

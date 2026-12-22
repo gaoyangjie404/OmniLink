@@ -19,7 +19,7 @@ LDFLAGS := -s -w \
 # Everything except the desktop app, which needs cgo + WebKit (macOS) to build.
 PKGS = $(shell go list ./... | grep -v /cmd/linker-app)
 
-.PHONY: xray-engine helper-revision build vet test check cross clean web app preview-app windows-app windows-core-preview windows-resource-check linux-app linux-package openwrt tun-e2e gateway-e2e server-e2e ui-smoke ios-framework ios-project ios-build ios-archive android-aar
+.PHONY: xray-engine concord-engine helper-revision build vet test check cross clean web app preview-app windows-app windows-core-preview windows-resource-check linux-app linux-package openwrt tun-e2e gateway-e2e server-e2e ui-smoke ios-framework ios-project ios-build ios-archive android-aar
 
 build:
 	go build -tags "$(TAGS)" -trimpath -ldflags "$(LDFLAGS)" -o bin/linker ./cmd/linker
@@ -30,6 +30,13 @@ XRAY_OS ?= $(shell go env GOOS)
 XRAY_ARCH ?= $(shell go env GOARCH)
 xray-engine:
 	python3 scripts/install-xray-engine.py "$(XRAY_OS)" "$(XRAY_ARCH)" "$(XRAY_DEST)" $(if $(XRAY_ARCHIVE),--archive "$(XRAY_ARCHIVE)")
+
+# Install the pinned external Concord executable next to a CLI/app.
+CONCORD_DEST ?= bin
+CONCORD_OS ?= $(shell go env GOOS)
+CONCORD_ARCH ?= $(shell go env GOARCH)
+concord-engine:
+	python3 scripts/install-concord-engine.py "$(CONCORD_OS)" "$(CONCORD_ARCH)" "$(CONCORD_DEST)" $(if $(CONCORD_ARCHIVE),--archive "$(CONCORD_ARCHIVE)")
 
 vet:
 	@test -z "$$(gofmt -l cmd internal mobile)" || (echo "gofmt needed:"; gofmt -l cmd internal mobile; exit 1)

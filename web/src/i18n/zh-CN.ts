@@ -1027,6 +1027,7 @@ export const zh: Record<Key, string> = {
   "set.core.retry": "无法加载内核列表，点此重试",
   "set.core.unavailable": "此版本无法使用该内核。",
   "set.core.xrayHint": "Xray 增强模式（TUN）需要 Linux 上受保护的 OmniLink Helper。Windows、macOS 和移动端请使用普通代理模式。",
+  "set.core.concordHint": "Concord 是试验内核（目前只支持系统代理）：选中它时增强模式（TUN）不可用；它不支持的节点会在切换时跳过并明确提示。",
   "geo.title": "Geo 数据库",
   "geo.needed": "mihomo 需要 geo 数据库",
   "geo.needed.hint": "GEOIP/GEOSITE 规则要用 geoip.dat 和 geosite.dat。现在下载，完成后自动切换到 mihomo；下载期间当前内核照常运行，不断网。",
