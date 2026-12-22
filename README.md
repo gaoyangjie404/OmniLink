@@ -334,3 +334,11 @@ measured separately; embedded cores say "built-in"). The outbound
 mode is now a row of pills inside the system-proxy card, and the
 bottom-left card shows the LAN IP with a LAN-proxy switch wired to the
 existing allow-lan setting.
+
+### Bigger window, remembered geometry (v0.7.10)
+
+The main window now opens at 1280×860 by default and remembers its
+size and position (including maximised) across restarts; a remembered
+place that no longer fits any screen is pulled back into view. The
+exit card drops the duplicated location line under the node name and
+its eye toggle — masking is the sidebar privacy switch's job.

@@ -782,9 +782,7 @@ async function interactions(browser, base, api, shots) {
       }
     });
 
-    await step(page, problems, shots, "Home: the exit IP hides for screenshots and stays hidden after a reload", async () => {
-      // The fixture's lines reach nothing, so no exit location is ever
-      // found: stand in one for the line in use (a documentation address).
+    await step(page, problems, shots, "Home: the exit card shows the exit IP with no eye toggle", async () => {
       const ip = "203.0.113.7";
       const st = await api("GET", "/v1/status");
       const proxy = st.groups.find((g) => g.name === "Proxy");
@@ -792,24 +790,13 @@ async function interactions(browser, base, api, shots) {
       const regions = async (route) => route.fulfill({ json: { [line]: { country: "JP", city: "Tokyo", ip, checked_at: new Date().toISOString() } } });
       await page.route("**/v1/regions", regions);
       try {
-        await page.evaluate(() => localStorage.removeItem("linker.hideExitIP"));
         await go("home");
         const value = page.locator("main [data-exit-ip-value]");
         await until(async () => (await value.innerText().catch(() => "")) === ip, "the exit IP on Home");
+        if (await page.locator("main [data-exit-ip-toggle]").count()) throw new Error("the exit card still has an eye toggle");
         await page.screenshot({ path: path.join(shots, "home-exit-ip-shown.png") });
-        await page.locator("main [data-exit-ip-toggle]").click();
-        const masked = await value.innerText();
-        if (masked.includes("203") || !masked.includes("•")) throw new Error(`hidden exit IP still shows: ${masked}`);
-        if (!(await page.locator("main").innerText()).includes("Exit IP")) throw new Error("no Exit IP label");
-        await page.screenshot({ path: path.join(shots, "home-exit-ip-hidden.png") });
-        await go("home");
-        await until(async () => (await value.innerText().catch(() => "")).includes("•"), "the exit IP still hidden after a reload");
-        if ((await page.locator("main").innerText()).includes(ip)) throw new Error("the exit IP shows somewhere else on Home");
-        await page.locator("main [data-exit-ip-toggle]").click();
-        await until(async () => (await value.innerText()) === ip, "the exit IP shown again");
       } finally {
         await page.unroute("**/v1/regions", regions);
-        await page.evaluate(() => localStorage.removeItem("linker.hideExitIP")).catch(() => {});
       }
     });
 

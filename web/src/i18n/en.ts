@@ -1326,8 +1326,6 @@ export const en = {
   "home.lanOff": "Off",
   "home.lanOnHint": "Devices on your network can use this proxy address — only turn it on on trusted networks.",
   "home.exitIP": "Exit IP",
-  "home.exitIPHide": "Hide the exit IP (for screenshots)",
-  "home.exitIPShow": "Show the exit IP",
   "home.exitIPUnknown": "Not checked yet",
   "home.provider": "Provider",
   "home.exitLocation": "Location",

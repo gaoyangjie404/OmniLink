@@ -1328,8 +1328,6 @@ export const zhTW: Record<Key, string> = {
   "home.lanOff": "已關閉",
   "home.lanOnHint": "區域網路裝置可用此位址走代理，只在可信網路開啟。",
   "home.exitIP": "出口 IP",
-  "home.exitIPHide": "隱藏出口 IP（方便截圖）",
-  "home.exitIPShow": "顯示出口 IP",
   "home.exitIPUnknown": "尚未檢測",
   "home.provider": "服務商",
   "home.exitLocation": "位置",

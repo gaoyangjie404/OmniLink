@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/url"
 	"slices"
+	"sync"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -22,6 +23,14 @@ type mainWindow struct {
 	app  *application.App
 	svc  *daemon.Service
 	opts application.WebviewWindowOptions
+
+	// geomPath is where the window geometry is remembered
+	// (windowgeom.go); lastNormal is the latest normal bounds seen.
+	geomPath   string
+	geomMu     sync.Mutex
+	lastNormal appshell.WindowGeom
+	haveGeom   bool
+	geomGen    int
 
 	// st is the window, whether one is being built or the last one is
 	// still being destroyed, and a show that came meanwhile (appshell.WinState). It
@@ -64,12 +73,13 @@ func (m *mainWindow) ensure(hidden bool, page string) (w *application.WebviewWin
 	if act != appshell.Build {
 		return w, false
 	}
-	o := m.opts
+	o := m.restoreGeom(m.opts)
 	o.Hidden = hidden
 	if page != "" {
 		o.URL = "/#" + url.PathEscape(page) // the UI opens the page in the hash
 	}
 	w = m.app.Window.NewWithOptions(o)
+	m.trackGeom(w)
 	if n := w.NativeWindow(); n != nil {
 		applyWindowTheme(uintptr(n), appTheme())
 	}

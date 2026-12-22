@@ -1328,8 +1328,6 @@ export const zh: Record<Key, string> = {
   "home.lanOff": "已关闭",
   "home.lanOnHint": "局域网设备可用此地址走代理，只在可信网络开启。",
   "home.exitIP": "出口 IP",
-  "home.exitIPHide": "隐藏出口 IP（方便截图）",
-  "home.exitIPShow": "显示出口 IP",
   "home.exitIPUnknown": "尚未检测",
   "home.provider": "服务商",
   "home.exitLocation": "位置",

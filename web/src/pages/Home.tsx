@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PlanBar, urgent } from "../components/SubPlan";
-import { ArrowDown, ArrowUp, BarChart3, Check, ChevronRight, ClipboardPaste, Cpu, Eye, EyeOff, FileCode2, Gauge, Globe2, Loader2, MemoryStick, Pencil, Play, Plus, Power, RefreshCw, Rss, Stethoscope, Trash2, Waves, Zap } from "lucide-react";
+import { ArrowDown, ArrowUp, BarChart3, Check, ChevronRight, ClipboardPaste, Cpu, FileCode2, Gauge, Globe2, Loader2, MemoryStick, Pencil, Play, Plus, Power, RefreshCw, Rss, Stethoscope, Trash2, Waves, Zap } from "lucide-react";
 import { api, type Diagnosis, type ExitInfo, type Probe, type SiteResult } from "../api";
 import { goTo, useApp, useTraffic } from "../state";
 import { useT } from "../i18n";
@@ -279,7 +279,7 @@ export default function Home() {
           <ExitCard
             node={active && !direct && node && node !== "REJECT" ? node : ""}
             label={direct ? t("home.noLine") : (node && status.nicknames?.[node]) || place?.label ? pv.name((node && status.nicknames?.[node]) || place?.label || "") : "—"}
-            sub={direct ? t("home.noLineHint") : isAuto ? t("home.auto") : place ? pv.name(place.place) : undefined}
+            sub={direct ? t("home.noLineHint") : isAuto ? t("home.auto") : undefined}
             ms={d?.ms}
             active={active}
             startedAt={on ? status.started_at : undefined}
@@ -656,28 +656,16 @@ export function maskIP(ip: string) {
   return ip.includes(":") ? "••••:••••:••••::••••" : "•••.•••.•••.•••";
 }
 
-const hideKey = "linker.hideExitIP";
-
-function storedHidden() {
-  try {
-    return localStorage.getItem(hideKey) === "1";
-  } catch {
-    return false;
-  }
-}
-
 // ExitCard: the current line and where its traffic leaves the internet
 // (GET /v1/exit-info): exit address, the kind of network it leaves from
 // (home broadband, a proxy provider, mobile, a datacenter) and a quality
-// grade. With no line in use it shows the direct exit instead. The eye
-// hides the address, operator and place for screenshots (kept on this
-// device); privacy mode forces the mask. Anything the check has not
+// grade. With no line in use it shows the direct exit instead. Privacy
+// mode masks the address, operator and place. Anything the check has not
 // measured reads as unknown rather than guessed.
 function ExitCard({ node, label, sub, ms, active, startedAt, pickLine }: { node: string; label: string; sub?: string; ms?: number; active: boolean; startedAt?: string; pickLine?: string }) {
   const pv = usePrivacy();
   const { t, lang } = useT();
-  const [stored, setStored] = useState(storedHidden);
-  const hidden = pv.privacy || stored;
+  const hidden = pv.privacy;
   const [info, setInfo] = useState<ExitInfo>();
   const [busy, setBusy] = useState(false);
   const [, setTick] = useState(0);
@@ -712,18 +700,7 @@ function ExitCard({ node, label, sub, ms, active, startedAt, pickLine }: { node:
     return () => clearInterval(id);
   }, [startedAt]);
 
-  const toggle = () => {
-    if (pv.privacy) return;
-    const next = !stored;
-    setStored(next);
-    try {
-      localStorage.setItem(hideKey, next ? "1" : "0");
-    } catch {
-      /* fine without it: the choice lasts until the page closes */
-    }
-  };
   const ip = info?.ip;
-  const eyeLabel = hidden ? t("home.exitIPShow") : t("home.exitIPHide");
   // The operator as people know it: "AS906 DMIT" reads as DMIT.
   const org = info?.org?.replace(/^AS\d+\s+/i, "").trim() || info?.org;
   const location = info?.country ? placeOf("", lang, info.country, info.city).place : undefined;
@@ -775,19 +752,6 @@ function ExitCard({ node, label, sub, ms, active, startedAt, pickLine }: { node:
             {location && !hidden && <span className="truncate text-[12.5px] text-muted">{pv.name(location)}</span>}
           </div>
         </div>
-        {ip && (
-          <button
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-fg/[0.06] hover:text-fg disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
-            onClick={toggle}
-            disabled={pv.privacy}
-            title={eyeLabel}
-            aria-label={eyeLabel}
-            aria-pressed={hidden}
-            data-exit-ip-toggle
-          >
-            {hidden ? <EyeOff size={15} /> : <Eye size={15} />}
-          </button>
-        )}
       </div>
       <div className="mt-auto flex items-center gap-1.5 pt-4 text-[12.5px] text-muted">
         <span className="min-w-0 truncate" title={org && !hidden ? org : undefined}>

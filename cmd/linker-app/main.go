@@ -307,13 +307,13 @@ func run() error {
 	// sits at the top of the sidebar rail instead). Title stays
 	// appName(), so the taskbar and Alt+Tab still say OmniLink, and the
 	// minimise, maximise and close buttons stay native and unchanged.
-	win := &mainWindow{app: app, svc: svc, opts: application.WebviewWindowOptions{
+	win := &mainWindow{app: app, svc: svc, geomPath: windowGeomPath(home), opts: application.WebviewWindowOptions{
 		Name:                "main",
 		Title:               appName(),
-		Width:               1120,
-		Height:              740,
-		MinWidth:            860,
-		MinHeight:           560,
+		Width:               defaultWindowWidth,
+		Height:              defaultWindowHeight,
+		MinWidth:            minWindowWidth,
+		MinHeight:           minWindowHeight,
 		DisableResize:       false,
 		MinimiseButtonState: application.ButtonEnabled,
 		MaximiseButtonState: application.ButtonEnabled,
@@ -405,6 +405,9 @@ func run() error {
 	// the app frozen without a word: note where it is stuck in hang.log,
 	// which diagnostics include.
 	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
+		// The screens are known now: pull a restored window back into
+		// view if its remembered place no longer fits any of them.
+		application.InvokeAsync(win.clampToScreen)
 		dog := &appshell.Watchdog{Every: appshell.WatchEvery, Limit: appshell.WatchLimit, Gap: appshell.WatchGap,
 			Post: application.InvokeAsync,
 			Report: func(stuck time.Duration) {
