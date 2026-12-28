@@ -59,8 +59,8 @@ type TraceResult struct {
 	// local network. Nil when it cannot be told.
 	DNSLeakRisk *bool `json:"dns_leak_risk,omitempty"`
 
-	// Failures are the failed connections of the last 15 minutes,
-	// aggregated by host, newest first.
+	// Failures include failed probes (including this one) and core-reported
+	// failures in the last 15 minutes, grouped by host and route, newest first.
 	Failures []TraceFailure `json:"failures"`
 }
 

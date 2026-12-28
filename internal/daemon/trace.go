@@ -10,12 +10,15 @@ import (
 	"net/http/httptrace"
 	"net/netip"
 	"net/url"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/chenhg5/linker/internal/api"
+	"github.com/chenhg5/linker/internal/core"
 	"github.com/chenhg5/linker/internal/profile"
 	"github.com/chenhg5/linker/internal/route"
 )
@@ -33,7 +36,7 @@ func (s *Service) Trace(ctx context.Context, req api.TraceRequest) (*api.TraceRe
 	running := s.activeCore().Running()
 	out := &api.TraceResult{
 		Host: host, Port: port, Scheme: scheme, CheckedAt: time.Now().UTC(),
-		Running: running, Failures: s.traceFailures(),
+		Running: running,
 	}
 	s.mu.Lock()
 	out.Mode, out.Core = s.prof.Mode, s.prof.CoreName()
@@ -103,13 +106,22 @@ func (s *Service) Trace(ctx context.Context, req api.TraceRequest) (*api.TraceRe
 	case out.Via == api.ViaReject:
 		out.Verdict = "blocked"
 	default:
-		out.Probe = s.traceProbe(ctx, scheme, host, port)
+		start := time.Now().UTC()
+		probe, sourcePort := s.traceProbe(ctx, scheme, host, port)
+		out.Probe = probe
 		if out.Probe.OK {
 			out.Verdict = "ok"
 		} else {
 			out.Verdict = "unreachable"
+			if ctx.Err() == nil {
+				s.reqs.recordProbeFailure(api.Request{Via: out.Via, Connection: core.Connection{
+					Host: host, DestPort: strconv.Itoa(port), SourcePort: sourcePort,
+					Start: start, End: time.Now().UTC(), Error: probeFailureText(probe),
+				}})
+			}
 		}
 	}
+	out.Failures = s.traceFailures()
 	return out, nil
 }
 
@@ -181,19 +193,32 @@ func parseTraceHost(req api.TraceRequest) (host string, port int, scheme string,
 // traceProbe opens scheme://host:port/ through the local proxy and
 // times the segments httptrace can see. DNS is done by the proxy, so
 // there is no DNS segment here (Trace measures the DNS step itself).
-func (s *Service) traceProbe(ctx context.Context, scheme, host string, port int) *api.TraceProbe {
+func (s *Service) traceProbe(ctx context.Context, scheme, host string, port int) (*api.TraceProbe, string) {
 	probe := &api.TraceProbe{}
 	s.mu.Lock()
 	proxyHost, proxyPort, err := s.listenHostPort()
 	s.mu.Unlock()
 	if err != nil {
 		probe.Error = err.Error()
-		return probe
+		return probe, ""
 	}
 	proxy := &url.URL{Scheme: "http", Host: net.JoinHostPort(proxyHost, strconv.Itoa(proxyPort))}
+	// Capture the socket even when CONNECT or TLS fails before GotConn.
+	var mu sync.Mutex
+	var sourcePort string
+	transport := &http.Transport{Proxy: http.ProxyURL(proxy), DisableKeepAlives: true}
+	transport.DialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
+		conn, err := (&net.Dialer{}).DialContext(ctx, network, addr)
+		if err == nil {
+			mu.Lock()
+			_, sourcePort, _ = net.SplitHostPort(conn.LocalAddr().String())
+			mu.Unlock()
+		}
+		return conn, err
+	}
 	client := &http.Client{
 		Timeout:   8 * time.Second,
-		Transport: &http.Transport{Proxy: http.ProxyURL(proxy), DisableKeepAlives: true},
+		Transport: transport,
 		CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse
 		},
@@ -202,16 +227,21 @@ func (s *Service) traceProbe(ctx context.Context, scheme, host string, port int)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
 	if err != nil {
 		probe.Error = shortError(err)
-		return probe
+		return probe, ""
 	}
 	req.Header.Set("User-Agent", "Mozilla/5.0 Linker-trace")
 	var start, gotConn, tlsStart, tlsDone, wrote, firstByte time.Time
+	stamp := func(dst *time.Time) {
+		mu.Lock()
+		*dst = time.Now()
+		mu.Unlock()
+	}
 	trace := &httptrace.ClientTrace{
-		GotConn:              func(httptrace.GotConnInfo) { gotConn = time.Now() },
-		TLSHandshakeStart:    func() { tlsStart = time.Now() },
-		TLSHandshakeDone:     func(tls.ConnectionState, error) { tlsDone = time.Now() },
-		WroteRequest:         func(httptrace.WroteRequestInfo) { wrote = time.Now() },
-		GotFirstResponseByte: func() { firstByte = time.Now() },
+		GotConn:              func(httptrace.GotConnInfo) { stamp(&gotConn) },
+		TLSHandshakeStart:    func() { stamp(&tlsStart) },
+		TLSHandshakeDone:     func(tls.ConnectionState, error) { stamp(&tlsDone) },
+		WroteRequest:         func(httptrace.WroteRequestInfo) { stamp(&wrote) },
+		GotFirstResponseByte: func() { stamp(&firstByte) },
 	}
 	req = req.WithContext(httptrace.WithClientTrace(req.Context(), trace))
 	start = time.Now()
@@ -235,6 +265,8 @@ func (s *Service) traceProbe(ctx context.Context, scheme, host string, port int)
 		v := int(b.Sub(a).Milliseconds())
 		return &v
 	}
+	mu.Lock()
+	defer mu.Unlock()
 	probe.ConnectMS = ms(start, gotConn)
 	probe.TLSMS = ms(tlsStart, tlsDone)
 	ttfbFrom := wrote
@@ -242,17 +274,66 @@ func (s *Service) traceProbe(ctx context.Context, scheme, host string, port int)
 		ttfbFrom = gotConn
 	}
 	probe.TTFBMS = ms(ttfbFrom, firstByte)
-	return probe
+	return probe, sourcePort
+}
+
+const traceWindow = 15 * time.Minute
+
+// Keep raw proxy response text and certificate details out of later diagnoses.
+func probeFailureText(p *api.TraceProbe) string {
+	if p.Status != 0 {
+		return fmt.Sprintf("HTTP %d", p.Status)
+	}
+	switch p.Error {
+	case "timeout", "refused", "dns", "Bad Gateway", "Service Unavailable", "Gateway Timeout":
+		return p.Error
+	}
+	switch delayReason(p.Error) {
+	case api.ReasonDelayTLS:
+		return core.ConnFailureText("", core.ReasonConnTLS)
+	case api.ReasonDelayClosed:
+		return core.ConnFailureText("", core.ReasonConnClosed)
+	}
+	return core.ConnFailureText("", core.ReasonConnFailed)
+}
+
+func (l *requestLog) recordProbeFailure(r api.Request) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.probes = append(l.probes, r)
+	if len(l.probes) > requestLimit {
+		l.probes = slices.Delete(l.probes, 0, len(l.probes)-requestLimit)
+	}
 }
 
 // traceFailures aggregates the failed connections of the last 15
 // minutes by host, newest first, at most eight.
 func (s *Service) traceFailures() []api.TraceFailure {
-	list, err := s.Requests(url.Values{"state": {"failed"}, "limit": {"1000"}})
-	if err != nil {
-		return []api.TraceFailure{}
+	list, _ := s.Requests(url.Values{"state": {"failed"}, "limit": {strconv.Itoa(requestLimit)}})
+	cutoff := time.Now().Add(-traceWindow)
+	s.reqs.mu.Lock()
+	s.reqs.probes = slices.DeleteFunc(s.reqs.probes, func(p api.Request) bool { return p.End.Before(cutoff) })
+	probes := slices.Clone(s.reqs.probes)
+	s.reqs.mu.Unlock()
+
+	// Some cores report a failed handshake later, others never report it.
+	// Match the socket and time, not just the host (other apps may be active).
+	byPort := make(map[string][]api.Request)
+	for _, r := range list.Requests {
+		if r.SourcePort != "" {
+			byPort[r.SourcePort] = append(byPort[r.SourcePort], r)
+		}
 	}
-	cutoff := time.Now().Add(-15 * time.Minute)
+	for _, p := range probes {
+		if slices.ContainsFunc(byPort[p.SourcePort], func(r api.Request) bool {
+			return (r.DestPort == "" || r.DestPort == p.DestPort) &&
+				(strings.EqualFold(r.Host, p.Host) || r.DestIP == p.Host) &&
+				!r.Start.Before(p.Start.Add(-time.Second)) && !r.Start.After(p.End.Add(time.Second))
+		}) {
+			continue
+		}
+		list.Requests = append(list.Requests, p)
+	}
 	type key struct{ host, via string }
 	byKey := map[key]*api.TraceFailure{}
 	var order []key
@@ -289,6 +370,7 @@ func (s *Service) traceFailures() []api.TraceFailure {
 		f.Count += max(r.Count, 1)
 		if when.After(f.Last) {
 			f.Last = when
+			f.Error, f.ErrorCode = r.Error, r.ErrorCode
 		}
 	}
 	out := make([]api.TraceFailure, 0, len(order))

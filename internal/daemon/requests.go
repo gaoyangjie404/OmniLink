@@ -26,6 +26,7 @@ type requestLog struct {
 	mu     sync.Mutex
 	cursor uint64            // the core's, for the next ClosedConnections
 	items  []core.Connection // oldest first, at most requestLimit
+	probes []api.Request     // failed diagnostics only, excluded from usage and request history
 	seen   map[string]bool   // IDs in items
 	// layers is, by ID, the layer of the rule each kept connection matched,
 	// taken from the config running when it was recorded (so a later

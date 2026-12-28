@@ -2,6 +2,9 @@ package daemon
 
 import (
 	"context"
+	"net"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -80,6 +83,68 @@ func TestTraceCoreOff(t *testing.T) {
 	}
 	if out.Failures == nil {
 		t.Fatal("failures must be a list, not null")
+	}
+}
+
+func TestTraceFailedProbeHistory(t *testing.T) {
+	s, h := newHistService(t)
+	ports := make(chan string, 2)
+	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, port, _ := net.SplitHostPort(r.RemoteAddr)
+		ports <- port
+		w.WriteHeader(http.StatusBadGateway)
+	}))
+	defer proxy.Close()
+	s.prof.Listen = proxy.Listener.Addr().String()
+	start := time.Now()
+	trace := func() *api.TraceResult {
+		t.Helper()
+		out, err := s.Trace(context.Background(), api.TraceRequest{Host: "chatgpt.com"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	out := trace()
+	if out.Verdict != "unreachable" || len(out.Failures) != 1 || out.Failures[0].Host != "chatgpt.com" ||
+		out.Failures[0].Count != 1 || out.Failures[0].Error == "" || out.Failures[0].Via != out.Via {
+		t.Fatalf("first diagnosis: %+v", out)
+	}
+	if len(s.reqs.closed()) != 0 {
+		t.Fatal("probe injected into request history")
+	}
+	// A delayed core report for the same socket must not double the count.
+	h.closed = []core.Connection{{ID: "a", Host: out.Host, SourcePort: <-ports, DestPort: "443",
+		Start: start, End: time.Now(), Error: "timeout", Chain: []string{out.Node}}}
+	if got := trace().Failures; len(got) != 1 || got[0].Count != 2 {
+		t.Fatalf("second diagnosis: %+v", got)
+	}
+	*h.on = false
+	if got := trace().Failures; len(got) != 1 || got[0].Count != 2 {
+		t.Fatalf("history with core off: %+v", got)
+	}
+}
+
+func TestTraceProbeWindow(t *testing.T) {
+	s, _ := newHistService(t)
+	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer proxy.Close()
+	s.prof.Listen = proxy.Listener.Addr().String()
+	now := time.Now()
+	for _, age := range []time.Duration{14 * time.Minute, 16 * time.Minute} {
+		s.reqs.recordProbeFailure(api.Request{Via: api.ViaDirect, Connection: core.Connection{
+			Host: "chatgpt.com", Error: "timeout", End: now.Add(-age),
+		}})
+	}
+	out, err := s.Trace(context.Background(), api.TraceRequest{Host: "http://example.com"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out.Verdict != "ok" || len(out.Failures) != 1 || out.Failures[0].Count != 1 ||
+		out.Failures[0].Host != "chatgpt.com" || len(s.reqs.probes) != 1 {
+		t.Fatalf("unexpected history after success: %+v", out)
 	}
 }
 

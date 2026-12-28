@@ -56,7 +56,7 @@ func networkRoutingCommands() []*Command {
 		},
 		{
 			Noun: "net", Verb: "trace",
-			Summary: "link diagnosis for one host: DNS, the rule it hits, group and node, exit, segment timings, recent failures",
+			Summary: "link diagnosis for one host: DNS, rule, group and node, exit, timings, failed connections and probes in the last 15 minutes",
 			Flags: []FlagSpec{
 				{Name: "host", Kind: KindString, Required: true, Usage: "domain, IP or URL, e.g. chatgpt.com"},
 				{Name: "port", Kind: KindInt, Usage: "destination port (default 443, 80 for an http:// URL)"},
