@@ -44,8 +44,12 @@ func TestWindowGeomRoundTrip(t *testing.T) {
 	if err := SaveWindowGeom(path, want); err != nil {
 		t.Fatal(err)
 	}
-	if info, err := os.Stat(path); err != nil || info.Mode().Perm() != 0o600 {
-		t.Errorf("mode = %v, %v; want 0600", info.Mode().Perm(), err)
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if os.PathSeparator == '/' && info.Mode().Perm() != 0o600 {
+		t.Errorf("mode = %v; want 0600", info.Mode().Perm())
 	}
 	got, ok := LoadWindowGeom(path)
 	if !ok || got != want {
@@ -57,4 +61,23 @@ func TestWindowGeomRoundTrip(t *testing.T) {
 	if _, ok := LoadWindowGeom(path); ok {
 		t.Error("torn file reported ok")
 	}
+}
+
+func TestConcurrentSaveWindowGeom(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "window.json")
+	for i := range 16 {
+		t.Run("save", func(t *testing.T) {
+			t.Parallel()
+			g := WindowGeom{Rect: Rect{X: i, Width: 900 + i, Height: 600}}
+			if err := SaveWindowGeom(path, g); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+	t.Cleanup(func() {
+		g, ok := LoadWindowGeom(path)
+		if !ok || g.Width != 900+g.X || g.Height != 600 {
+			t.Errorf("invalid saved geometry: %+v", g)
+		}
+	})
 }

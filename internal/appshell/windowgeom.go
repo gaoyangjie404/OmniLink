@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"sync"
 )
 
 // Rect is a rectangle in logical (DIP) screen coordinates, the same
@@ -86,6 +87,9 @@ func LoadWindowGeom(path string) (g WindowGeom, ok bool) {
 	return g, true
 }
 
+// Overlapping replacements of the same window.json can fail on Windows.
+var windowSaveMu sync.Mutex
+
 // SaveWindowGeom writes g to path (0600, via a temp file and rename so
 // a crash mid-write cannot leave a torn file).
 func SaveWindowGeom(path string, g WindowGeom) error {
@@ -93,9 +97,20 @@ func SaveWindowGeom(path string, g WindowGeom) error {
 	if err != nil {
 		return err
 	}
-	tmp := filepath.Join(filepath.Dir(path), ".window-geom.tmp")
-	if err := os.WriteFile(tmp, append(raw, '\n'), 0o600); err != nil {
+	windowSaveMu.Lock()
+	defer windowSaveMu.Unlock()
+
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".window-geom-*.tmp")
+	if err != nil {
 		return err
 	}
-	return os.Rename(tmp, path)
+	defer os.Remove(tmp.Name())
+	if _, err := tmp.Write(append(raw, '\n')); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), path)
 }
