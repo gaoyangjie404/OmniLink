@@ -5,6 +5,7 @@ import { useApp } from "../state";
 import { useT } from "../i18n";
 import { usePrivacy } from "../privacy";
 import { mainGroup } from "../simple";
+import { TraceSites } from "./TraceSites";
 import { Modal, PageHeader, useToast } from "../components/ui";
 
 const chips = [
@@ -94,7 +95,7 @@ export default function Trace() {
       await api.addRule(confirm.rule);
       toast.ok(t("trace.fix.done", { host: pv.host(confirm.failure.host) }));
       setConfirm(null);
-      if (r) void run(r.host);
+      if (r) void run(`${r.scheme}://${r.host.includes(":") ? "[" + r.host + "]" : r.host}:${r.port}`);
     } catch (e) {
       toast.fail(e);
     } finally {
@@ -138,20 +139,13 @@ export default function Trace() {
             {busy ? t("trace.running") : t("trace.start")}
           </button>
           <div className="flex flex-wrap items-center gap-1.5">
-            {chips.map((c) => (
-              <button
-                key={c.host}
-                className="rounded-full bg-fg/[0.06] px-3 py-1.5 text-[13px] text-fg/80 transition-colors hover:bg-fg/[0.11] hover:text-fg"
-                onClick={() => {
-                  setInput(c.host);
-                  void run(c.host);
-                }}
-              >
-                {c.label}
-              </button>
-            ))}
+            <TraceSites defaults={chips} busy={busy} onRun={(host) => {
+              setInput(host);
+              void run(host);
+            }} />
             {r && r.failures.length > 0 && (
               <button
+                disabled={busy}
                 className="rounded-full bg-warn/15 px-3 py-1.5 text-[13px] font-medium text-warn transition-colors hover:bg-warn/25"
                 onClick={() => {
                   setInput(r.failures[0].host);

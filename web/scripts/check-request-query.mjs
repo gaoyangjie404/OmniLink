@@ -2,9 +2,10 @@
 // (internal/daemon/testdata/request_query.json), so the page and the API
 // search the same way. node scripts/check-request-query.mjs
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
-const out = await build({ entryPoints: [new URL("../src/requests.ts", import.meta.url).pathname], bundle: true, format: "esm", write: false, platform: "node" });
+const out = await build({ entryPoints: [fileURLToPath(new URL("../src/requests.ts", import.meta.url))], bundle: true, format: "esm", write: false, platform: "node" });
 const mod = await import("data:text/javascript;base64," + Buffer.from(out.outputFiles[0].text).toString("base64"));
 const tc = JSON.parse(readFileSync(new URL("../../internal/daemon/testdata/request_query.json", import.meta.url), "utf8"));
 let bad = 0;

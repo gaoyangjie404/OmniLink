@@ -274,6 +274,11 @@ purple in enhanced (TUN) mode, which wins when both are on.
 
 ### Link diagnosis and privacy mode (v0.7.6)
 
+Choose **Add website** in Link diagnosis to save a shortcut and diagnose
+it immediately. Enter a domain, IP or HTTP(S) URL and an optional name.
+Shortcuts stay in this browser or desktop app. Only the scheme, host and
+port are used for the request. Click × to remove a custom shortcut.
+
 **Link diagnosis** (More → Link diagnosis) follows one domain or IP from
 this computer to the exit: the DNS plan and live answer, the rule it hits,
 the outbound group and node, the measured exit, and segment timings

@@ -271,6 +271,7 @@ rules:
       };
     }
     for (const theme of THEMES) for (const width of WIDTHS) await sweep(browser, base, theme, width, shots);
+    await traceSites(browser, base);
     await accentChecks(browser, base, api, shots);
     await interactions(browser, base, api, shots);
     await languageAndKeys(browser, base, api, shots);
@@ -387,7 +388,7 @@ function watch(page, where) {
   return problems;
 }
 
-async function newPage(browser, base, theme, width, where) {
+async function newPage(browser, base, theme, width, where, initial = "home") {
   const ctx = await browser.newContext({ viewport: { width, height: 800 }, colorScheme: theme });
   await ctx.addInitScript(
     ([th]) => {
@@ -399,7 +400,9 @@ async function newPage(browser, base, theme, width, where) {
   );
   const page = await ctx.newPage();
   const problems = watch(page, where);
-  await page.goto(`${base}/#home`);
+  // The standalone daemon has no desktop window to update.
+  await page.route("**/v1/app/theme", (route) => route.fulfill({ json: { theme } }));
+  await page.goto(`${base}/#${initial}`);
   await page.waitForSelector("main");
   return { ctx, page, problems };
 }
@@ -2615,6 +2618,46 @@ async function listenersAndSubRules(browser, base, api, shots) {
     await ctx.close();
     const now = await api("GET", "/v1/profile?secrets=true").catch(() => undefined);
     if (now) await api("PUT", "/v1/profile", { yaml: saved.yaml, revision: now.revision }).catch(() => {});
+  }
+}
+
+async function traceSites(browser, base) {
+  const name = "Link diagnosis custom website";
+  const { ctx, page, problems } = await newPage(browser, base, "light", 860, () => name, "trace");
+  try {
+    page.setDefaultTimeout(25000);
+    const button = (name) => page.getByRole("button", { name, exact: true });
+    const ready = () => page.locator("[data-trace-page] button:enabled").filter({ hasText: "ChatGPT" }).waitFor();
+    await ready();
+    await button("Add website").click();
+    const modal = page.getByRole("dialog");
+    const address = modal.getByLabel("Website address");
+    const submit = button("Add and diagnose");
+    for (const invalid of ["https://CHATGPT.com:443/", "ftp://example.com", "https://user:pass@example.com", "example.com:99999"]) {
+      await address.fill(invalid);
+      if (!(await submit.isDisabled())) throw new Error("invalid or duplicate site accepted");
+    }
+    await address.fill("http://EXAMPLE.com:8080/path?private=1#fragment");
+    await modal.getByLabel("Website name (optional)").fill("Example test");
+    const diagnosed = page.waitForResponse((res) => res.url().endsWith("/v1/trace") && res.request().postDataJSON()?.host === "http://example.com:8080");
+    await submit.click();
+    const result = await (await diagnosed).json();
+    if (result.host !== "example.com" || result.port !== 8080 || result.scheme !== "http") throw new Error("wrong trace target");
+    await ready();
+    await page.reload();
+    await ready();
+    await button("Example test").click();
+    await ready();
+    await button("Remove Example test").click();
+    await page.reload();
+    await ready();
+    if (await button("Example test").count()) throw new Error("removed site persisted");
+    if (problems.length) throw new Error(problems.join("; "));
+    ok(name);
+  } catch (e) {
+    bad(name, e.message);
+  } finally {
+    await ctx.close();
   }
 }
 
