@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PlanBar, urgent } from "../components/SubPlan";
-import { ArrowDown, ArrowUp, BarChart3, Check, ChevronRight, ClipboardPaste, Cpu, FileCode2, Gauge, Globe2, Loader2, MemoryStick, Pencil, Play, Plus, Power, RefreshCw, Rss, Stethoscope, Trash2, Waves, Zap } from "lucide-react";
-import { api, type Diagnosis, type ExitInfo, type Probe, type SiteResult } from "../api";
+import { ArrowDown, ArrowUp, BarChart3, Check, ChevronRight, ClipboardPaste, Cpu, FileCode2, Pause, Globe2, Loader2, MemoryStick, Pencil, Play, Plus, Power, RefreshCw, Rss, Stethoscope, Trash2, Waves, Zap } from "lucide-react";
+import { api, type Diagnosis, type ExitInfo, type Probe, type Subscription, type SiteResult } from "../api";
 import { goTo, useApp, useTraffic } from "../state";
 import { useT } from "../i18n";
 import { bytes, speed } from "../format";
@@ -24,6 +24,7 @@ export default function Home() {
   const pv = usePrivacy();
   const { status, refresh, delays, regions } = useApp();
   const traffic = useTraffic();
+  const subs = usePoll(api.subscriptions, 30000, !status?.nodes).data;
   const { t, lang } = useT();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -190,18 +191,22 @@ export default function Home() {
   const mode = modes.find((m) => m.value === status.mode) ?? modes[0];
 
   const proxy = proxyAddresses(status);
+  const actionLabel = t(active ? "home.pause" : paused ? "home.resume" : "home.turnOn");
+  const action = (
+    <button className="dash-action" onClick={toggle} disabled={busy} aria-label={actionLabel} title={actionLabel}>
+      {busy ? <Loader2 className="animate-spin" /> : active ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
+    </button>
+  );
   const toggleSysProxy = async (v: boolean) => {
     try { await api.systemProxy(v); refresh(); } catch (e) { toast.fail(e); }
   };
   return (
     <div className="page-scroll flex min-h-0 flex-1 flex-col overflow-y-auto">
       <div className="drag h-2 shrink-0" />
-      <div className="mx-auto flex w-full max-w-[1500px] flex-col gap-6 px-10 pb-8 pt-1">
+      <div className="mx-auto flex w-full dashboard max-w-[1500px] flex-col gap-4 px-6 pb-8 pt-1">
         <HelperStaleBanner />
         <div className="flex items-center gap-4">
-          {/* No connection state beside the title: it shows in one place,
-              under the mark at the top of the sidebar rail. */}
-          <h1 className="text-[34px] font-semibold tracking-tight">{t("home.dashboard")}</h1>
+          <h1 className="text-[28px] font-semibold tracking-tight">{t("home.dashboard")}</h1>
           <div className="ml-auto">
             {!on ? (
               <button className="btn-primary h-11 px-6 text-[15px] font-semibold shadow-card" onClick={toggle} disabled={busy}>
@@ -221,64 +226,9 @@ export default function Home() {
             {freeListen && <button className="btn-ghost h-7 px-2.5 text-[13px]" disabled={busy} onClick={useFreePort}>{t("home.useFreePort", { port: freeListen.split(":").pop() ?? freeListen })}</button>}
           </p>
         )}
-        {/* FlClash-style dashboard: speed chart + switch cards */}
-        <div className="grid shrink-0 grid-cols-[1.55fr_1fr] gap-6">
-          <section className="card flex min-h-[212px] flex-col p-6">
-            <div className="flex items-center justify-between">
-              <span className="flex items-center gap-2 text-[17px] font-semibold"><Gauge size={16} />{t("home.speed")}</span>
-              <span className="flex gap-4 font-mono text-[13px] tabular-nums text-muted">
-                <span className="flex items-center gap-1"><ArrowUp size={12} />{on && traffic ? speed(traffic.up_bps ?? 0) : "—"}</span>
-                <span className="flex items-center gap-1"><ArrowDown size={12} />{on && traffic ? speed(traffic.down_bps ?? 0) : "—"}</span>
-              </span>
-            </div>
-            <div className="mt-3 flex-1"><Spark history={on ? traffic?.history ?? [] : []} height={124} id="home-spark" /></div>
-            <div className="mt-2 flex items-center justify-between text-[12.5px] text-muted">
-              <span>{paused ? t("home.pausedBodyMode") : on ? (direct ? t("home.usingDirect") : place ? t("home.using", { place: isAuto ? t("home.autoPlace", { place: pv.name(place.place) }) : pv.name(place.place) }) : t("home.usingUnknown")) : t("home.tapToConnect")}</span>
-              {active && !direct && <span className={`rounded-full bg-fg/[0.05] px-2.5 py-0.5 text-[13px] font-semibold ${qualityTone}`}>{qualityText}{d?.ms ? ` · ${d.ms} ms` : ""}</span>}
-            </div>
-          </section>
-          <div className="flex flex-col gap-4">
-            <section className="card flex flex-1 flex-col p-6" data-sysproxy-card>
-              <div className="flex items-center gap-2 text-[17px] font-semibold"><Globe2 size={16} />{t("ov.sysproxy")}</div>
-              <div className="mt-2 flex items-end justify-between gap-3">
-                <span className="text-[13px] text-muted">OmniLink · <span className="font-mono tabular-nums">{pv.text(proxy.local)}</span></span>
-                <Switch label={t("ov.sysproxy")} on={proxy.on} disabled={!status.system_proxy || !status.running} onChange={toggleSysProxy} />
-              </div>
-              {proxy.external && <div className="mt-2 break-all text-[13px] text-muted">{t("home.otherProxy", { addr: pv.text(proxy.active) })}</div>}
-              {/* Outbound mode lives here now, as a row of pills under the
-                  system proxy switch; each pill's tooltip says what it does. */}
-              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line/70 pt-3.5" data-outbound-pills>
-                <span className="mr-1 text-[13px] text-muted">{t("home.outbound")}</span>
-                {modes.map((m) => (
-                  <button
-                    key={m.value}
-                    onClick={() => setMode(m.value)}
-                    aria-current={mode.value === m.value ? "true" : undefined}
-                    title={m.body}
-                    className={`rounded-full px-4 py-1.5 text-[14px] font-medium transition-colors ${
-                      mode.value === m.value ? "bg-[rgb(var(--sub-active))] text-[rgb(var(--sub-active-on))]" : "bg-fg/[0.06] text-muted hover:bg-fg/[0.1] hover:text-fg"
-                    }`}
-                  >
-                    {m.label}
-                  </button>
-                ))}
-              </div>
-              {status.network_policy && <button className="mt-2 self-start text-left text-[12.5px] text-accent2 hover:underline" onClick={() => goTo("settings")}>{t("home.byNetwork", { name: pv.name(status.network_policy) })}</button>}
-            </section>
-            {!server && (
-              <section className="card flex flex-1 flex-col justify-between p-6" title={t(tunUnavailable ? tunUnavailableHint : status.helper_setup ? "tun.hintManual" : "tun.hint")}>
-                <div className="flex items-center gap-2 text-[17px] font-semibold"><Waves size={16} />{t("tun.title")}</div>
-                <div className="mt-2 flex items-end justify-between gap-3">
-                  <span className="text-[13px] text-muted">{tunUnavailable ? t(tunUnavailableHint) : needsManualHelper(status) ? <button className="text-left text-accent2 hover:underline" onClick={() => goTo("settings")}>{t("tun.manualShort")}</button> : t("tun.short")}</span>
-                  {tunUnavailable ? <Switch label={t("tun.title")} on={false} disabled onChange={() => {}} /> : <EnhancedSwitch />}
-                </div>
-              </section>
-            )}
-          </div>
-        </div>
-        {/* Current line · exit / core / traffic, then LAN / memory / sites */}
-        <div className="grid shrink-0 grid-cols-3 gap-6">
+        <div className="dash-grid">
           <ExitCard
+            action={action}
             node={active && !direct && node && node !== "REJECT" ? node : ""}
             label={direct ? t("home.noLine") : (node && status.nicknames?.[node]) || place?.label ? pv.name((node && status.nicknames?.[node]) || place?.label || "") : "—"}
             sub={direct ? t("home.noLineHint") : isAuto ? t("home.auto") : undefined}
@@ -287,7 +237,73 @@ export default function Home() {
             startedAt={on ? status.started_at : undefined}
             pickLine={active && (direct || q === "down") ? t(direct ? "home.pickLine" : "home.switchLine") : undefined}
           />
+          {(["up", "down"] as const).map((dir) => {
+            const upload = dir === "up";
+            const Icon = upload ? ArrowUp : ArrowDown;
+            const rate = on && traffic ? speed((upload ? traffic.up_bps : traffic.down_bps) ?? 0) : "—";
+            const [amount, unit] = rate.split(" ");
+            return (
+              <section key={dir} className="card speed-card" data-direction={dir}>
+                <h2><Icon size={18} />{t(upload ? "ov.upload" : "ov.download")}</h2>
+                <div className="mt-2 tabular-nums"><strong>{amount}</strong> <span className="text-sm text-muted">{unit}</span></div>
+                <div className="text-[13px] text-muted">{t("home.trafficStats")} · {traffic ? bytes((upload ? traffic.up_total : traffic.down_total) ?? 0) : "—"}</div>
+                <div className="mt-auto pt-3"><Spark channel={dir} history={on ? traffic?.history ?? [] : []} height={62} id={"speed-" + dir} /></div>
+              </section>
+            );
+          })}
+          <section className="card dash-mode flex flex-col justify-center p-4">
+              <div className="flex flex-wrap items-center gap-2" data-outbound-pills>
+                <span className="mr-auto text-[15px] font-semibold">{t("home.outbound")}</span>
+                {modes.map((m) => (
+                  <button
+                    key={m.value}
+                    onClick={() => setMode(m.value)}
+                    aria-current={mode.value === m.value ? "true" : undefined}
+                    title={m.body}
+                    className={`rounded-full px-4 py-1.5 text-[14px] font-medium transition-colors ${
+                      mode.value === m.value ? "bg-accent text-bg" : "bg-fg/[0.06] text-muted hover:bg-fg/[0.1] hover:text-fg"
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+              {status.network_policy && <button className="mt-2 self-start text-left text-[12.5px] text-accent2 hover:underline" onClick={() => goTo("settings")}>{t("home.byNetwork", { name: pv.name(status.network_policy) })}</button>}
+            </section>
+            <section className="card dash-switch flex flex-col justify-center p-4" data-sysproxy-card>
+              <div className="flex items-center gap-2 text-[15px] font-semibold"><Globe2 size={16} />{t("ov.sysproxy")}</div>
+              <div className="mt-1 flex items-center justify-between gap-3">
+                <span className="text-[13px] text-muted"><span className="font-mono tabular-nums">{pv.text(proxy.local)}</span></span>
+                <Switch label={t("ov.sysproxy")} on={proxy.on} disabled={!status.system_proxy || !status.running} onChange={toggleSysProxy} />
+              </div>
+              {proxy.external && <div className="mt-2 break-all text-[13px] text-muted">{t("home.otherProxy", { addr: pv.text(proxy.active) })}</div>}
+            </section>
+            {!server && (
+              <section className="card dash-switch flex flex-col justify-center p-4" title={t(tunUnavailable ? tunUnavailableHint : status.helper_setup ? "tun.hintManual" : "tun.hint")}>
+                <div className="flex items-center gap-2 text-[15px] font-semibold"><Waves size={16} />{t("tun.title")}</div>
+                <div className="mt-1 flex items-center justify-between gap-3">
+                  <span className="text-[13px] text-muted">{tunUnavailable ? t(tunUnavailableHint) : needsManualHelper(status) ? <button className="text-left text-accent2 hover:underline" onClick={() => goTo("settings")}>{t("tun.manualShort")}</button> : t("tun.short")}</span>
+                  {tunUnavailable ? <Switch label={t("tun.title")} on={false} disabled onChange={() => {}} /> : <EnhancedSwitch />}
+                </div>
+              </section>
+            )}
+        </div>
+        <div className="dash-info flex flex-wrap items-center gap-2 text-[13px] text-muted">
+              <span>{paused ? t("home.pausedBodyMode") : on ? (direct ? t("home.usingDirect") : place ? t("home.using", { place: isAuto ? t("home.autoPlace", { place: pv.name(place.place) }) : pv.name(place.place) }) : t("home.usingUnknown")) : t("home.tapToConnect")}</span>
+              {active && !direct && <span className={`rounded-full bg-fg/[0.05] px-2.5 py-0.5 text-[13px] font-semibold ${qualityTone}`}>{qualityText}{d?.ms ? ` · ${d.ms} ms` : ""}</span>}
+        </div>
+        <div className="dash-grid dash-details">
           <CoreInfo />
+          <PlanSummary subs={subs} />
+          <SiteTest on={on} mode={status.mode} />
+          <MemoryCard />
+        </div>
+        <div className="dash-lists grid h-[228px] shrink-0 grid-cols-[1.55fr_1fr] gap-4">
+          <OnlineApps />
+          <GroupSummary />
+        </div>
+        <div className="grid shrink-0 grid-cols-1 gap-4 min-[960px]:grid-cols-3">
+          <LanCard on={on} />
           <section className="card flex flex-col p-6">
             <div className="flex items-center justify-between text-[17px] font-semibold">
               <span className="flex items-center gap-2"><BarChart3 size={16} />{t("home.trafficStats")}</span>
@@ -299,21 +315,12 @@ export default function Home() {
               <div className="flex items-center justify-between"><span className="text-muted">{t("net.activeConns")}</span><span className="font-mono tabular-nums">{on && traffic ? traffic.connections : "—"}</span></div>
             </div>
           </section>
-          <LanCard on={on} />
-          <MemoryCard />
-          <SiteTest on={on} mode={status.mode} />
+          <Fastest />
         </div>
         {status.core !== "xray" && status.core !== "concord" && <ElevateBanner />}
-        {/* Network check (left, same width as the line card) and core info */}
         <NetCheck on={on} lineDown={active && !direct && q === "down"} />
 
-        <Stats />
-
-        {/* Fills the rest of the window; each list scrolls on its own. */}
-        <div className="grid h-[320px] shrink-0 grid-cols-2 gap-6">
-          <Fastest />
-          <OnlineApps />
-        </div>
+        <Stats subs={subs} />
       </div>
     </div>
   );
@@ -413,7 +420,7 @@ function Fastest() {
     }
   };
   return (
-    <section className="card flex min-h-0 flex-col p-4">
+    <section className="card flex max-h-[350px] min-h-0 flex-col p-4">
       <div className="flex items-center justify-between text-[13px] text-muted">
         {t("home.fastest")}
         <span className="flex items-center gap-3">
@@ -464,6 +471,46 @@ function Fastest() {
   );
 }
 
+// Show the active plan here. Stats below still highlights the most urgent plan.
+function PlanSummary({ subs }: { subs?: Subscription[] }) {
+  const { t } = useT();
+  const pv = usePrivacy();
+  const plan = subs?.find((s) => s.active);
+  const nodes = plan?.nodes ?? subs?.reduce((n, sub) => n + sub.nodes, 0);
+  return (
+    <section className="card p-4">
+      <button className="flex w-full items-center gap-2 font-semibold" onClick={() => goTo("subscriptions")}>
+        <Rss size={16} />{t("nav.subscriptions")}<ChevronRight size={16} className="ml-auto" />
+      </button>
+      <div className="my-3 truncate text-[18px] font-semibold">{plan ? pv.name(plan.name) : (subs?.length ?? "—") + " " + t("home.stat.subs", { n: subs?.length ?? "—" })}</div>
+      {plan?.usage ? <PlanBar usage={plan.usage} compact /> : <span className="text-sm text-muted">{nodes ?? "—"} {t("home.stat.nodes", { n: nodes ?? "—" })}</span>}
+    </section>
+  );
+}
+
+function GroupSummary() {
+  const { status } = useApp();
+  const { t } = useT();
+  const pv = usePrivacy();
+  return (
+    <section className="card flex min-h-0 flex-col p-4">
+      <button className="flex items-center gap-2 font-semibold" onClick={() => goTo("policies")}>
+        <Globe2 size={16} />{t("nav.policies")}<ChevronRight size={16} />
+      </button>
+      <div className="mt-2 min-h-0 space-y-1.5 overflow-y-auto">
+        {(status?.groups ?? []).map((g) => (
+          <button key={g.name} className="flex w-full items-center gap-2 rounded-xl bg-fg/[0.04] px-3 py-2.5 text-sm hover:bg-accent/10" onClick={() => goTo("policies")}>
+            <span className="flex-1 truncate text-left font-medium">{pv.name(g.name)}</span>
+            <span className="max-w-[48%] truncate text-muted">{pv.name(g.now || g.selected || "—")}</span>
+            <ChevronRight size={14} />
+          </button>
+        ))}
+        {!status?.groups?.length && <span className="text-muted">—</span>}
+      </div>
+    </section>
+  );
+}
+
 // OnlineApps: apps using the network now and where they go.
 function OnlineApps() {
   const pv = usePrivacy();
@@ -474,7 +521,7 @@ function OnlineApps() {
     .sort((a, b) => Date.parse(b.last_seen) - Date.parse(a.last_seen));
   return (
     <section className="card flex min-h-0 flex-col p-4">
-      <div className="flex items-center justify-between text-[13px] text-muted">
+      <div className="flex items-center justify-between font-semibold">
         {t("home.onlineApps")}
         <button className="flex items-center text-accent2 hover:underline" onClick={() => goTo("apps")}>
           {t("home.all")} <ChevronRight size={14} />
@@ -487,8 +534,9 @@ function OnlineApps() {
           return (
             <div key={a.path} className="flex h-[42px] items-center gap-3 px-2">
               <AppIcon app={a} size={24} />
-              <span className="min-w-0 flex-1 truncate text-[14px]">{a.name}</span>
-              <span className="flex shrink-0 items-center gap-1.5 text-[12.5px] text-muted">
+              <span className="min-w-0 flex-1 truncate text-[14px]">{pv.name(a.name)}</span>
+              <span className="min-w-0 flex-1 truncate text-[13px] text-muted">{pv.host(a.last_host || "")}</span>
+              <span className="flex max-w-[32%] truncate items-center gap-1.5 text-[12.5px] text-muted">
                 {p && !pv.privacy ? <Flag code={p.code} size={14} /> : null}
                 {p ? pv.name(p.place) : a.via ? t("apps.viaDirect") : ""}
               </span>
@@ -501,11 +549,10 @@ function OnlineApps() {
 }
 
 // Stats: subscriptions, nodes, countries and apps at a glance.
-function Stats() {
+function Stats({ subs }: { subs?: Subscription[] }) {
   const pv = usePrivacy();
   const { status, regions } = useApp();
   const { t, lang } = useT();
-  const subs = usePoll(api.subscriptions, 30000).data;
   const plan = urgent(subs);
   const apps = usePoll(api.apps, 10000).data?.apps.filter((a) => !a.background);
   const group = mainGroup(status);
@@ -664,10 +711,11 @@ export function maskIP(ip: string) {
 // grade. With no line in use it shows the direct exit instead. Privacy
 // mode masks the address, operator and place. Anything the check has not
 // measured reads as unknown rather than guessed.
-function ExitCard({ node, label, sub, ms, active, startedAt, pickLine }: { node: string; label: string; sub?: string; ms?: number; active: boolean; startedAt?: string; pickLine?: string }) {
+function ExitCard({ action, node, label, sub, ms, active, startedAt, pickLine }: { action: React.ReactNode; node: string; label: string; sub?: string; ms?: number; active: boolean; startedAt?: string; pickLine?: string }) {
   const pv = usePrivacy();
   const { t, lang } = useT();
   const hidden = pv.privacy;
+  const { status } = useApp();
   const [info, setInfo] = useState<ExitInfo>();
   const [busy, setBusy] = useState(false);
   const [, setTick] = useState(0);
@@ -715,6 +763,7 @@ function ExitCard({ node, label, sub, ms, active, startedAt, pickLine }: { node:
   const uptime = startedAt ? formatUptime(Date.now() - Date.parse(startedAt)) : "—";
   return (
     <section className="card flex flex-col p-6 transition-shadow has-[[data-line-card]:hover]:shadow-[0_0_0_1px_rgb(var(--accent2)/0.5)]" data-exit-card>
+      <div className="dash-art">{action}</div>
       <div className="flex items-center justify-between text-[17px] font-semibold">
         <span className="flex items-center gap-2">
           <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${active ? "bg-good" : "bg-fg/25"}`} aria-hidden />
@@ -724,9 +773,9 @@ function ExitCard({ node, label, sub, ms, active, startedAt, pickLine }: { node:
           {t("home.change")} <ChevronRight size={14} />
         </button>
       </div>
-      <div className="mt-3 inline-flex max-w-full self-start rounded-full bg-fg/[0.06] px-3.5 py-1.5 text-[14px] font-medium">
+      <div className="exit-line mt-3 inline-flex max-w-full self-start rounded-full bg-fg/[0.06] px-3.5 py-1.5 text-[14px] font-medium">
         <span className="truncate">
-          {node ? label : t("home.exitDirect")}
+          {!status?.running ? t("home.notConnected") : node ? label : t("home.exitDirect")}
           {node && ms ? ` · ${ms} ms` : ""}
         </span>
       </div>
@@ -755,7 +804,7 @@ function ExitCard({ node, label, sub, ms, active, startedAt, pickLine }: { node:
           </div>
         </div>
       </div>
-      <div className="mt-auto flex items-center gap-1.5 pt-4 text-[12.5px] text-muted">
+      <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-3 text-[12.5px] text-muted">
         <span className="min-w-0 truncate" title={org && !hidden ? org : undefined}>
           {t("home.exitOrg")} {org ? (hidden ? "••••" : org) : t("home.exitType.unknown")}
         </span>
@@ -800,22 +849,22 @@ function MemoryCard() {
         <span className="text-[32px] font-semibold leading-none tabular-nums tracking-tight">{mb(total)}</span>
         <span className="text-[14px] font-medium text-muted">MB</span>
       </div>
-      <div className="mt-4 flex h-2 overflow-hidden rounded-full bg-bad/15" aria-hidden>
+      <div className="mt-4 flex h-2 overflow-hidden rounded-full bg-accent/15" aria-hidden>
         {total !== undefined && total > 0 && (
           <>
-            <span className="bg-bad" style={{ width: `${appPct}%` }} />
-            {(core ?? 0) > 0 && <span className="bg-bad/40" style={{ width: `${100 - appPct}%` }} />}
+            <span className="bg-accent" style={{ width: `${appPct}%` }} />
+            {(core ?? 0) > 0 && <span className="bg-accent/40" style={{ width: `${100 - appPct}%` }} />}
           </>
         )}
       </div>
       <div className="mt-4 space-y-2 text-[14px]">
         <div className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-bad" aria-hidden />
+          <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-accent" aria-hidden />
           <span className="text-muted">{t("home.memoryApp")}</span>
           <span className="tabular-nums">{app === undefined ? "—" : `${mb(app)} MB`}</span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-bad/40" aria-hidden />
+          <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-accent/40" aria-hidden />
           <span className="text-muted">
             {t("home.memoryCore")}
             {mem && !mem.core_builtin && mem.core_name ? ` · ${mem.core_name}` : ""}
@@ -888,6 +937,7 @@ function LanCard({ on }: { on: boolean }) {
 // core has been up and how many rules are in force. Every value comes
 // from GET /v1/status; uptime ticks once a second from started_at.
 function CoreInfo() {
+  const settings = usePoll(api.settings, 30000).data;
   const pv = usePrivacy();
   const { status } = useApp();
   const { t } = useT();
@@ -900,7 +950,7 @@ function CoreInfo() {
   }, [startedAt]);
   if (!status) return null;
   const coreName = status.core === "mihomo" ? "Mihomo" : status.core === "xray" ? "Xray" : status.core === "concord" ? "Concord" : status.core;
-  const version = status.core_version ? `${status.core_version.startsWith("v") ? "" : "v"}${status.core_version} ${coreName}` : coreName;
+  const version = status.core_version && status.core_version !== "unknown" ? `${status.core_version.startsWith("v") ? "" : "v"}${status.core_version} ${coreName}` : coreName;
   const listen = status.listen || "";
   const port = listen.split(":").pop() ?? "";
   const sysAddr = proxyAddresses(status).active;
@@ -909,6 +959,7 @@ function CoreInfo() {
     [t("home.coreVersion"), version],
     [t("home.sysProxyAddr"), sysAddr ? pv.text(sysAddr) : "—"],
     [t("home.mixedPort"), port || "—"],
+    ...(settings?.http_listen ? [[settings.http_listen === "127.0.0.1:7897" ? "Codex" : t("set.http"), settings.http_listen.split(":").pop() || "—"] as [string, string]] : []),
     [t("home.uptime"), uptime],
     [t("home.rulesCount"), status.rules !== undefined ? String(status.rules) : "—"],
   ];
@@ -919,7 +970,7 @@ function CoreInfo() {
         {rows.map(([name, value]) => (
           <div key={name} className="flex items-baseline justify-between gap-2 py-0.5">
             <span className="truncate">{name}</span>
-            <span className="shrink-0 font-mono tabular-nums text-fg">{value}</span>
+            <span className="max-w-[65%] truncate tabular-nums text-fg" title={value}>{value}</span>
           </div>
         ))}
       </div>
@@ -1061,22 +1112,22 @@ function SiteTest({ on, mode }: { on: boolean; mode: string }) {
             className="flex items-center gap-1 text-[13px] text-accent2 hover:underline disabled:opacity-50 disabled:no-underline"
             onClick={() => run(sites)}
             disabled={!on || busy}
-            data-site-retest
+            title={t("home.site.again")} aria-label={t("home.site.again")} data-site-retest
           >
             <RefreshCw size={12} className={busy ? "animate-spin" : ""} />
-            {t("home.site.again")}
+            <span>{t("home.site.again")}</span>
           </button>
           <button
             className="flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-[13px] font-medium transition-colors hover:bg-fg/[0.05]"
             onClick={openEdit}
-            data-site-edit
+            title={t("home.site.edit")} aria-label={t("home.site.edit")} data-site-edit
           >
             <Pencil size={12} />
-            {t("home.site.edit")}
+            <span>{t("home.site.edit")}</span>
           </button>
         </span>
       </div>
-      <div className="mt-2 flex-1">
+      <div className="mt-2 max-h-[145px] flex-1 overflow-y-auto">
         {sites.length === 0 && <p className="pt-2 text-[13px] text-muted">{t("home.site.empty")}</p>}
         {sites.map((site, i) => {
           const r = results[site.host];

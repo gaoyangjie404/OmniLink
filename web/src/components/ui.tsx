@@ -13,7 +13,7 @@ export function Switch({ on, onChange, disabled, label }: { on: boolean; onChang
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!on)}
-      className={`relative h-[30px] w-[54px] shrink-0 rounded-full transition-colors disabled:opacity-50 ${on ? "bg-fg" : "bg-fg/15"}`}
+      className={`relative h-[30px] w-[54px] shrink-0 rounded-full transition-colors disabled:opacity-50 ${on ? "bg-accent" : "bg-fg/20"}`}
     >
       <span className={`absolute top-[3px] h-[24px] w-[24px] rounded-full shadow transition-all ${on ? "left-[27px] bg-bg" : "left-[3px] bg-white"}`} />
     </button>

@@ -48,7 +48,7 @@ export function syncAppTheme(t: Theme = getTheme()) {
 // as it is in light and in dark mode (index.css has the same values).
 export type Accent = "mist" | "sage" | "mint" | "clay" | "mono";
 export const accents: { id: Accent; light: string; dark: string }[] = [
-  { id: "mist", light: "95 115 134", dark: "152 174 198" },
+  { id: "mist", light: "9 91 220", dark: "132 180 255" },
   { id: "sage", light: "94 118 101", dark: "150 182 158" },
   { id: "mint", light: "83 119 116", dark: "142 186 180" },
   { id: "clay", light: "138 105 88", dark: "212 170 148" },

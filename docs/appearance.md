@@ -1,7 +1,7 @@
 # Appearance
 
 Settings → **Appearance** sets light, dark or the computer's choice, and the
-**Accent colour**: the one colour on top of black, white and grey. It colours
+**Accent colour**: the highlight on cool neutral surfaces. It colours
 primary buttons, links, switches, the current item and the keyboard focus
 ring.
 
@@ -9,11 +9,11 @@ ring.
 
 | Accent | Light mode (RGB) | Dark mode (RGB) |
 | --- | --- | --- |
-| Mist blue (`mist`, default) | 95 115 134 | 152 174 198 |
+| Mist blue (`mist`, default) | 9 91 220 | 132 180 255 |
 | Sage (`sage`) | 94 118 101 | 150 182 158 |
 | Mint (`mint`) | 83 119 116 | 142 186 180 |
 | Clay (`clay`) | 138 105 88 | 212 170 148 |
-| Black and white only (`mono`) | the text colour, 18 18 20 | the text colour, 236 236 238 |
+| Black and white only (`mono`) | the text colour, 22 29 49 | the text colour, 237 241 253 |
 
 Each accent also has a second tone, `--accent2`: darker than the accent in
 light mode, lighter in dark mode. Two more tokens are built from them:
@@ -27,20 +27,12 @@ light mode, lighter in dark mode. Two more tokens are built from them:
   which left button text at about 3.7:1), the accent at 90% in dark mode,
   as before.
 
-Before LNK-84 the light accents were lighter (mist 116 140 164, sage 118 148
-126, mint 104 148 144, clay 182 138 116) and light text on an accent button
-reached only about 3:1. Dark mode looks exactly as before, checked by
-comparing screenshots of both versions pixel by pixel; only Settings →
-Appearance differs, where the swatches now show each colour's dark tone and
-the hint is new. Mono is unchanged too, except that a primary button under
-the pointer in light mode is now solid instead of 90%.
-
 ## Contrast
 
 WCAG 2 contrast ratios, rounded down. Normal text needs 4.5:1 (AA), the focus
-ring 3:1 against what is around it. The page is `--bg` (light 246 246 247,
-dark 10 10 11), the panel (cards, dialogs) `--panel` (light 255 255 255, dark
-22 22 24). Button text is `--bg` on the accent; under the pointer, `--bg` on
+ring 3:1 against what is around it. The page is `--bg` (light 244 246 253,
+dark 16 20 31), the panel (cards, dialogs) `--panel` (light 255 255 255, dark
+27 33 49). Button text is `--bg` on the accent; under the pointer, `--bg` on
 `--accent-hover` at its opacity over the panel or the page, whichever is
 lower. Ink is `--accent-ink`. The tint is the accent at 15% over the panel
 (selected states such as the Logs page's level badge). The focus ring is the
@@ -49,16 +41,16 @@ for reference only: the UI does not put `text-accent` on a tint.
 
 | Accent | Theme | Button text | Button text, hover | Accent text on panel | Accent text on page | Ink on panel | Ink on page | Ink on tint | accent2 on panel | accent2 on page | (accent text on tint) | Focus ring vs panel | Focus ring vs page |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| mist | light | 4.53 | 6.17 | 4.90 | 4.53 | 6.66 | 6.17 | 5.51 | 6.66 | 6.17 | 4.05 | 3.64 | 3.43 |
-| mist | dark | 8.67 | 7.15 | 7.92 | 8.67 | 7.92 | 8.67 | 6.07 | 10.13 | 11.10 | 6.07 | 6.04 | 6.46 |
-| sage | light | 4.56 | 6.17 | 4.93 | 4.56 | 6.66 | 6.17 | 5.51 | 6.66 | 6.17 | 4.08 | 3.66 | 3.45 |
-| sage | dark | 8.93 | 7.36 | 8.15 | 8.93 | 8.15 | 8.93 | 6.22 | 10.46 | 11.45 | 6.22 | 6.21 | 6.65 |
+| mist | light | 5.49 | 8.05 | 5.92 | 5.49 | 8.69 | 8.05 | 6.92 | 8.69 | 8.05 | 4.72 | 4.48 | 4.21 |
+| mist | dark | 8.71 | 7.25 | 7.60 | 8.71 | 7.60 | 8.71 | 5.64 | 9.70 | 11.11 | 5.64 | 5.89 | 6.59 |
+| sage | light | 4.57 | 6.17 | 4.93 | 4.57 | 6.66 | 6.17 | 5.51 | 6.66 | 6.17 | 4.08 | 3.66 | 3.45 |
+| sage | dark | 8.30 | 6.92 | 7.24 | 8.30 | 7.24 | 8.30 | 5.43 | 9.29 | 10.64 | 5.43 | 5.62 | 6.29 |
 | mint | light | 4.56 | 6.13 | 4.93 | 4.56 | 6.62 | 6.13 | 5.47 | 6.62 | 6.13 | 4.07 | 3.66 | 3.45 |
-| mint | dark | 9.26 | 7.62 | 8.46 | 9.26 | 8.46 | 9.26 | 6.41 | 10.64 | 11.65 | 6.41 | 6.42 | 6.88 |
+| mint | dark | 8.61 | 7.17 | 7.51 | 8.61 | 7.51 | 8.61 | 5.59 | 9.45 | 10.83 | 5.59 | 5.82 | 6.51 |
 | clay | light | 4.58 | 6.21 | 4.95 | 4.58 | 6.71 | 6.21 | 5.55 | 6.71 | 6.21 | 4.09 | 3.68 | 3.47 |
-| clay | dark | 9.40 | 7.73 | 8.58 | 9.40 | 8.58 | 9.40 | 6.49 | 10.65 | 11.67 | 6.49 | 6.51 | 6.97 |
-| mono | light | 17.32 | 17.32 | 18.71 | 17.32 | 18.71 | 17.32 | 13.57 | 18.71 | 17.32 | 13.57 | 12.14 | 11.46 |
-| mono | dark | 16.77 | 13.55 | 15.31 | 16.77 | 15.31 | 16.77 | 10.20 | 15.31 | 16.77 | 10.20 | 11.25 | 12.10 |
+| clay | dark | 8.73 | 7.26 | 7.62 | 8.73 | 7.62 | 8.73 | 5.68 | 9.46 | 10.84 | 5.68 | 5.89 | 6.59 |
+| mono | light | 15.50 | 15.50 | 16.74 | 15.50 | 16.74 | 15.50 | 12.33 | 16.74 | 15.50 | 12.33 | 10.51 | 9.93 |
+| mono | dark | 16.29 | 13.27 | 14.21 | 16.29 | 14.21 | 16.29 | 9.13 | 14.21 | 16.29 | 9.13 | 10.59 | 11.91 |
 
 `internal/webui/contrast_test.go` reads the colours from `web/src/index.css`,
 fails when a pair drops below its threshold and prints this table with
@@ -103,17 +95,21 @@ omnilink settings set --accent sage    # mist, sage, mint, clay or mono
 MCP: `get_settings` and `set_settings` with `accent`. API: `accent` in
 `GET /v1/status` and GET/PUT/PATCH `/v1/settings` ([api.md](api.md)).
 
-## Home layout, dock and typeface
+## Desktop layout
 
-The home page follows an iOS-style layout: a large connection card on top,
-current-line and live-traffic cards below it, then a compact network-health
-card beside a **core info card** (running core and version, system-proxy
-address, mixed proxy port, uptime and rule count). Navigation is a floating
-translucent glass dock centred at the bottom (Home · Nodes · Subscriptions ·
-Settings · More); glass is used only for the dock and small overlays, while
-body content stays on solid surfaces for readability. Windows 1,100 px and
-wider can switch to an optional left sidebar. Press **Cmd/Ctrl+K** for the
-command palette (page search and common actions).
+The title bar shows connection state and the blue double-loop mark. Click
+the mark to return home. The navigation rail collapses to icons in narrow
+windows. More keeps the full tool list available. Cmd/Ctrl+K opens the
+command palette and Cmd/Ctrl+1 through 4 keep their original destinations.
+
+Home shows the current exit and separate live upload and download graphs.
+The connection card pauses or resumes routing using direct mode, keeping
+local ports available. Stop shuts down the core. System proxy and enhanced
+mode have independent controls. The core card lists the configured Codex
+port when enabled. Below the summaries are online apps, policy groups,
+LAN settings, traffic, the fastest lines and network diagnostics.
+The tray on Windows and Linux uses grey for off, blue for system proxy and
+purple for enhanced mode. The macOS template follows the menu bar theme.
 
 The interface typeface is **MiSans** (a subset is bundled with the app),
 with Simplified-Chinese-first system fallbacks, replacing the earlier

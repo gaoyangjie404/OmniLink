@@ -85,7 +85,7 @@ func windowTheme() application.Theme {
 // force, shown before the page paints.
 func windowBackground() application.RGBA {
 	if appTheme() == "dark" {
-		return application.NewRGB(10, 10, 11)
+		return application.NewRGB(16, 20, 31)
 	}
-	return application.NewRGB(246, 246, 247)
+	return application.NewRGB(244, 246, 253)
 }

@@ -1,10 +1,7 @@
-Windows uses the existing browser-extension vector mark without the macOS
-icon's outer transparent padding and baked shadow. The rounded tile reaches
-all four canvas edges; the mark and brand colors match icon.svg.
+The desktop application uses the blue interlocking loops in ../logo.svg.
+Run python3 scripts/windows-icon.py from the repository root with cairosvg
+installed to rebuild the Windows ICO and PNGs, desktop PNGs, tray mask and
+macOS template. The web app imports the vector directly.
 
-Regenerate with `python3 -m pip install cairosvg` then
-`python3 scripts/windows-icon.py`. Release builds use committed assets.
-The ICO contains 16/20/24/32/40/48/64/256 px PNG frames, each rendered directly
-from the vector. The GUI embeds it as resource #3, which Wails loads for the
-window; the Windows-only application PNG fallback uses the same artwork.
-macOS/Linux resources retain their existing artwork.
+The ICO contains 16/20/24/32/40/48/64/256 px PNG frames. Wails loads it
+as resource #3. Release builds consume the checked-in files.

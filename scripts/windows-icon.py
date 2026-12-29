@@ -13,6 +13,16 @@ parser.add_argument('--preview-tray', action='store_true',
                     help='create a tray fallback from the existing app logo if missing')
 args = parser.parse_args()
 root = Path(__file__).resolve().parent.parent / 'cmd/linker-app/build/windows-icon'
+# Keep the Windows resource and the web, Linux and macOS artwork in sync.
+logo = root.parent / 'logo.svg'
+(root / 'icon.svg').write_bytes(logo.read_bytes())
+if not args.preview_tray:
+    for size in (256, 1024):
+        cairosvg.svg2png(url=str(logo), write_to=str(root.parent / f'icon-{size}.png'),
+                         output_width=size, output_height=size)
+    (root.parents[3] / 'internal/traymenu/mark.png').write_bytes((root.parent / 'icon-256.png').read_bytes())
+    cairosvg.svg2png(bytestring=logo.read_bytes().replace(b'#0866ff', b'#000000'),
+                     write_to=str(root.parent / 'tray-template.png'), output_width=64, output_height=64)
 if args.preview_tray:
     tray = root.parent / 'tray-template.png'
     if not tray.exists():

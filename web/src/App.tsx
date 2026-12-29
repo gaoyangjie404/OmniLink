@@ -2,6 +2,7 @@ import { useNotificationToasts } from "./notifications";
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import {
   Activity,
+  LayoutDashboard,
   Archive,
   AppWindow,
   MonitorSmartphone,
@@ -85,12 +86,18 @@ const pages = [...main, ...advanced];
 
 export type PageId = (typeof pages)[number]["id"];
 
-// The floating dock: five entries, everything else grouped under More.
+// Keep the original four keyboard shortcuts in order.
 const dock = [
-  { id: "home", label: "nav.home", icon: House },
+  { id: "home", label: "home.dashboard", icon: LayoutDashboard },
   { id: "locations", label: "nav.nodes", icon: Globe2 },
   { id: "subscriptions", label: "nav.subscriptions", icon: Rss },
   { id: "settings", label: "nav.settings", icon: Gear },
+] as const;
+const navigation = [
+  ...dock.slice(0, 3),
+  { id: "requests", label: "nav.requests", icon: Activity },
+  { id: "trace", label: "nav.trace", icon: Waypoints },
+  { id: "rules", label: "nav.rules", icon: ListOrdered },
 ] as const;
 const moreGroups = [
   { label: "nav.groupRouting", ids: ["policies", "rules"] },
@@ -117,8 +124,7 @@ export default function App() {
   }, [showMore]);
   const [showCmd, setShowCmd] = useState(false);
   const [sidebar] = useState(() => localStorage.getItem("linker.sidebar") === "on");
-  // Collapsed rail: icons only, no labels or status text (mockup
-  // 2026-12-22). The title-bar button toggles it; the wide page list
+  // Collapsed rail: icons only, no labels. The title-bar button toggles it; the wide page list
   // (sidebar, above) only shows while the rail is expanded.
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem("linker.railCollapsed") === "on");
   const toggleSidebar = () => setCollapsed((v) => { localStorage.setItem("linker.railCollapsed", v ? "off" : "on"); return !v; });
@@ -177,11 +183,11 @@ export default function App() {
   const paused = running && status?.mode === "direct";
   // Connected means traffic goes through a line: running, not paused
   // (direct mode) and the background answering. This one signal colours
-  // the sidebar-top mark, its status dot and its status text.
+  // the status dot beside the connection state.
   const connected = !!running && !paused && !offline;
   const stateText = offline ? t("state.offline") : paused ? t("home.paused") : running ? t("home.connected") : t("home.notConnected");
   const mac = /Mac/.test(navigator.platform);
-  const inMore = !dock.some((d) => d.id === page);
+  const inMore = page !== "settings" && !navigation.some((d) => d.id === page);
 
   const go = (id: PageId) => {
     setShowMore(false);
@@ -190,12 +196,12 @@ export default function App() {
 
   return (
     <div className="relative flex h-full flex-col overflow-hidden bg-bg">
-      {/* Slim title bar: the sidebar collapse button at the top left, live
-          speed and updates at the right; the drag area on macOS (below the
-          traffic lights). No app icon or name here: the brand mark lives at
-          the top of the sidebar rail, and the window's own title (taskbar,
-          Alt+Tab) is set natively. */}
-      <header className={`drag flex min-h-[46px] shrink-0 items-center gap-3 px-6 pb-1 ${mac ? "pt-12" : "pt-2.5"}`}>
+      <header className={`app-header drag flex min-h-[46px] shrink-0 items-center gap-3 px-6 pb-1 ${mac ? "pt-12" : "pt-2.5"}`}>
+        <button className="no-drag flex shrink-0 items-center gap-2 rounded-lg" data-brand-home
+          onClick={() => go("home")} title={t("nav.home")} aria-label={t("nav.home")}>
+          <LogoMark size={38} />
+          <span className="text-[19px] font-semibold tracking-tight">OmniLink</span>
+        </button>
         <button
           className="no-drag hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-fg/[0.05] text-fg/70 transition-colors hover:bg-fg/[0.09] hover:text-fg min-[1100px]:flex"
           onClick={toggleSidebar}
@@ -205,58 +211,32 @@ export default function App() {
         >
           <PanelLeft size={16} />
         </button>
-        <div className="no-drag ml-auto flex items-center gap-4">
+        <div className="no-drag ml-auto flex min-w-0 items-center gap-3">
           {running && <LiveSpeed />}
-          <div className="w-56 max-w-[40vw]">
-            <UpdateNotice />
-          </div>
+          <div className="max-w-[32vw]"><UpdateNotice /></div>
+          <span className="flex shrink-0 items-center gap-2 text-[13px] text-muted">
+            <span className={`h-2 w-2 rounded-full ${offline ? "bg-bad" : paused ? "bg-warn" : connected ? "bg-good" : "bg-muted/50"}`} />
+            {stateText}
+          </span>
         </div>
       </header>
       <div className="flex min-h-0 flex-1">
-      {/* FlClash-style narrow icon rail: the five everyday entries,
-          everything else under More. */}
-      <nav className={`no-drag flex shrink-0 flex-col items-center gap-1.5 px-2 pb-4 pt-1.5 transition-[width] ${collapsed ? "w-[60px]" : "w-[76px]"}`} aria-label={t("nav.home")}>
-        {/* Brand mark at the top of the rail, no name and no badge; the
-            connection state sits under it (the one place it is shown).
-            Clicking goes Home, from any page. The mark is grey-blue while
-            disconnected and teal (#0d9488, brighter in dark mode) while
-            connected, with the dot and text turning green to match. */}
-        <button
-          onClick={() => go("home")}
-          aria-label={`${t("nav.home")} · ${stateText}`}
-          title={t("nav.home")}
-          data-brand-home
-          className="mb-2.5 flex w-[72px] shrink-0 flex-col items-center gap-1.5 rounded-2xl py-1 transition-colors hover:bg-fg/[0.05]"
-        >
-          <Logo connected={connected} />
-          {!collapsed && (<span className={`flex max-w-full items-center gap-1 text-[11px] leading-tight transition-colors ${connected ? "font-medium text-[rgb(var(--sub-active-text))]" : "text-muted"}`}>
-            <span className={`h-1.5 w-1.5 shrink-0 rounded-full transition-colors ${offline ? "bg-bad" : paused ? "bg-warn" : connected ? "bg-[rgb(var(--sub-active))]" : "bg-muted/50"}`} />
-            <span className="truncate">{stateText}</span>
-          </span>)}
+      <nav className="app-rail no-drag" data-compact={collapsed || sidebar} aria-label={t("nav.home")}>
+        {navigation.map(({ id, label, icon: Icon }) => (
+          <button key={id} onClick={() => go(id)} aria-current={page === id && !showMore ? "page" : undefined} title={t(label)} aria-label={t(label)}>
+            <Icon size={19} /><span>{t(label)}</span>
+          </button>
+        ))}
+        <button onClick={() => setShowMore((v) => !v)} aria-expanded={showMore}
+          data-active={showMore} aria-current={inMore ? "page" : undefined} title={t("nav.more")} aria-label={t("nav.more")}>
+          <Ellipsis size={19} /><span>{t("nav.more")}</span>
         </button>
-        {dock.map((d) => {
-          const Icon = d.icon;
-          const active = d.id === page && !showMore;
-          return (
-            <button key={d.id} onClick={() => go(d.id)} aria-current={active ? "page" : undefined} title={t(d.label)}
-              className={`flex ${collapsed ? "h-11 w-11" : "h-[54px] w-[60px]"} flex-col items-center justify-center gap-1 rounded-[18px] text-[11px] transition-colors ${active ? "bg-fg/[0.13] font-semibold text-fg" : "text-fg/60 hover:bg-fg/[0.06] hover:text-fg"}`}>
-              <Icon size={20} strokeWidth={active ? 2.1 : 1.7} />
-              {!collapsed && t(d.label)}
-            </button>
-          );
-        })}
-        <button onClick={() => setShowMore((v) => !v)} aria-expanded={showMore} title={t("nav.more")}
-          className={`flex ${collapsed ? "h-11 w-11" : "h-[54px] w-[60px]"} flex-col items-center justify-center gap-1 rounded-[18px] text-[11px] transition-colors ${showMore || inMore ? "bg-fg/[0.13] font-semibold text-fg" : "text-fg/60 hover:bg-fg/[0.06] hover:text-fg"}`}>
-          <Ellipsis size={20} strokeWidth={showMore || inMore ? 2.1 : 1.7} />
-          {!collapsed && t("nav.more")}
-        </button>
-        {/* Privacy mode: one tap masks names, domains and IPs for
-            screenshots (yellow while on, like the mockup). */}
         <button onClick={privacy.toggle} aria-pressed={privacy.privacy} data-privacy-toggle
-          title={privacy.privacy ? t("privacy.on") : t("set.privacy")} aria-label={t("set.privacy")}
-          className={`mt-auto flex ${collapsed ? "h-11 w-11" : "h-[54px] w-[60px]"} flex-col items-center justify-center gap-1 rounded-[18px] text-[11px] transition-colors ${privacy.privacy ? "bg-warn/20 font-semibold text-warn" : "text-fg/60 hover:bg-fg/[0.06] hover:text-fg"}`}>
-          {privacy.privacy ? <EyeOff size={20} strokeWidth={2.1} /> : <Eye size={20} strokeWidth={1.7} />}
-          {!collapsed && t("nav.privacy")}
+          className="mt-auto" title={privacy.privacy ? t("privacy.on") : t("set.privacy")} aria-label={t("set.privacy")}>
+          {privacy.privacy ? <EyeOff size={19} /> : <Eye size={19} />}<span>{t("nav.privacy")}</span>
+        </button>
+        <button onClick={() => go("settings")} aria-current={page === "settings" ? "page" : undefined} title={t("nav.settings")} aria-label={t("nav.settings")}>
+          <Gear size={19} /><span>{t("nav.settings")}</span>
         </button>
       </nav>
       {sidebar && !collapsed && (
@@ -443,21 +423,6 @@ function CommandPalette({ pages: pageList, actions, onPage, onClose }: {
         </div>
       </div>
     </div>
-  );
-}
-
-// The sidebar-top mark: the usual grey-blue accent while disconnected,
-// teal while connected (the --sub-active pair: #0d9488 on light,
-// #2dd4bf on dark, with its matching on-colour for the glyph).
-function Logo({ connected }: { connected: boolean }) {
-  return (
-    <span
-      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] transition-colors ${
-        connected ? "bg-[rgb(var(--sub-active))] text-[rgb(var(--sub-active-on))]" : "bg-accent text-bg"
-      }`}
-    >
-      <LogoMark size={20} />
-    </span>
   );
 }
 

@@ -473,6 +473,12 @@ async function sweep(browser, base, theme, width, shots) {
       await page.waitForLoadState("networkidle", { timeout: 4000 }).catch(() => {});
       await sleep(250);
       const found = [...problems];
+      if (id === "home") {
+        const brand = page.locator("[data-brand-home] img");
+        if (!(await brand.count()) || !(await brand.first().evaluate((im) => im.naturalWidth > 0))) found.push("missing desktop mark");
+        if (await page.locator(".speed-card svg[viewBox^='0 0 240 ']").count() !== 2) found.push("missing speed graphs");
+        if (!(await page.locator(".dash-action").isVisible())) found.push("missing connection control");
+      }
       const crashed = await page.locator("text=Something went wrong").count();
       if (crashed) found.push("page shows its error screen");
       const active = await page.locator("nav [aria-current=page], aside [aria-current=page]").count();
@@ -3057,11 +3063,11 @@ function englishCounts() {
 // The accent colours (LNK-84), as web/src/index.css defines them: Linker
 // keeps the choice, every window follows it from the status.
 const ACCENTS = {
-  mist: { light: "95 115 134", dark: "152 174 198" },
+  mist: { light: "9 91 220", dark: "132 180 255" },
   sage: { light: "94 118 101", dark: "150 182 158" },
   mint: { light: "83 119 116", dark: "142 186 180" },
   clay: { light: "138 105 88", dark: "212 170 148" },
-  mono: { light: "18 18 20", dark: "236 236 238" },
+  mono: { light: "22 29 49", dark: "237 241 253" },
 };
 
 const accentVar = (page) => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim());
