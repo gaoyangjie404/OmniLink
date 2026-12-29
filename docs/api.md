@@ -275,6 +275,20 @@ Subscriptions are fetched with a User-Agent containing `clash.meta`, so provider
 
 ## Desktop app only
 
+The Home system proxy card shows OmniLink's configured mixed address.
+Windows can retain a previous proxy address after disabling it. Only use
+`system_proxy.server` as an active address when `system_proxy.enabled` is
+true. If the active proxy differs, Home shows it separately.
+
+For Codex clients with `HTTP_PROXY` and `HTTPS_PROXY` pinned to
+`http://127.0.0.1:7897`, quit the previous proxy first. With LAN access
+off and the extra HTTP port empty, use **Settings → Advanced network →
+Codex compatibility port** to set `http_listen` to `127.0.0.1:7897`.
+The core must be running. The switch shares the HTTP port field and
+leaves the main port and Codex configuration unchanged. Clear it before
+switching back. When saving a new loopback HTTP port, OmniLink checks
+for a busy port before reloading and reports `core.port_busy` on failure.
+
 The OmniLink app answers these paths itself, beside the daemon's API, so they
 work even when the daemon does not answer. The CLI daemon (`omnilink daemon run`)
 answers `GET /v1/app` with `{"app": false, "restart": false}` and has none of

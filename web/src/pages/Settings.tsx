@@ -140,6 +140,8 @@ function NotificationSettings() {
   );
 }
 
+const codexProxy = "127.0.0.1:7897";
+
 export default function Settings() {
   const { refresh, status } = useApp();
   const privacy = usePrivacy();
@@ -597,6 +599,12 @@ export default function Settings() {
           <Row title={t("set.http")} hint={t("set.http.hint")}>
             <Field value={s.http_listen ?? ""} label={t("set.http")} placeholder="127.0.0.1:7893" onCommit={(v) => save({ http_listen: v })} />
           </Row>
+          {(!s.http_listen || s.http_listen === codexProxy) && !s.listen.endsWith(":7897") && (
+            <Row title={t("set.codex")} hint={t("set.codex.hint")}>
+              <Switch label={t("set.codex")} on={s.http_listen === codexProxy} disabled={busy || (s.allow_lan && !s.http_listen)}
+                onChange={(v) => save({ http_listen: v ? codexProxy : "" })} />
+            </Row>
+          )}
           <Listeners />
           <FakeIPFilter value={s.fake_ip_filter ?? []} busy={busy} save={(v) => save({ fake_ip_filter: v })} />
           <Row anchor="ipv6" title={t("set.ipv6")} hint={t("set.ipv6.hint")}>

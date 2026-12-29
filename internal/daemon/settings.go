@@ -463,6 +463,22 @@ func (s *Service) setSettings(req api.Settings) (api.Change, error) {
 		s.mu.Unlock()
 		return api.Change{}, err
 	}
+	// Check a new loopback HTTP port before reloading the working core.
+	// A port moved from another listener will only be free after reload.
+	if addr := p.HTTPListen; addr != "" && addr != s.prof.HTTPListen && !req.DryRun {
+		host, port, _ := net.SplitHostPort(addr)
+		if net.ParseIP(host).IsLoopback() && !slices.ContainsFunc(listenSettings(s.prof), func(old [2]string) bool {
+			_, prev, _ := net.SplitHostPort(old[1])
+			return prev == port
+		}) {
+			ln, err := net.Listen("tcp", addr)
+			if err != nil {
+				s.mu.Unlock()
+				return api.Change{}, reason(errorf(api.CodeUnavailable, "quit the other proxy or choose another HTTP port", "%v", err), api.ReasonPortBusy, "addr", addr)
+			}
+			ln.Close()
+		}
+	}
 	if req.TUNPreserveTailscale != nil {
 		p.TUNPreserveTailscale = *req.TUNPreserveTailscale
 	}

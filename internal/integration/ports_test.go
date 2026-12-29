@@ -2,14 +2,62 @@ package integration
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"testing"
 	"time"
 
 	"github.com/chenhg5/linker/internal/api"
 	"github.com/chenhg5/linker/internal/cli"
 )
+
+// A client pinned to a previous proxy's port can use HTTPS after a
+// switch, without taking down the main listener if that port is busy.
+func TestHTTPProxyHandover(t *testing.T) {
+	h := newHarness(t)
+	h.ok(nil, "core", "start")
+	other, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer other.Close()
+	addr := other.Addr().String()
+	_, err = h.svc.PatchSettings(api.SettingsPatch{HTTPListen: &addr})
+	var ae *api.Error
+	if !errors.As(err, &ae) || ae.ReasonCode != api.ReasonPortBusy || *h.svc.Settings().HTTPListen != "" {
+		t.Fatalf("busy port: %v", err)
+	}
+	site := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer site.Close()
+	check := func(proxy string) {
+		t.Helper()
+		client := site.Client()
+		tr := client.Transport.(*http.Transport).Clone()
+		defer tr.CloseIdleConnections()
+		tr.Proxy = http.ProxyURL(&url.URL{Scheme: "http", Host: proxy})
+		c := http.Client{Transport: tr, Timeout: 5 * time.Second}
+		resp, err := c.Get(site.URL)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusNoContent {
+			t.Fatalf("%s: %s", proxy, resp.Status)
+		}
+	}
+	main := h.svc.Settings().Listen
+	check(main)
+	other.Close()
+	h.ok(nil, "settings", "set", "--http-listen", addr)
+	check(addr)
+	check(main)
+}
 
 // The extra SOCKS and HTTP ports through the CLI and the real core: a
 // dry run saves nothing, then both answer on their test ports.

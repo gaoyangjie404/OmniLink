@@ -18,6 +18,7 @@ import { Onboarding } from "../components/Onboarding";
 import { setGuideState, showGuide } from "../onboarding";
 import { AppIcon } from "../components/AppIcon";
 import { usePrivacy } from "../privacy";
+import { proxyAddresses } from "../systemProxy";
 
 export default function Home() {
   const pv = usePrivacy();
@@ -188,7 +189,7 @@ export default function Home() {
   ];
   const mode = modes.find((m) => m.value === status.mode) ?? modes[0];
 
-  const sysProxyOn = !!status.system_proxy?.enabled && status.running;
+  const proxy = proxyAddresses(status);
   const toggleSysProxy = async (v: boolean) => {
     try { await api.systemProxy(v); refresh(); } catch (e) { toast.fail(e); }
   };
@@ -240,9 +241,10 @@ export default function Home() {
             <section className="card flex flex-1 flex-col p-6" data-sysproxy-card>
               <div className="flex items-center gap-2 text-[17px] font-semibold"><Globe2 size={16} />{t("ov.sysproxy")}</div>
               <div className="mt-2 flex items-end justify-between gap-3">
-                <span className="font-mono text-[13px] tabular-nums text-muted">{pv.text(status.system_proxy?.server || status.listen)}</span>
-                <Switch label={t("ov.sysproxy")} on={sysProxyOn} disabled={!status.system_proxy || !status.running} onChange={toggleSysProxy} />
+                <span className="text-[13px] text-muted">OmniLink · <span className="font-mono tabular-nums">{pv.text(proxy.local)}</span></span>
+                <Switch label={t("ov.sysproxy")} on={proxy.on} disabled={!status.system_proxy || !status.running} onChange={toggleSysProxy} />
               </div>
+              {proxy.external && <div className="mt-2 break-all text-[13px] text-muted">{t("home.otherProxy", { addr: pv.text(proxy.active) })}</div>}
               {/* Outbound mode lives here now, as a row of pills under the
                   system proxy switch; each pill's tooltip says what it does. */}
               <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line/70 pt-3.5" data-outbound-pills>
@@ -899,11 +901,9 @@ function CoreInfo() {
   if (!status) return null;
   const coreName = status.core === "mihomo" ? "Mihomo" : status.core === "xray" ? "Xray" : status.core === "concord" ? "Concord" : status.core;
   const version = status.core_version ? `${status.core_version.startsWith("v") ? "" : "v"}${status.core_version} ${coreName}` : coreName;
-  // The address the system proxy points at; before it is set, the mixed
-  // listen address as a local app would use it.
   const listen = status.listen || "";
   const port = listen.split(":").pop() ?? "";
-  const sysAddr = status.system_proxy?.server || listen.replace(/^(0\.0\.0\.0|\[::\]|::):/, "127.0.0.1:");
+  const sysAddr = proxyAddresses(status).active;
   const uptime = startedAt ? formatUptime(Date.now() - Date.parse(startedAt)) : "—";
   const rows: [string, string][] = [
     [t("home.coreVersion"), version],
